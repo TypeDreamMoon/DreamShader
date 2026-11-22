@@ -7,7 +7,11 @@
 // engine's GetInputName, which appends the input's type only while the pointer to the callee's input node is alive --
 // so a caller whose callee had been rebuilt read as hand-edited (DSH8115), and its next compile was refused.
 //
-// The test drives that sequence with the real compiler: build a callee and its caller, rebuild the callee, and check
+// A material reads its call nodes the same way, and there the callee's rebuild refreshes them at once (the material is
+// recompiled with the function): a pin the callee gained showed up as a new input line, and the material's next compile
+// was refused the same way (DSH8207 carrying DSH8115).
+//
+// The tests drive those sequences with the real compiler: build a callee and its caller, rebuild the callee, and check
 // that the caller is still Generated and still compiles; then that a hand edit of the call node itself is still caught.
 
 #include "Tests/DreamShaderTestCommon.h"
@@ -18,6 +22,7 @@
 // GetDreamShaderExpressionInputCount: GetInputsView is deprecated in 5.8, CountInputs does not exist before 5.5.
 #include "DreamShaderMaterialExpressionCompat.h"
 
+#include "Materials/Material.h"
 #include "Materials/MaterialExpressionFunctionInput.h"
 #include "Materials/MaterialExpressionMaterialFunctionCall.h"
 #include "Materials/MaterialFunction.h"
@@ -93,9 +98,63 @@ ShaderFunction(Name="%s")
 )"), *CalleeBlockName, *BlockName, Scale);
 	}
 
-	UMaterialExpressionMaterialFunctionCall* FindCall(UMaterialFunction* Function)
+	/** The callee once it has gained an input after its first one, as a function a project keeps extending does. */
+	FString MakeCalleeWithAddedInputSource(const FString& BlockName)
 	{
-		for (const TObjectPtr<UMaterialExpression>& Expression : Function->GetExpressions())
+		return FString::Printf(TEXT(R"(
+ShaderFunction(Name="%s")
+{
+    Inputs = {
+        vec3 Colour;
+        float Gain;
+    }
+    Outputs = { vec3 Result; }
+    Graph = { Result = Colour * Gain; }
+}
+)"), *BlockName);
+	}
+
+	/**
+	 * A material that calls the callee through a VirtualFunction. Inputs is the declaration's input list, Call the
+	 * expression the material's colour is.
+	 */
+	FString MakeMaterialCallerSource(const FString& BlockName, const FString& CalleeBlockName, const TCHAR* Inputs, const TCHAR* Call)
+	{
+		return FString::Printf(TEXT(R"(
+VirtualFunction(Name="MF_Callee")
+{
+    Options = { Asset = Path(Game, "%s"); }
+    Inputs = { %s }
+    Outputs = { float3 Result; }
+}
+
+Shader(Name="%s")
+{
+    Properties = {
+        vec3 Tint = vec3(1.0, 0.2, 0.2);
+    }
+
+    Settings = {
+        Backend = "Graph";
+        Domain = "UI";
+        ShadingModel = "Unlit";
+    }
+
+    Outputs = {
+        vec3 Color;
+        Base.EmissiveColor = Color;
+    }
+
+    Graph = {
+        Color = %s;
+    }
+}
+)"), *CalleeBlockName, Inputs, *BlockName, Call);
+	}
+
+	UMaterialExpressionMaterialFunctionCall* FindCall(TConstArrayView<TObjectPtr<UMaterialExpression>> Expressions)
+	{
+		for (const TObjectPtr<UMaterialExpression>& Expression : Expressions)
 		{
 			if (UMaterialExpressionMaterialFunctionCall* Call = Cast<UMaterialExpressionMaterialFunctionCall>(Expression.Get()))
 			{
@@ -103,6 +162,16 @@ ShaderFunction(Name="%s")
 			}
 		}
 		return nullptr;
+	}
+
+	UMaterialExpressionMaterialFunctionCall* FindCall(UMaterialFunction* Function)
+	{
+		return FindCall(Function->GetExpressions());
+	}
+
+	UMaterialExpressionMaterialFunctionCall* FindCall(UMaterial* Material)
+	{
+		return FindCall(Material->GetExpressions());
 	}
 
 	UMaterialExpressionFunctionInput* FindFunctionInput(UMaterialFunction* Function)
@@ -150,9 +219,9 @@ ShaderFunction(Name="%s")
 		}
 	}
 
-	int32 StateOf(UMaterialFunction* Function)
+	int32 StateOf(UObject* Asset)
 	{
-		return static_cast<int32>(ClassifyGeneratedAsset(Function));
+		return static_cast<int32>(ClassifyGeneratedAsset(Asset));
 	}
 
 	constexpr int32 Generated = static_cast<int32>(EDreamShaderDigestState::Generated);
@@ -317,27 +386,139 @@ bool FDreamShaderDivergenceCalleeRebuildTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Opening it again makes the caller Generated again"), StateOf(Caller), Generated);
 
 	// The consumer of the call's output is rewired to the callee's other output.
+	bool bFoundReader = false;
 	for (const TObjectPtr<UMaterialExpression>& Expression : Caller->GetExpressions())
 	{
-		if (!Expression || Expression == Call)
-		{
-			continue;
-		}
-		for (int32 InputIndex = 0; InputIndex < GetDreamShaderExpressionInputCount(Expression); ++InputIndex)
+		for (int32 InputIndex = 0; !bFoundReader && Expression && Expression != Call && InputIndex < GetDreamShaderExpressionInputCount(Expression); ++InputIndex)
 		{
 			FExpressionInput* Input = Expression->GetInput(InputIndex);
 			if (Input && Input->Expression == Call)
 			{
+				bFoundReader = true;
 				const int32 WiredOutput = Input->OutputIndex;
 				Input->OutputIndex = WiredOutput == 0 ? 1 : 0;
 				TestEqual(TEXT("Taking the call's other output by hand reads as divergence"), StateOf(Caller), Diverged);
 				Input->OutputIndex = WiredOutput;
 				TestEqual(TEXT("Taking the wired output again makes the caller Generated again"), StateOf(Caller), Generated);
-				return true;
 			}
 		}
 	}
-	AddError(TEXT("Nothing in the caller reads the call node's output."));
+	if (!TestTrue(TEXT("Something in the caller reads the call node's output"), bFoundReader))
+	{
+		return false;
+	}
+
+	// 5. The caller's own next compile after its callee gained pins, its source unchanged in what it calls.
+	if (!Fixture.WriteSource(*this, MakeCallerSource(CallerBlock, CalleeBlock, TEXT("4.0")))
+		|| !Compile(TEXT("The caller rebuilds after its callee gained pins"), Fixture.GetSourceFilePath(), /*bForce*/ false))
+	{
+		return false;
+	}
+	TestEqual(TEXT("The caller rebuilt against the wider callee is Generated"), StateOf(Caller), Generated);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FDreamShaderDivergenceMaterialCalleeGainsInputTest,
+	"DreamShader.Compiler.Divergence.MaterialCalleeGainsInputIsNotDivergence",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+// A material M calls a function F; F gains an input and is rebuilt; then M is compiled again. Rebuilding F recompiles
+// the loaded M, which refreshes its call node from F at once -- so M's call node shows F's new pin straight away, and a
+// digest that listed every pin of the call by position read that as a hand edit of M, whose compile was then refused.
+bool FDreamShaderDivergenceMaterialCalleeGainsInputTest::RunTest(const FString& Parameters)
+{
+	using namespace UE::DreamShader::Editor::Private;
+	using namespace UE::DreamShader::Editor::Private::Tests;
+	using namespace UE::DreamShader::Editor::Private::DivergenceCalleeTests;
+
+	FScopedDreamShaderGraphBackendPin BackendPin;
+	FDreamShaderCompile2Fixture Fixture(TEXT("CalleeGainsInput"), TEXT("Divergence"), TEXT("dsm"));
+	AddExpectedAutomationCleanupWarnings(*this);
+
+	const FString CalleeName = MakeUniqueTestAssetName(TEXT("MF_DivergeGainsInput"));
+	const FString MaterialName = MakeUniqueTestAssetName(TEXT("M_DivergeCallsFunction"));
+	const FString CalleeObjectPath = Fixture.MakeObjectPath(CalleeName);
+	const FString MaterialObjectPath = Fixture.MakeObjectPath(MaterialName);
+	Fixture.TrackObjectPath(CalleeObjectPath);
+	Fixture.TrackObjectPath(MaterialObjectPath);
+	// As above: no assertion text below names either asset.
+	AddExpectedNewAssetProbeWarnings(*this, CalleeObjectPath);
+	AddExpectedNewAssetProbeWarnings(*this, MaterialObjectPath);
+
+	const FString CalleeBlock = Fixture.MakeLegacyAssetName(CalleeName);
+	const FString MaterialBlock = Fixture.MakeLegacyAssetName(MaterialName);
+
+	FString CalleeFilePath;
+	FString Message;
+	const auto Compile = [this, &Message](const TCHAR* What, const FString& FilePath, const bool bForce) -> bool
+	{
+		const bool bSucceeded = CompileDreamShaderTestAssets(FilePath, Message, bForce);
+		AddInfo(FString::Printf(TEXT("%s: %s"), What, *Message));
+		return TestTrue(What, bSucceeded);
+	};
+
+	if (!Fixture.WriteSiblingSource(*this, TEXT("Callee.dsf"), MakeCalleeSource(CalleeBlock, TEXT("0.5")), CalleeFilePath)
+		|| !Compile(TEXT("The function builds"), CalleeFilePath, /*bForce*/ true)
+		|| !Fixture.WriteSource(*this, MakeMaterialCallerSource(MaterialBlock, CalleeBlock, TEXT("float3 Colour;"), TEXT("MF_Callee(Tint) * 2.0")))
+		|| !Compile(TEXT("The material builds"), Fixture.GetSourceFilePath(), /*bForce*/ true))
+	{
+		return false;
+	}
+
+	UMaterial* Material = LoadObject<UMaterial>(nullptr, *MaterialObjectPath);
+	if (!TestNotNull(TEXT("The material loads"), Material) || !TestNotNull(TEXT("The material holds a call node"), FindCall(Material)))
+	{
+		return false;
+	}
+	// Loaded, as a material somebody is working with is: the function's rebuild recompiles it.
+	const TStrongObjectPtr<UMaterial> KeepMaterial(Material);
+	TestEqual(TEXT("A freshly built material is Generated"), StateOf(Material), Generated);
+	const FString BuiltDigestText = BuildOutputDigestText(Material);
+
+	// 1. The function gains an input and is rebuilt.
+	if (!Fixture.WriteSiblingSource(*this, TEXT("Callee.dsf"), MakeCalleeWithAddedInputSource(CalleeBlock), CalleeFilePath)
+		|| !Compile(TEXT("The function rebuilds with an input added"), CalleeFilePath, /*bForce*/ false))
+	{
+		return false;
+	}
+	CollectGarbage(GARBAGE_COLLECTION_KEEPFLAGS);
+	UMaterialExpressionMaterialFunctionCall* Call = FindCall(Material);
+	if (!TestNotNull(TEXT("The material still holds its call node"), Call)
+		|| !TestEqual(TEXT("The material's call node already shows the function's two inputs"), Call->FunctionInputs.Num(), 2))
+	{
+		return false;
+	}
+	if (!TestEqual(TEXT("A function that gained an input leaves the material that calls it Generated"), StateOf(Material), Generated))
+	{
+		ReportDigestDifference(*this, BuiltDigestText, BuildOutputDigestText(Material));
+	}
+
+	// 2. The material's own next compile, now passing the new input: the compile the false divergence refused.
+	if (!Fixture.WriteSource(*this, MakeMaterialCallerSource(MaterialBlock, CalleeBlock, TEXT("float3 Colour; float Gain;"), TEXT("MF_Callee(Tint, 0.5) * 3.0")))
+		|| !Compile(TEXT("The material rebuilds after the function gained an input"), Fixture.GetSourceFilePath(), /*bForce*/ false))
+	{
+		return false;
+	}
+	if (!TestTrue(TEXT("The material is rebuilt in place"), LoadObject<UMaterial>(nullptr, *MaterialObjectPath) == Material))
+	{
+		return false;
+	}
+	TestEqual(TEXT("The rebuilt material is Generated"), StateOf(Material), Generated);
+
+	// 3. A hand edit of the material's call node is still an edit.
+	Call = FindCall(Material);
+	FExpressionInput* Gain = Call ? FindCallInput(Call, TEXT("Gain")) : nullptr;
+	if (!TestNotNull(TEXT("The rebuilt call node has the Gain input"), Gain)
+		|| !TestTrue(TEXT("Gain is wired by the generator"), Gain->Expression != nullptr))
+	{
+		return false;
+	}
+	const FExpressionInput WiredGain = *Gain;
+	Gain->Expression = nullptr;
+	TestEqual(TEXT("Disconnecting the material's call input by hand reads as divergence"), StateOf(Material), Diverged);
+	*Gain = WiredGain;
+	TestEqual(TEXT("Reconnecting it makes the material Generated again"), StateOf(Material), Generated);
 	return true;
 }
 
