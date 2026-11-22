@@ -103,11 +103,12 @@ protect something that was never in danger.
 > A function call is digested as what its caller owns *(after 2.2.0)*: the function it calls, the inputs that are
 > connected, each by its pin's name, and which output each node that reads the call takes, by the output's name. The
 > pins themselves are the called function's. Through 2.2.0 the digest named a call's inputs the way the Material
-> Editor shows them, `Name (Type)`, and counted inputs and outputs by position; the type is only there while the
-> call node still points at the called function's input nodes, which a rebuild of that function replaces, and a pin
-> the function gains moves the positions after it. So a material function that called another one read as
-> `Diverged` once the function it called had been rebuilt, a material or a function once that function had gained a
-> pin ahead of the ones it used, and the next compile was refused with `DSH8115`. The format tag moved from `DSD5` to
+> Editor shows them, `Name (Type)`, listed every input of the call, connected or not, and counted inputs and outputs
+> by position; the type is only there while the call node still points at the called function's input nodes, which
+> a rebuild of that function replaces, and a pin the function gains adds a line and moves the positions after it. So
+> a material function that called another one read as `Diverged` once the function it called had been rebuilt, a
+> material or a function once that function had gained an input anywhere or an output ahead of the ones it used, and
+> the next compile was refused (`DSH8207`, carrying `DSH8115`). The format tag moved from `DSD5` to
 > `DSD6`, so every asset reads as `Unstamped` once after the upgrade.
 
 ## Parameter overrides on a generated ThinCustom instance

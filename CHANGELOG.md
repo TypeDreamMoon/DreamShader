@@ -92,10 +92,11 @@
 
 - **Rebuilding a material function no longer makes what calls it read as hand-edited.** A material function that
   called another one, through a `VirtualFunction` for one, read as `Diverged` once the function it called had been
-  rebuilt, and its next compile was refused with `DSH8115`; a material or function that called one did so as soon as
-  that function gained a pin ahead of the ones in use. The digest named a call's inputs as the Material Editor shows
-  them, `Name (Type)`, and the type is there only while the call node still points at the called function's input
-  nodes, which a rebuild replaces; it also counted the call's inputs and outputs by position. It now records what
+  rebuilt, and its next compile was refused (`DSH8207`, carrying `DSH8115`); a material or function that called one
+  did so as soon as that function gained an input, wherever it went, or an output ahead of the ones in use. The digest
+  named a call's inputs as the Material Editor shows them, `Name (Type)`, and the type is there only while the call
+  node still points at the called function's input nodes, which a rebuild replaces; it also listed every input of the
+  call, connected or not, and counted inputs and outputs by position. It now records what
   the caller owns: the function it calls, its connected inputs by pin name, and the output each reader takes by
   name. Wiring a call differently by hand still reads as `Diverged`. The digest format moves to `DSD6`, so every
   generated asset reads as `Unstamped` once and is restamped by its next rebuild. See
