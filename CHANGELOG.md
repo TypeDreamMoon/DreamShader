@@ -90,6 +90,12 @@
   the source. Nothing else rebuilds: the stamp of a source inside the project is spelled as before, and the
   generator version did not move. See [Caching](Docs/generation/caching.md#where-the-metadata-lives).
 
+- **A generated function keeps reading the right output of a function it calls when that function gains one.** When
+  a called function got an output ahead of the one in use, refreshing the call — which a material does when it
+  recompiles — left what read the call at the same position, so it read the new output instead. Unreal moves those
+  readers only for a node that knows the function it is in, and the generator did not tell a function's nodes, as
+  the Material Editor does. A function generated before this keeps its old nodes until it is rebuilt.
+
 - **A pass that reads a member `View` does not have is told so.** `View.WorldCameraOrigin` in a pass's HLSL failed
   the pre-check with `undeclared identifier 'View'` and the note that a binding name may clash, which read as the
   view being missing. The view is there; the member is not: the engine turns `View.Member` into the buffer's own

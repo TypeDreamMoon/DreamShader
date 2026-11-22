@@ -67,7 +67,19 @@ namespace UE::DreamShader::Editor::Private
 		const int32 PositionX,
 		const int32 PositionY)
 	{
-		return UMaterialEditingLibrary::CreateMaterialExpressionEx(Material, MaterialFunction, ExpressionClass, nullptr, PositionX, PositionY, false);
+		UMaterialExpression* Expression =
+			UMaterialEditingLibrary::CreateMaterialExpressionEx(Material, MaterialFunction, ExpressionClass, nullptr, PositionX, PositionY, false);
+
+		// CreateMaterialExpressionEx links a node to the material it is made in, not to the function: the Material Editor
+		// links a function's nodes itself (`Function = ...` when it pastes a node and when it saves the function). A call
+		// node that does not know its function cannot keep what reads it wired: refreshing the call from a callee that
+		// gained an output ahead of the others renumbers its outputs, and the engine renumbers the readers only in the
+		// call's own material or function -- so a generated function took the wrong output of its callee from then on.
+		if (Expression && MaterialFunction && !Material)
+		{
+			Expression->Function = MaterialFunction;
+		}
+		return Expression;
 	}
 
 	void EnsureExpressionCanBeDeleted(UMaterialExpression* Expression)
