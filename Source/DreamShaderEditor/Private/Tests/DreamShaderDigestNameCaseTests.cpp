@@ -53,7 +53,7 @@ bool FDreamShaderDigestNameCaseTest::RunTest(const FString& Parameters)
 	const FString Upper = BuildOutputDigest(Function);
 
 	TestEqual(TEXT("a name spelled in another case is the same digest"), Upper, Lower);
-	TestTrue(FString::Printf(TEXT("and the digest is DSD5 (%s)"), *Lower), Lower.StartsWith(TEXT("DSD5-")));
+	TestTrue(FString::Printf(TEXT("and the digest is DSD6 (%s)"), *Lower), Lower.StartsWith(TEXT("DSD6-")));
 
 	Output->OutputName = FName(TEXT("other"));
 	TestNotEqual(TEXT("another name is another digest"), BuildOutputDigest(Function), Lower);

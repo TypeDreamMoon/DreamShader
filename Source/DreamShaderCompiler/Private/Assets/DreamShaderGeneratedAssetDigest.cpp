@@ -21,6 +21,7 @@
 
 #include "Materials/Material.h"
 #include "Materials/MaterialExpression.h"
+#include "Materials/MaterialExpressionMaterialFunctionCall.h"
 #include "Materials/MaterialFunction.h"
 #include "Materials/MaterialInstance.h"
 #include "Misc/Crc.h"
@@ -50,7 +51,14 @@ namespace UE::DreamShader::Editor::Private
 		// name, an object path. FName compares without case and a package keeps one spelling per name: a function output
 		// generated as `result` beside something else spelled `Result` loads back as `Result`, so a DSD4 stamp read every
 		// such asset as hand-edited the first time a new session compiled it again.
-		constexpr const TCHAR* DigestFormatVersion = TEXT("DSD5");
+		// DSD6: a function call is read as what its caller owns (AppendFunctionCallInputs, MakeConnectionText). Its pins
+		// are the callee's, and a DSD5 digest named them the way the engine does -- with the input's type while the node's
+		// pointer into the callee is alive, without it once a rebuild of the callee had replaced that node -- and by index,
+		// which a pin the callee gained moved. So a function that called another one read as hand-edited once its callee
+		// had been rebuilt, and its next compile was refused (DSH8115). The tag moves for every asset, not only for those
+		// that call a function: a ThinCustom instance's tag does not list the classes of its hidden base, which is digested
+		// with it.
+		constexpr const TCHAR* DigestFormatVersion = TEXT("DSD6");
 
 		/** Whether a property's value holds an FName anywhere: itself, or an element, field, key or value of it. */
 		bool DigestPropertyHoldsName(const FProperty* Property, const int32 Depth = 0)
@@ -310,15 +318,58 @@ namespace UE::DreamShader::Editor::Private
 			}
 
 			const int32* SourceIndex = IndexByExpression.Find(Input->Expression);
+			// A function call's output by its name (DSD6): the callee decides the order of its outputs, and refreshing the
+			// call from a callee that gained one renumbers everything that reads the call. Lower case, as every name is.
+			FString Output = FString::FromInt(Input->OutputIndex);
+			if (const UMaterialExpressionMaterialFunctionCall* Call = Cast<UMaterialExpressionMaterialFunctionCall>(Input->Expression))
+			{
+				if (Call->FunctionOutputs.IsValidIndex(Input->OutputIndex))
+				{
+					Output = Call->FunctionOutputs[Input->OutputIndex].Output.OutputName.ToString().ToLower();
+				}
+			}
 			return FString::Printf(
-				TEXT("%d:%d:%d%d%d%d%d"),
+				TEXT("%d:%s:%d%d%d%d%d"),
 				SourceIndex ? *SourceIndex : INDEX_NONE,
-				Input->OutputIndex,
+				*Output,
 				Input->Mask,
 				Input->MaskR,
 				Input->MaskG,
 				Input->MaskB,
 				Input->MaskA);
+		}
+
+		/**
+		 * A function call's inputs as what its caller owns (DSD6): the connected ones, each by the pin's own name, sorted.
+		 *
+		 * The pins are the callee's -- their names, types and order come from the function it calls -- and the node holds
+		 * transient pointers to that function's FunctionInput nodes, which every rebuild of the callee replaces. The
+		 * engine's GetInputName answers `Name (Type)` while such a pointer is alive and `Name` once a collection has cleared
+		 * it, and a refresh from a callee that gained a pin moves every index after it; neither is an edit of the caller.
+		 * An input the source left open is not listed, so a pin the callee added is not either, and wiring one by hand
+		 * adds a line. A stable sort keeps two pins of one name in the callee's order.
+		 */
+		void AppendFunctionCallInputs(
+			const UMaterialExpressionMaterialFunctionCall* Call,
+			const TMap<UMaterialExpression*, int32>& IndexByExpression,
+			FString& InOutText)
+		{
+			TArray<TPair<FString, FString>> Connected;
+			for (const FFunctionExpressionInput& Input : Call->FunctionInputs)
+			{
+				if (Input.Input.Expression)
+				{
+					Connected.Emplace(Input.Input.InputName.ToString().ToLower(), MakeConnectionText(&Input.Input, IndexByExpression));
+				}
+			}
+			Connected.StableSort([](const TPair<FString, FString>& Left, const TPair<FString, FString>& Right)
+			{
+				return Left.Key.Compare(Right.Key, ESearchCase::CaseSensitive) < 0;
+			});
+			for (const TPair<FString, FString>& Input : Connected)
+			{
+				InOutText += FString::Printf(TEXT(" CALL IN %s=%s\n"), *Input.Key, *Input.Value);
+			}
 		}
 
 		// The graph body, shared by materials and material functions: every node, its digest
@@ -356,6 +407,12 @@ namespace UE::DreamShader::Editor::Private
 						AttributeNames += TEXT(",");
 					}
 					InOutText += FString::Printf(TEXT(" ARG AttributeGetTypes=%s\n"), *AttributeNames);
+				}
+
+				if (const UMaterialExpressionMaterialFunctionCall* Call = Cast<UMaterialExpressionMaterialFunctionCall>(Expression))
+				{
+					AppendFunctionCallInputs(Call, IndexByExpression, InOutText);
+					continue;
 				}
 
 				const int32 InputCount = GetDreamShaderExpressionInputCount(Expression);

@@ -90,6 +90,17 @@
   the source. Nothing else rebuilds: the stamp of a source inside the project is spelled as before, and the
   generator version did not move. See [Caching](Docs/generation/caching.md#where-the-metadata-lives).
 
+- **Rebuilding a material function no longer makes what calls it read as hand-edited.** A material function that
+  called another one, through a `VirtualFunction` for one, read as `Diverged` once the function it called had been
+  rebuilt, and its next compile was refused with `DSH8115`; a material or function that called one did so as soon as
+  that function gained a pin ahead of the ones in use. The digest named a call's inputs as the Material Editor shows
+  them, `Name (Type)`, and the type is there only while the call node still points at the called function's input
+  nodes, which a rebuild replaces; it also counted the call's inputs and outputs by position. It now records what
+  the caller owns: the function it calls, its connected inputs by pin name, and the output each reader takes by
+  name. Wiring a call differently by hand still reads as `Diverged`. The digest format moves to `DSD6`, so every
+  generated asset reads as `Unstamped` once and is restamped by its next rebuild. See
+  [Divergence](Docs/generation/divergence.md#what-counts-as-a-hand-edit).
+
 - **A generated function keeps reading the right output of a function it calls when that function gains one.** When
   a called function got an output ahead of the one in use, refreshing the call — which a material does when it
   recompiles — left what read the call at the same position, so it read the new output instead. Unreal moves those

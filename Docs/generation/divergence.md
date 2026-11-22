@@ -38,7 +38,7 @@ question the source hash cannot — *has somebody been working in here?*
 `Unstamped` covers two cases, both benign: an asset generated before digests existed, and one whose
 stamp carries a different schema tag. The tag is the digest format version, the engine version, and a
 fingerprint of the reflected layout of every expression class the asset uses
-(`DSD5-5.8-1a2b3c4d`), because the property set the digest walks is the engine's. Without the
+(`DSD6-5.8-1a2b3c4d`), because the property set the digest walks is the engine's. Without the
 version, upgrading the engine would re-fingerprint every asset in the project at once and report the
 whole library as hand-edited; without the layout fingerprint, a source-built engine that adds a pin
 to one expression class between two sessions did the same to every asset using that class *(since
@@ -75,6 +75,8 @@ protect something that was never in danger.
 | a material property outside the reset list — preview mesh, thumbnail, physical material | no |
 | pin `Id` GUIDs and named-reroute variable GUIDs | no — these are identity, deliberately carried across a rebuild |
 | only the case of a name — a pin, a parameter, an output, a referenced asset | no *(after 2.1.2)* — see the note below |
+| a function call wired differently — an input connected or disconnected, another output taken, another function called | **yes** |
+| what a called function's rebuild changes on the call node — its pins' types, their order, a pin it gained | no *(after 2.2.0)* — see the note below |
 
 > [!NOTE]
 > A named reroute seeds its display colour from its own object path name, which changes every time
@@ -96,6 +98,17 @@ protect something that was never in danger.
 > loads back as `Result`. Through 2.1.2 such an asset read as `Diverged` the first time a new session
 > compiled it again, and the rebuild was refused. The format tag moved from `DSD4` to `DSD5`, so every
 > asset reads as `Unstamped` once after the upgrade.
+
+> [!NOTE]
+> A function call is digested as what its caller owns *(after 2.2.0)*: the function it calls, the inputs that are
+> connected, each by its pin's name, and which output each node that reads the call takes, by the output's name. The
+> pins themselves are the called function's. Through 2.2.0 the digest named a call's inputs the way the Material
+> Editor shows them, `Name (Type)`, and counted inputs and outputs by position; the type is only there while the
+> call node still points at the called function's input nodes, which a rebuild of that function replaces, and a pin
+> the function gains moves the positions after it. So a material function that called another one read as
+> `Diverged` once the function it called had been rebuilt, a material or a function once that function had gained a
+> pin ahead of the ones it used, and the next compile was refused with `DSH8115`. The format tag moved from `DSD5` to
+> `DSD6`, so every asset reads as `Unstamped` once after the upgrade.
 
 ## Parameter overrides on a generated ThinCustom instance
 
