@@ -29,7 +29,7 @@ class DREAMSHADER_API UDreamShaderMaterialInstance : public UMaterialInstanceCon
     GENERATED_BODY()
 
 public:
-    /** DreamShader source file this instance was generated from. */
+    /** DreamShader source file this instance was generated from, spelled machine-independently. */
     UPROPERTY(VisibleAnywhere, Category = "DreamShader")
     FString SourceFilePath;
 
@@ -55,13 +55,13 @@ public:
 
 | 属性 | 类型 | 说明符 | 写入方式 | 含义 |
 | :-- | :-- | :-- | :-- | :-- |
-| `SourceFilePath` | `FString` | `VisibleAnywhere`、`Category="DreamShader"` | **绝对规范化**源路径，由 [`NormalizeSourceFilePath`](dreamshader-module.md#normalizesourcefilepath) 生成 | 此实例生成自的源文件。由实例工厂和编译器服务读回，并显示在细节面板中。 |
+| `SourceFilePath` | `FString` | `VisibleAnywhere`, `Category="DreamShader"` | 源路径按 `DreamShader.SourceFile` 所写的形式：相对于工程目录，或对于工程外的源为 `<root>:<path>` / 文件名（[Caching](../generation/caching.md#where-the-metadata-lives)）*（2.2.0 之后；至 2.2.0 为止为 **绝对** 规范化路径）* | 此实例生成自的源文件。由编译器服务读回（在当前机器上解析），并显示在细节面板中。仍持有绝对路径的实例会在下一次编译时被重建。 |
 | `SourceHash` | `FString` | `VisibleAnywhere`、`Category="DreamShader"` | **构建键**的 8 位十六进制 CRC32，格式为 `%08x`：预处理后的源文件及其包含的头文件，再加上插件和引擎版本、改变构建内容的设置，以及源文件读取的宏定义（[缓存](../generation/caching.md#it-is-a-build-key-not-just-a-source-hash)） | 仅供参考。请参阅下方警告。 |
 
 两者在细节面板中均为只读——`VisibleAnywhere`，而非 `EditAnywhere`——且都不是 `Config` 或 `Transient`。
 
 > [!WARNING]
-> `SourceHash` 上的头文件注释说“重新生成跳过检查会与其进行比较”。这并不精确。跳过检查读取的是**包元数据**键 `DreamShader.SourceFile` 和 `DreamShader.SourceHash`，而不是这些 `UPROPERTY`。值虽然一致，但两条路径不同：元数据存储的是**相对项目**的源路径，而 `SourceFilePath` 存储的是**绝对**路径。不要基于这些属性实现你自己的跳过逻辑。请参阅[缓存](../generation/caching.md)。
+> `SourceHash` 上的头文件注释说“重新生成跳过检查会与其进行比较”。这并不精确。跳过检查读取的是**包元数据**键 `DreamShader.SourceFile` 和 `DreamShader.SourceHash`，而不是这些 `UPROPERTY`；它唯一读取的属性是 `SourceFilePath` 是否仍持有绝对路径，若是则该实例便不是最新状态。这些值是一致的*(2.2.0 之后；截至 2.2.0，`SourceFilePath` 持有绝对路径)*。不要基于这些属性实现你自己的跳过逻辑。请参阅[缓存](../generation/caching.md)。
 
 <a id="hasoverridenbaseproperties"></a>
 

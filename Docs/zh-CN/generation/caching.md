@@ -41,7 +41,7 @@ source path    ->  project-relative, forward slashes  ->  DreamShader.SourceFile
 | :-- | :-- |
 | 编辑 `M_Foo.dsm` | `M_Foo.dsm` |
 | 编辑被 `M_Foo.dsm` 和 `M_Bar.dsm` 导入的 `Common.dsh` | `M_Foo.dsm` 和 `M_Bar.dsm` 两者 |
-| 将项目移动到另一个目录，或在别处检出 | 无——这些块通过文件相对于项目目录的路径来命名每个文件，就像 `DreamShader.SourceFile` 那样 *(2.0.0 – 2.1.0 通过其绝对路径命名，因此每个源都会重建)*。项目目录之外的源仍通过其绝对路径命名 |
+| 将项目移动到另一个目录，或在别处检出 | 无——这些块通过文件相对于项目目录的路径来命名每个文件，正如 `DreamShader.SourceFile` 所做的那样 *(2.0.0 – 2.1.0 通过其绝对路径命名，于是每个源都会重建)*。项目目录之外的源相对于包含它的 DreamShader 根目录命名，或以其文件名命名 *(2.2.0 之后；之前则通过其绝对路径)* |
 | 重命名源文件 | 存储的路径不再匹配，因此不会跳过任何内容 |
 | 重新格式化空白或编辑注释 | 哈希——文本按字节逐一比较，而非按语义比较 |
 | 更改 **Default Compiler Backend** | **每个**源 *(自 1.8.0 起)* |
@@ -106,10 +106,13 @@ source path    ->  project-relative, forward slashes  ->  DreamShader.SourceFile
 
 | 键 | 值 |
 | :-- | :-- |
-| `DreamShader.SourceFile` | 源路径相对于项目目录的路径，使用正斜杠。项目外的源保留其绝对路径。 |
+| `DreamShader.SourceFile` | 源路径相对于项目目录，使用正斜杠。对于项目外的源：`<root>:<path>`，相对于包含它的 DreamShader 根目录（`Game:…`、`Plugin.<Name>:…`），当没有根目录包含它时则仅用文件名 *(2.2.0 之后；之前此类源保留其绝对路径)*。 |
 | `DreamShader.SourceHash` | 八位十六进制 CRC32。仅在非空时写入。 |
 
 存储 *项目相对* 路径是故意的：在另一台机器上的检出，或移动后的项目目录，仍会将其生成的资产识别为自己的——[所有权守卫](regeneration.md#ownership-guard) 和 *Make Ephemeral* 会读取此键。哈希随它一起传递：构建键按相同的项目相对路径命名每个文件，因此在另一位置的检出会跳过已是最新的内容 *（2.0.0 – 2.1.0 在那里使用绝对路径，这样的检出会重建每个资产一次）*。
+
+> [!NOTE]
+> *(2.2.0 之后)* DreamShader 写入生成资产的任何内容都不会指明构建它的机器：生成资产会被提交，而且往往提交到与其源不同的另一个仓库，而绝对路径会把盘符和用户目录带入每一个这样的资产。ThinCustom 实例自身的 `SourceFilePath`、pass 管线的源、`DreamShader.SourceSpans` 以及 Custom 节点代码中的 `// Begin DreamShader source:` 标记都使用同样的写法。一直到 2.2.0，ThinCustom 实例都将绝对路径存储在 `SourceFilePath` 中，每个保存的实例都带着它。这样的实例已不是当前状态：它下次编译时会从同一源重建一次，路径便离开该资产；在那之前，仍会读取绝对路径来找到它的源。生成器版本没有变动，因此其他内容都不会重建。
 
 哪些资产会被标记，以及何时：
 
