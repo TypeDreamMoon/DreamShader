@@ -658,7 +658,9 @@ namespace UE::DreamShader::Editor::Compiler
 			// once the parent's graph is in place.
 			Instance->SetParentEditorOnly(BaseMaterial, /*RecacheShader*/ false);
 			Instance->ClearParameterValuesEditorOnly();
-			Instance->SourceFilePath = Context.SourceFilePath;
+			// Machine-independent, as every stamp is: this property is saved with the asset, and an absolute path here
+			// carried the building machine's drive and user directory into every repository that committed it.
+			Instance->SourceFilePath = Private::MakeProjectRelativeSourcePath(Context.SourceFilePath);
 			Instance->SourceHash = Context.SourceHash;
 
 			// Between the clear and the permutation update on purpose: the clear is what the restore

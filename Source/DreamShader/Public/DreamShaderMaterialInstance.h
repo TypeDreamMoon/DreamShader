@@ -19,7 +19,12 @@ class DREAMSHADER_API UDreamShaderMaterialInstance : public UMaterialInstanceCon
 	GENERATED_BODY()
 
 public:
-	/** DreamShader source file this instance was generated from. */
+	/**
+	 * DreamShader source file this instance was generated from, spelled machine-independently: relative to the
+	 * project directory, or `Plugin.<Name>:<path>` / `Game:<path>` for a source outside it, never absolute (an
+	 * instance from an older DreamShader may still hold one until its next build). Resolve it with
+	 * UE::DreamShader::Editor::Private::ResolveStampedSourcePath.
+	 */
 	UPROPERTY(VisibleAnywhere, Category = "DreamShader")
 	FString SourceFilePath;
 

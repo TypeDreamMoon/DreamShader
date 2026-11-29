@@ -14,6 +14,8 @@
 #include "DreamShaderBuiltinCatalog.h"
 // ResolveDreamShaderProductDestination: where the printed file would put its asset (DSH9224).
 #include "DreamShaderCompilePipeline.h"
+// ResolveStampedSourcePath: where the asset's recorded `.dsp` is on this machine.
+#include "DreamShaderGeneratedAssets.h"
 #include "DreamShaderModule.h"
 // The bare-name rule, read the way a `.dsi`'s Parent is read: one product of that name under the root.
 #include "DreamShaderProductIndex.h"
@@ -1100,14 +1102,12 @@ namespace UE::DreamShader::Editor::Private
 		{
 			// Relative to the `.dsp`: the engine never reads the file itself -- it compiles the slot's snapshot -- so the
 			// author may keep it anywhere, and next to the pipeline is the usual place. The asset records its `.dsp`
-			// project-relative (MakeProjectRelativeSourcePath), absolute only when it lies outside the project.
+			// machine-independent (MakeProjectRelativeSourcePath).
 			if (PipelineSourceFile.IsEmpty())
 			{
 				return FString();
 			}
-			const FString PipelineFile = FPaths::IsRelative(PipelineSourceFile)
-				? FPaths::Combine(FPaths::ConvertRelativePathToFull(FPaths::ProjectDir()), PipelineSourceFile)
-				: PipelineSourceFile;
+			const FString PipelineFile = ::UE::DreamShader::Editor::Private::ResolveStampedSourcePath(PipelineSourceFile);
 			// Spelled as the compiler spells the file it resolves for the same reference (ResolveDreamPassShaderReference), so
 			// a decompiled payload and a compiled one name one file the same way.
 			return PipelineDecompile::NormalizeShaderFile(FPaths::Combine(FPaths::GetPath(PipelineFile), ShaderPath));

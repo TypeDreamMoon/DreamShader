@@ -368,7 +368,8 @@ namespace UE::DreamShader::Editor::Private
 		// Materialized, and forced: this IS the Materialize action (architecture plan v2 section 5.1), and a
 		// memory-only build never stamps the hash that would let the compile skip it anyway.
 		::UE::DreamShader::FDreamShaderCompileRequest Request;
-		Request.SourceFilePath = DreamInstance->SourceFilePath;
+		// Recorded machine-independent (MakeProjectRelativeSourcePath); an older instance's absolute path still resolves.
+		Request.SourceFilePath = ResolveStampedSourcePath(DreamInstance->SourceFilePath);
 		Request.bForce = true;
 		Request.ThinCustomPersistence = ::UE::DreamShader::EThinCustomPersistence::Materialized;
 		// Asked for on this material by name.
