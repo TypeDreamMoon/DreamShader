@@ -303,21 +303,15 @@ namespace UE::DreamShader::Editor::Private
 			return false;
 		}
 
-		// Stamps are project-relative so a checkout elsewhere still recognizes its own assets; only a
-		// source outside the project directory is stored absolute.
-		FString AbsolutePath = StampedPath;
-		if (FPaths::IsRelative(AbsolutePath))
-		{
-			AbsolutePath = FPaths::Combine(FPaths::ConvertRelativePathToFull(FPaths::ProjectDir()), StampedPath);
-		}
-		AbsolutePath = ::UE::DreamShader::NormalizeSourceFilePath(AbsolutePath);
+		// Stamps are machine-independent so a checkout elsewhere still recognizes its own assets.
+		const FString AbsolutePath = ResolveStampedSourcePath(StampedPath);
 
 		if (!IFileManager::Get().FileExists(*AbsolutePath))
 		{
 			OutError = FString::Printf( /* I18N-EXEMPT: deferred codegen or compatibility path */
 				TEXT("'%s' was generated from '%s', which no longer exists."),
 				*Asset->GetPathName(),
-				*AbsolutePath);
+				AbsolutePath.IsEmpty() ? *StampedPath : *AbsolutePath);
 			return false;
 		}
 

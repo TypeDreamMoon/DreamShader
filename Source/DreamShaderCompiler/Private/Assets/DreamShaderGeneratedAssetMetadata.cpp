@@ -1,6 +1,7 @@
 #include "DreamShaderGeneratedAssets.h"
 
 #include "DreamShaderGeneratedAssetDigest.h"
+#include "DreamShaderMaterialInstance.h"
 #include "DreamShaderModule.h"
 // BuildDreamShaderDefineKeyFragment: the sorted fold of the touched-define set into the build key.
 #include "DreamShaderPreprocessor.h"
@@ -94,26 +95,132 @@ namespace UE::DreamShader::Editor::Private
 
 	}
 
-	// Project-relative, forward-slashed source path. Stamped into asset metadata so a checkout on a
-	// different machine (or a moved project directory) records the same identity instead of an
-	// absolute path that differs per machine. Sources outside the project (rare) stay absolute.
+	namespace
+	{
+		/** The pseudo-root a stamp with no root token is relative to. Never written: see MakeProjectRelativeSourcePath. */
+		const TCHAR* const ProjectRootToken = TEXT("Project");
+
+		FString GetProjectDirectoryForStamps()
+		{
+			FString ProjectDir = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir());
+			FPaths::NormalizeDirectoryName(ProjectDir);
+			return ProjectDir;
+		}
+
+		/** How a stamp names a DreamShader source root: `Game` for the project's, `Plugin.<Name>` for a plugin's. */
+		FString MakeSourceRootToken(const UE::DreamShader::FDreamShaderSourceRoot& Root)
+		{
+			return Root.bIsProjectRoot ? FString(TEXT("Game")) : FString(TEXT("Plugin.")) + Root.PluginName;
+		}
+
+		/**
+		 * Splits `<Token>:<Path>`. A token is longer than one character and holds no slash, so a drive letter
+		 * (`C:/...`) is never read as one.
+		 */
+		bool SplitStampRootToken(const FString& Stamp, FString& OutToken, FString& OutPath)
+		{
+			int32 Colon = INDEX_NONE;
+			if (!Stamp.FindChar(TEXT(':'), Colon) || Colon < 2)
+			{
+				return false;
+			}
+			const FString Token = Stamp.Left(Colon);
+			if (Token.Contains(TEXT("/")) || Token.Contains(TEXT("\\")))
+			{
+				return false;
+			}
+			OutToken = Token;
+			OutPath = Stamp.Mid(Colon + 1);
+			return true;
+		}
+	}
+
+	// The machine-independent spelling of a source path. Stamped into asset metadata, into a ThinCustom
+	// instance, into a pipeline and into a Custom node's `// Begin DreamShader source:` markers, so a checkout
+	// on a different machine (or a moved project directory) records the same identity, and no generated asset
+	// carries the drive and the user directory of the machine that built it.
+	//
+	//   inside the project                 `Plugins/X/DShader/M.dss`  relative to the project directory, the
+	//                                      Project pseudo-root (no token: the spelling every stamp had before)
+	//   outside it, in a DreamShader root  `Plugin.X:Materials/M.dss`, `Game:M.dss`
+	//   outside every root as well         `M.dss`, the file name alone
+	//
+	// The project comes first, not the source root: every stamp written before this read that way, and a stamp
+	// that changed spelling would read as a moved source and rebuild every generated asset once.
 	//
 	// Exported since the compiler relocation (DreamShaderGeneratedAssets.h): the pipeline stamps the IR with the same spelling.
-	// The outside-the-project test is explicit now, because FPaths::MakePathRelativeTo answers a
-	// `../`-relative path for anything on the project's drive -- the machine-dependent spelling this exists
-	// to avoid -- and only gives up across drives.
+	// The outside-the-project test is explicit, because FPaths::MakePathRelativeTo answers a `../`-relative
+	// path for anything on the project's drive -- the machine-dependent spelling this exists to avoid -- and
+	// only gives up across drives.
 	FString MakeProjectRelativeSourcePath(const FString& SourceFilePath)
 	{
 		FString Path = UE::DreamShader::NormalizeSourceFilePath(SourceFilePath);
-		FString ProjectDir = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir());
-		FPaths::NormalizeDirectoryName(ProjectDir);
-		if (ProjectDir.IsEmpty() || !FPaths::IsUnderDirectory(Path, ProjectDir))
+		if (Path.IsEmpty())
 		{
 			return Path;
 		}
 
-		FPaths::MakePathRelativeTo(Path, *(ProjectDir + TEXT("/")));
-		return Path;
+		const FString ProjectDir = GetProjectDirectoryForStamps();
+		if (!ProjectDir.IsEmpty() && FPaths::IsUnderDirectory(Path, ProjectDir))
+		{
+			FPaths::MakePathRelativeTo(Path, *(ProjectDir + TEXT("/")));
+			return Path;
+		}
+
+		// A project plugin kept outside the project directory (AdditionalPluginDirectories), say.
+		if (const UE::DreamShader::FDreamShaderSourceRoot* Root = UE::DreamShader::FindSourceRootForFile(Path))
+		{
+			FString RootRelative = Path;
+			if (FPaths::MakePathRelativeTo(RootRelative, *(Root->Directory + TEXT("/"))) && !RootRelative.StartsWith(TEXT("..")))
+			{
+				return MakeSourceRootToken(*Root) + TEXT(":") + RootRelative;
+			}
+		}
+
+		// Nothing about the location is portable, and a path relative to the project would still spell out
+		// the directories above it.
+		return FPaths::GetCleanFilename(Path);
+	}
+
+	FString ResolveStampedSourcePath(const FString& StampedPath)
+	{
+		if (StampedPath.IsEmpty())
+		{
+			return FString();
+		}
+
+		FString Token;
+		FString RootRelative;
+		if (SplitStampRootToken(StampedPath, Token, RootRelative))
+		{
+			if (Token.Equals(ProjectRootToken, ESearchCase::IgnoreCase))
+			{
+				return UE::DreamShader::NormalizeSourceFilePath(FPaths::Combine(GetProjectDirectoryForStamps(), RootRelative));
+			}
+			for (const UE::DreamShader::FDreamShaderSourceRoot& Root : UE::DreamShader::GetSourceShaderRoots())
+			{
+				if (MakeSourceRootToken(Root).Equals(Token, ESearchCase::IgnoreCase))
+				{
+					return UE::DreamShader::NormalizeSourceFilePath(FPaths::Combine(Root.Directory, RootRelative));
+				}
+			}
+			// A root this project does not have: nothing on this machine is that file.
+			return FString();
+		}
+
+		// An absolute path is what an older DreamShader recorded for a source outside the project, and what a
+		// ThinCustom instance recorded for every source: still read, so such an asset finds its source until its
+		// next build rewrites the stamp (IsGeneratedAssetSourceCurrent).
+		if (!FPaths::IsRelative(StampedPath))
+		{
+			return UE::DreamShader::NormalizeSourceFilePath(StampedPath);
+		}
+		return UE::DreamShader::NormalizeSourceFilePath(FPaths::Combine(GetProjectDirectoryForStamps(), StampedPath));
+	}
+
+	bool IsPortableSourceStamp(const FString& StampedPath)
+	{
+		return FPaths::IsRelative(StampedPath) && !StampedPath.StartsWith(TEXT("/")) && !StampedPath.StartsWith(TEXT("\\"));
 	}
 
 	namespace
@@ -247,8 +354,19 @@ namespace UE::DreamShader::Editor::Private
 
 		const FString ExistingSourceHash = GetSourceMetadataValue(Asset, TEXT("DreamShader.SourceHash"));
 
-		// Compare the project-relative source path (as stamped by ApplySourceMetadata): a different
-		// machine or a moved project recognizes its own generated assets instead of regenerating them.
+		// A ThinCustom instance written by an older DreamShader holds the building machine's absolute source path in
+		// its own SourceFilePath. Not current, so the next build rewrites it once and the path leaves the asset.
+		if (const UDreamShaderMaterialInstance* Instance = Cast<UDreamShaderMaterialInstance>(Asset))
+		{
+			if (!Instance->SourceFilePath.IsEmpty() && !IsPortableSourceStamp(Instance->SourceFilePath))
+			{
+				return false;
+			}
+		}
+
+		// Compare the machine-independent source path (as stamped by ApplySourceMetadata): a different
+		// machine or a moved project recognizes its own generated assets instead of regenerating them, and
+		// an older stamp's absolute path never equals it, so that asset is rebuilt once and loses the path.
 		// The content hash is the primary identity; the path disambiguates two sources that hash alike.
 		return ExistingSourceFile.Equals(MakeProjectRelativeSourcePath(SourceFilePath), ESearchCase::IgnoreCase)
 			&& ExistingSourceHash.Equals(SourceHash, ESearchCase::CaseSensitive);

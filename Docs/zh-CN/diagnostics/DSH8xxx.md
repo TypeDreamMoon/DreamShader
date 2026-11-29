@@ -559,7 +559,7 @@ Failed to create material function '%s'.
 Asset '%s' was edited by hand since DreamShader generated it from '%s', so it was NOT rebuilt (rebuilding would destroy those edits). %s
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Assets/DreamShaderGeneratedAssetMetadata.cpp:412`
+**触发位置** `Source/DreamShaderCompiler/Private/Assets/DreamShaderGeneratedAssetMetadata.cpp:530`
 <!-- generated:end DSH8115 -->
 
 **原因。** 该资产与其上次生成时标记的输出摘要不再匹配 -- 有人手工编辑过它，重新构建会破坏这些改动
@@ -581,7 +581,7 @@ Asset '%s' was edited by hand since DreamShader generated it from '%s', so it wa
 Generated DreamShader asset '%s' could not be saved.
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Assets/DreamShaderGeneratedAssetMetadata.cpp:494`
+**触发位置** `Source/DreamShaderCompiler/Private/Assets/DreamShaderGeneratedAssetMetadata.cpp:612`
 <!-- generated:end DSH8116 -->
 
 **原因。** 无法将生成的资产写入磁盘：`.uasset` 是只读的或已签入，其他进程占用了它，或磁盘已满。
@@ -601,7 +601,7 @@ Generated DreamShader asset '%s' could not be saved.
 Generated DreamShader asset packages could not be saved.%s
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Assets/DreamShaderGeneratedAssetMetadata.cpp:527`
+**触发位置** `Source/DreamShaderCompiler/Private/Assets/DreamShaderGeneratedAssetMetadata.cpp:645`
 <!-- generated:end DSH8117 -->
 
 **原因。** 保存生成包的批处理失败；消息之后的列表会列出每个包及其原因。
@@ -921,7 +921,7 @@ Invalid asset path '%s'.
 DSH8133: '{0}' is built from '{1}', a file of an installed package, which the package's installer replaces on every update; anything adopted into it would be lost then. Use Revert to Source to undo the edit, or Detach to keep the asset as it is.
 ```
 
-**触发位置** `Source/DreamShaderEditor/Private/Provenance/DreamShaderProvenanceActions.cpp:444`
+**触发位置** `Source/DreamShaderEditor/Private/Provenance/DreamShaderProvenanceActions.cpp:438`
 <!-- generated:end DSH8133 -->
 
 **原因。** 对由包构建的资产请求了 *Adopt Into Source*（或 *Adopt Tweaks Into Source*）。包的文件属于其安装程序，每次更新时都会替换它们，因此 Adopt 写入其中的任何内容都会在下次更新时丢失——连同它本应保留的编辑一起丢失。未写入任何内容。
@@ -941,7 +941,7 @@ DSH8133: '{0}' is built from '{1}', a file of an installed package, which the pa
 DSH8149: '{0}' uses conditional compilation, and '{1}' holds only the branch that was taken -- adopting it would write that one branch back over the file and delete the rest. Move the change into the matching branch of the source by hand, or use DreamShader > Detach first if this asset should stop being generated from it.
 ```
 
-**触发位置** `Source/DreamShaderEditor/Private/Provenance/DreamShaderProvenanceActions.cpp:1166`、`Source/DreamShaderEditor/Private/Provenance/DreamShaderProvenanceActions.cpp:527`、`Source/DreamShaderEditor/Private/Provenance/DreamShaderProvenanceActions.cpp:726`、`Source/DreamShaderEditor/Private/Provenance/DreamShaderProvenanceActions.cpp:905`
+**触发位置** `Source/DreamShaderEditor/Private/Provenance/DreamShaderProvenanceActions.cpp:1160`、`Source/DreamShaderEditor/Private/Provenance/DreamShaderProvenanceActions.cpp:521`、`Source/DreamShaderEditor/Private/Provenance/DreamShaderProvenanceActions.cpp:720`、`Source/DreamShaderEditor/Private/Provenance/DreamShaderProvenanceActions.cpp:899`
 <!-- generated:end DSH8149 -->
 
 **原因。** **Adopt Into Source** 被要求重写使用条件编译（`#if` / `#ifdef` / `#ifndef`）的源。Adopt 从资产重建源文本，而资产只保存所采用的分支——因此采纳会将该分支写回文件，并静默删除所有其他分支
@@ -985,7 +985,7 @@ rebuilding '%s' from '%s' dropped %d parameter override(s) the rebuilt material 
 '{0}' does not resolve to a valid asset path. {1}
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1287`、`Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:1336`
+**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1289`、`Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:1336`
 <!-- generated:end DSH8200 -->
 
 **原因。** 产品的资产名称，或 `/// @name /Game/...` 路径覆盖，无法解析为 Unreal 可接受的包路径。引用的 1.x 消息会说明违反了哪条规则：清理后叶节点为空、某个文件夹段清理后为空、`Root` 指定了未启用或无法承载内容的插件，或路径被 Unreal 本身拒绝。
@@ -1025,7 +1025,7 @@ The material for '{0}' could not be created or reused. {1}
 The material function for '{0}' could not be created or reused. {1}
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:749`
+**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:751`
 <!-- generated:end DSH8202 -->
 
 **原因。** 与 DSH8201 相同，针对材质函数产品——多了一种失败方式：该路径下的资产存在，但函数类错误。`@layer` 需要 `UMaterialFunctionMaterialLayer`，`@layerblend` 需要 `UMaterialFunctionMaterialLayerBlend`，而普通导出需要 `UMaterialFunction`。改变导出函数的类型会改变它必须成为的类。
@@ -1065,7 +1065,7 @@ The ThinCustom instance for '{0}' could not be created or reused. {1}
 The emitter needs the builtin catalog the front end was bound against, but the emit context carries none.
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1273`
+**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1275`
 <!-- generated:end DSH8204 -->
 
 **原因。** 调用 `EmitDreamShaderIRProduct` 时未提供 `FIREmitContext::Catalog`，或提供的为空。目录是发射器将属性名称转换为 `EMaterialProperty` 的方式，也是它精确解析反射类的方式，因此没有它就无法继续。
@@ -1085,7 +1085,7 @@ The emitter needs the builtin catalog the front end was bound against, but the e
 Product index {0} does not exist in this module, which has {1}.
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1262`、`Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:253`
+**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1264`、`Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:253`
 <!-- generated:end DSH8205 -->
 
 **原因。** 内部不一致：产品索引超出模块的范围，或图的拓扑顺序指定了图中不存在的节点。
@@ -1145,7 +1145,7 @@ Product index {0} does not exist in this module, which has {1}.
 '{0}' could not be snapshotted before rebuilding it, so a failed rebuild will not be rolled back.
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:444`、`Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:799`
+**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:444`、`Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:801`
 <!-- generated:end DSH8208 -->
 
 **原因。** 原子回滚无法在重建开始前对资产进行快照，因此中途失败的重建会使资产被清空，而不是将其恢复。编译会继续；这是关于如果之后有东西失败时会发生什么的警告。
@@ -1565,7 +1565,7 @@ A Swizzle node carries no Mask property.
 '{0}' was built but could not be saved. {1}
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1219`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:571`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:720`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:875`
+**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1221`、`Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:571`、`Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:722`、`Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:877`
 <!-- generated:end DSH8229 -->
 
 **原因。** 资源已成功构建，但其包无法写入磁盘——文件只读、源控制，或路径已不存在。
@@ -1605,7 +1605,7 @@ Cannot create a ThinCustom base material without an instance.
 '{0}' has a product kind the emitter does not know how to materialize.
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1316`
+**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1318`
 <!-- generated:end DSH8232 -->
 
 **原因。** 产品类型没有发射器知道如何构建的资源形态。内部性。
@@ -1705,7 +1705,7 @@ Function output '{0}' has {1} operands; it needs exactly the one value it return
 The material instance for '{0}' could not be created or reused. {1}
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1030`
+**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1032`
 <!-- generated:end DSH8240 -->
 
 **原因。** `.dsi` 的实例资源无法被创建或复用；其后的句子是原因（DSH8241、DSH8242 或 DSH8253 的文字说明）。
@@ -1765,7 +1765,7 @@ Asset '%s' already exists and was not generated by DreamShader. Rename the insta
 The parent '{0}' of '{1}' does not load; compile the source that builds it, or correct the Parent key.
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1057`、`Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1082`
+**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1059`、`Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1084`
 <!-- generated:end DSH8243 -->
 
 **原因。** `Parent = ...` 指定的父项无法加载，或它只存在于内存中——是本次运行的产物——并且在需要它的实例写入磁盘之前无法被保存。裸名称会在同一根下的源的产物中查找；对象路径按所写内容加载。
@@ -1785,7 +1785,7 @@ The parent '{0}' of '{1}' does not load; compile the source that builds it, or c
 '{0}' was memory-only, so it was saved to disk first: '{1}' parents to it.
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1090`
+**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1092`
 <!-- generated:end DSH8244 -->
 
 **原因。** 父项仅被构建到内存中（一次 Ephemeral 构建），而磁盘上的实例无法指向一个不在磁盘上的对象。父项已被先保存。
@@ -1805,7 +1805,7 @@ The parent '{0}' of '{1}' does not load; compile the source that builds it, or c
 '{0}' cannot parent to '{1}': that parent already descends from this instance.
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1101`
+**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1103`
 <!-- generated:end DSH8245 -->
 
 **原因。** `Parent` 指定的实例自身派生自这个实例，因此父链会形成循环。
@@ -1825,7 +1825,7 @@ The parent '{0}' of '{1}' does not load; compile the source that builds it, or c
 The parent asset '{0}' has no parameter {1} of the kind this instance overrides; the asset is older than its source. Compile the parent source first.
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1123`
+**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1125`
 <!-- generated:end DSH8246 -->
 
 **原因。** 磁盘上的父项资源缺少实例所覆盖的某个参数，尽管父项的源声明了它：父项资源比其源更旧。
@@ -1845,7 +1845,7 @@ The parent asset '{0}' has no parameter {1} of the kind this instance overrides;
 The engine dropped '{0}' as the parent of '{1}' while applying the static overrides; that parent does not allow them.
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1196`
+**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1198`
 <!-- generated:end DSH8247 -->
 
 **原因。** 应用静态开关覆盖导致引擎清除了实例的父项。当父项可能无法获得新的着色器排列时引擎会这样做：一个已烘焙的材质（未附带其编辑器数据而发布的内容），引擎会拒绝为它编译实例自身的排列。
@@ -1865,7 +1865,7 @@ The engine dropped '{0}' as the parent of '{1}' while applying the static overri
 The parent '{0}' exists only in memory and no DreamShader source builds it, so '{1}' cannot be saved against it; save the parent first.
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1070`
+**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1072`
 <!-- generated:end DSH8248 -->
 
 **原因。** 父项仅存在于内存中，且没有任何 DreamShader 源构建它（一个在编辑器中创建且从未保存的材质），因此实例在磁盘上没有任何可引用的内容。
@@ -1945,7 +1945,7 @@ The parent '{0}' exists only in memory and no DreamShader source builds it, so '
 The override of '{0}' could not be applied: {1}
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1141`
+**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1143`
 <!-- generated:end DSH8252 -->
 
 **原因。** 某个覆盖无法写入实例；原因见后文。通常某个类纹理覆盖所指定的资源无法加载或属于错误的类。
@@ -3162,7 +3162,7 @@ The material '{0}' does not resolve to an asset path. {1}
 The Custom Pass slot registry cannot be read: {0}. Nothing was changed; 'dsc pass-registry -Rebuild' replaces a registry that does not parse.
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Pass/DreamShaderPassPipelines.cpp:355`、`Source/DreamShaderCompiler/Private/Pass/DreamShaderPassPipelines.cpp:448`
+**触发位置** `Source/DreamShaderCompiler/Private/Pass/DreamShaderPassPipelines.cpp:348`、`Source/DreamShaderCompiler/Private/Pass/DreamShaderPassPipelines.cpp:441`
 <!-- generated:end DSH8335 -->
 
 **原因。** `pass-registry -Gc`，或 `-Rebuild` 的最后两步（收集垃圾、重写注册表文件），无法读取 `Registry.json`：它无法被打开，它不是有效的 JSON —— 其中遗留的合并冲突是常见原因 —— 或者某个条目没有槽位编号、管线或 pass。未更改任何内容。`-Rebuild` 在编译任何内容之前会替换不可读的文件，因此从 `-Rebuild` 起，这意味着在其运行期间有另一个进程更改或锁定了该文件。
@@ -3182,7 +3182,7 @@ The Custom Pass slot registry cannot be read: {0}. Nothing was changed; 'dsc pas
 The Custom Pass slot registry cannot be read ({0}) and could not be moved aside to '{1}', so nothing was reset. Another process holding one of the two files open is the usual reason; a read-only one is reported before this.
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Pass/DreamShaderPassPipelines.cpp:425`
+**触发位置** `Source/DreamShaderCompiler/Private/Pass/DreamShaderPassPipelines.cpp:418`
 <!-- generated:end DSH8336 -->
 
 **原因。** `pass-registry -Rebuild` 发现 `Registry.json` 不可读（消息说明了原因），并且无法将其移到 `Registry.json.unreadable`，因此它没有重置任何内容并停止了。只读的 `Registry.json` 或 `Registry.json.unreadable` 会在移动之前报告为 [`DSH8326`](#dsh8326)；剩下的是一种因其他原因而失败的移动，最常见的是另一个进程打开了这两个文件之一。
@@ -3202,7 +3202,7 @@ The Custom Pass slot registry cannot be read ({0}) and could not be moved aside 
 {0} slot {1} ({2}, pass '{3}') names snapshot files that are not on disk, so it is now reserved and compiles to the empty stub: a registry that includes a missing file fails the global shader compile. Compile '{4}' to give the pass its snapshot back, and commit the Slots folder with the registry.
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Pass/DreamShaderPassPipelines.cpp:462`
+**触发位置** `Source/DreamShaderCompiler/Private/Pass/DreamShaderPassPipelines.cpp:455`
 <!-- generated:end DSH8337 -->
 
 **原因。** 在 `pass-registry -Rebuild` 结束时，`Registry.json` 仍记录此槽位的快照，且其文件不在 `Slots/` 下：拥有该槽位的 `.dsp` 在此次重建中未编译（DSH9204），因此没有任何内容写入它们。包含缺失文件的注册表文件会导致全局着色器编译失败，因此该槽位被设为保留槽位 —— 它编译为空存根，其 pass 不执行任何操作。
@@ -3222,7 +3222,7 @@ The Custom Pass slot registry cannot be read ({0}) and could not be moved aside 
 HLSL slots need Unreal Engine 5.8 or later; this engine has no Custom Pass runtime to pre-check them for.
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Pass/DreamShaderPassPipelines.cpp:502`、`Source/DreamShaderCompiler/Private/Pass/DreamShaderPassPipelines.cpp:514`、`Source/DreamShaderCompiler/Private/Pass/DreamShaderPassPipelines.cpp:533`
+**触发位置** `Source/DreamShaderCompiler/Private/Pass/DreamShaderPassPipelines.cpp:495`、`Source/DreamShaderCompiler/Private/Pass/DreamShaderPassPipelines.cpp:507`、`Source/DreamShaderCompiler/Private/Pass/DreamShaderPassPipelines.cpp:526`
 <!-- generated:end DSH8338 -->
 
 **原因。** 对 `.dsp` 运行 `check -Shaders` 时，无法进行到预检查其 HLSL pass 的地步；消息说明了三者中哪一项阻止了它。引擎早于 Unreal Engine 5.8，没有可用于检查的槽位 —— 不过 `check -Shaders` 首先运行的构建在那里会停在 DSH8300。或者该文件在构建后为检查而再次读取时，未能到达其管线，且未说明原因。或者管线的资源路径无法解析（原因在括号中）。
@@ -3242,7 +3242,7 @@ HLSL slots need Unreal Engine 5.8 or later; this engine has no Custom Pass runti
 '{0}' has no HLSL pass, so there is no slot to pre-check; its materials are checked by the sources that build them.
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Pass/DreamShaderPassPipelines.cpp:559`
+**触发位置** `Source/DreamShaderCompiler/Private/Pass/DreamShaderPassPipelines.cpp:552`
 <!-- generated:end DSH8339 -->
 
 **原因。** 信息性。`check -Shaders` 在无 HLSL pass 的 `.dsp` 上运行 —— 没有 `compute` pass，也没有带 `Shader =` 的 `fullscreen` pass —— 因此没有可预检查的槽位。其 pass 绘制材质，这些材质的着色器属于构建它们的源。

@@ -265,16 +265,7 @@ namespace UE::DreamShader::Editor::Private
 		 */
 		FString NavigationStampedSourcePathToAbsolute(const FString& StampedPath)
 		{
-			if (StampedPath.IsEmpty())
-			{
-				return FString();
-			}
-			FString AbsolutePath = StampedPath;
-			if (FPaths::IsRelative(AbsolutePath))
-			{
-				AbsolutePath = FPaths::Combine(FPaths::ConvertRelativePathToFull(FPaths::ProjectDir()), StampedPath);
-			}
-			return UE::DreamShader::NormalizeSourceFilePath(AbsolutePath);
+			return ::UE::DreamShader::Editor::Private::ResolveStampedSourcePath(StampedPath);
 		}
 
 		/** True when a resolved table path names the same source file as the request. */

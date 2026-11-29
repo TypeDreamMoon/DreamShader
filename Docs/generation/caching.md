@@ -40,7 +40,7 @@ including its `import` lines. A header that two imports reach is hashed once.
 | :-- | :-- |
 | edit `M_Foo.dsm` | `M_Foo.dsm` |
 | edit `Common.dsh`, imported by `M_Foo.dsm` and `M_Bar.dsm` | both `M_Foo.dsm` and `M_Bar.dsm` |
-| move the project to another directory, or check it out somewhere else | nothing — the blocks name each file by its path relative to the project directory, as `DreamShader.SourceFile` does *(2.0.0 – 2.1.0 named it by its absolute path, and every source rebuilt)*. A source outside the project directory is still named by its absolute path |
+| move the project to another directory, or check it out somewhere else | nothing — the blocks name each file by its path relative to the project directory, as `DreamShader.SourceFile` does *(2.0.0 – 2.1.0 named it by its absolute path, and every source rebuilt)*. A source outside the project directory is named relative to its DreamShader root, or by its file name *(after 2.2.0; before, by its absolute path)* |
 | rename the source file | the stored path no longer matches, so nothing is skipped |
 | reformat whitespace or edit a comment | the hash — the text is compared byte for byte, not semantically |
 | change **Default Compiler Backend** | **every** source *(since 1.8.0)* |
@@ -139,7 +139,7 @@ Two keys are written into the generated asset's **package metadata**, keyed by t
 
 | Key | Value |
 | :-- | :-- |
-| `DreamShader.SourceFile` | the source path made relative to the project directory, with forward slashes. A source outside the project keeps its absolute path. |
+| `DreamShader.SourceFile` | the source path made relative to the project directory, with forward slashes. For a source outside the project: `<root>:<path>`, relative to the DreamShader root that holds it (`Game:…`, `Plugin.<Name>:…`), or the file name alone when no root holds it *(after 2.2.0; before, such a source kept its absolute path)*. |
 | `DreamShader.SourceHash` | the eight-hex-digit CRC32. Written only when non-empty. |
 
 Storing the *project-relative* path is deliberate: a checkout on another machine, or a moved project
@@ -148,6 +148,17 @@ guard](regeneration.md#ownership-guard) and *Make Ephemeral* read this key. The 
 the build key names each file by the same project-relative path, so a checkout at another location
 skips what is current *(2.0.0 – 2.1.0 used the absolute path there, and such a checkout rebuilt every
 asset once)*.
+
+> [!NOTE]
+> *(after 2.2.0)* Nothing DreamShader writes into a generated asset names the machine that built it:
+> generated assets are committed, often into another repository than their sources, and an absolute
+> path carries a drive and a user directory into every one of them. The same spelling is used by the
+> ThinCustom instance's own `SourceFilePath`, a pass pipeline's source, `DreamShader.SourceSpans` and
+> the `// Begin DreamShader source:` markers in Custom node code. Through 2.2.0 a ThinCustom instance
+> stored the absolute path in `SourceFilePath`, and every saved instance carried it. Such an instance
+> is not current: its next compile rebuilds it once, from the same source, and the path leaves the
+> asset; until then the absolute path is still read to find its source. The generator version did not
+> move, so nothing else rebuilds.
 
 Which assets get stamped, and when:
 
