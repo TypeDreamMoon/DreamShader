@@ -352,6 +352,20 @@ namespace UE::DreamShader
 		return Memo.Resolved;
 	}
 
+	void ReresolveProjectSourceDirectoryAfterMigration()
+	{
+		using namespace Private;
+		bool bFromLegacyKey = false;
+		const FString ConfiguredRelative = ConfiguredRelativeSourceDirectory(bFromLegacyKey);
+		FProjectSourceDirectoryMemo& Memo = ProjectSourceDirectoryMemo;
+		Memo.ConfiguredRelative = ConfiguredRelative;
+		Memo.bFromLegacyKey = bFromLegacyKey;
+		Memo.Resolved = ResolveProjectSourceDirectoryUncached(ConfiguredRelative, bFromLegacyKey);
+		Memo.bInitialized = true;
+		// The source, package and root lists are snapshots of the old answer; the next call rebuilds them from this one.
+		ConfiguredDirectories.bInitialized = false;
+	}
+
 	FString GetDreamSourceIntermediateDirectory()
 	{
 		FString Directory = NormalizeSourceFilePath(FPaths::Combine(FPaths::ProjectIntermediateDir(), TEXT("DreamSource")));

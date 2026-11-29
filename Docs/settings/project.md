@@ -259,7 +259,7 @@ in every process.
 
 | Button | Effect |
 | :-- | :-- |
-| **Migrate** *(only when `DShader` is in use)* | Moves `DShader/` to the configured directory (copy-then-delete when a move fails), rebases the relative `folders` paths of `DreamShader.code-workspace`, and deletes `Saved/DreamShader/Bridge/`, `Saved/DreamShader/Index/` and `Intermediate/DreamShader/` (the last one kept when *Generated Shader Directory* still points inside it). Refuses when the configured directory already exists — merge by hand. Ends with a **Restart Now** / **Later** notification: the new folder is used after a restart. Close VS Code windows that have files in `DShader/` open first. |
+| **Migrate** *(only when `DShader` is in use)* | Moves `DShader/` to the configured directory (copy-then-delete when a move fails), rebases the relative `folders` paths of `DreamShader.code-workspace` that lead outside the moved folder (a folder inside it moved along and keeps its path; a workspace file with comments is left as it is, and the Output Log says so), and deletes `Saved/DreamShader/Bridge/`, `Saved/DreamShader/Index/` and `Intermediate/DreamShader/` (the last one kept when *Generated Shader Directory* still points inside it). Refuses when the configured directory already exists — merge by hand. Ends with a **Restart Now** / **Later** notification: until the restart, new sources and the workspace file are written to the new folder, but the watchers and Custom Pass includes still follow the old one. Close VS Code windows that have files in `DShader/` open first. |
 | **Don't show again** | Sets `[DreamSource] bHideShaderMigrationNotice=True` in this machine's `EditorPerProjectUserSettings.ini`. The Output Log still says it. |
 | **Later** | Closes the notification until the next start. |
 
@@ -267,6 +267,12 @@ To migrate by hand: close the editor, move `DShader/` to `DreamSource/Shader/` (
 history), update the plugin's own `DShader/` folders the same way, and delete `Saved/DreamShader/Bridge/`,
 `Saved/DreamShader/Index/` and `Intermediate/DreamShader/`. See also
 [Source control](../generation/source-control.md).
+
+Either way, every asset generated from a source inside the project directory is rebuilt once after the
+move: its metadata spells the source path relative to the project directory
+([where the metadata lives](../generation/caching.md#where-the-metadata-lives)), and that path changed.
+Commit the rebuilt assets together with the move. A source spelled by root (`Plugin.X:` or `Game:`,
+outside the project directory) keeps its spelling and is not rebuilt.
 
 The [VS Code extension](../tools/vscode.md) (2.3.0+) does the same from the command palette:
 **DreamShader: Migrate to DreamSource**. It refuses while the Unreal editor is running or when the

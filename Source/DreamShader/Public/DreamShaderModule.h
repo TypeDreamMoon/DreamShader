@@ -88,6 +88,13 @@ namespace UE::DreamShader
 	 */
 	DREAMSHADER_API FDreamShaderProjectSourceDirectory ResolveProjectSourceDirectory();
 
+	/**
+	 * The one exception to "decided once": after a migration has moved the sources, the answer is worked out again, so
+	 * nothing written before the restart (a new source, the workspace file) recreates the folder that was moved away.
+	 * The Custom Pass shader mapping and the watchers keep the old folder until the restart the migration asks for.
+	 */
+	DREAMSHADER_API void ReresolveProjectSourceDirectoryAfterMigration();
+
 	/** `<Project>/Intermediate/DreamSource`, where every Dream plugin keeps the data it rebuilds by itself. */
 	DREAMSHADER_API FString GetDreamSourceIntermediateDirectory();
 

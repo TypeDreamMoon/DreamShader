@@ -268,7 +268,8 @@ namespace UE::DreamShader::Editor::Private
 		// A rename first: same volume, one step, nothing half-done if it fails. The editor's own directory watcher can
 		// refuse it on Windows; then copy and delete, and if the delete is what fails, both folders exist and the
 		// configured one wins after the restart -- the notice then says to delete the old one, and nothing was lost.
-		if (!FileManager.Move(*Project.ConfiguredDirectory, *Project.LegacyDirectory, /*Replace*/false, /*EvenIfReadOnly*/true))
+		if (!FileManager.Move(*Project.ConfiguredDirectory, *Project.LegacyDirectory, /*Replace*/false, /*EvenIfReadOnly*/true,
+				/*Attributes*/false, /*bDoNotRetryOrError*/true))
 		{
 			IPlatformFile& PlatformFile = FPlatformFileManager::Get().GetPlatformFile();
 			if (!PlatformFile.CopyDirectoryTree(*Project.ConfiguredDirectory, *Project.LegacyDirectory, /*bOverwriteAllExisting*/false))
@@ -315,6 +316,10 @@ namespace UE::DreamShader::Editor::Private
 		{
 			DeleteTree(OldIntermediate);
 		}
+
+		// Until the restart, a new source or the workspace file has to land in the new folder: the answer the session
+		// started with names a folder that is gone, and writing there would create it again.
+		::UE::DreamShader::ReresolveProjectSourceDirectoryAfterMigration();
 
 		UE_LOG(LogDreamShader, Display, TEXT("DreamShader: moved '%s' to '%s'. Restart the editor to use it."),
 			*Project.LegacyDirectory, *Project.ConfiguredDirectory);
