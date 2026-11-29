@@ -164,7 +164,7 @@ Settings [=] {
 - 反射阶段遍历的是编译进引擎的枚举内容。**改过的引擎构建会自动贡献它自己的值**：一个新增了 `MSM_Toon` 的引擎，不用改插件也不用配项目映射，`ShadingModel = "Toon";` 就能用。上面的表描述的是原版 UE 5.3 – 5.8 构建。
 - 枚举项成员来自编译后的引擎，所以它取决于引擎版本。插件自己门控的值是 `Strata` / `Substrate`，它只在 UE 5.4 及更新版本上注册它们。
 - 带 `Hidden` 元数据的值只在保留编辑器专属数据的构建里被过滤。材质生成本来就是编辑器专属的，所以实际生效的正是这种配置。
-- `Saved/DreamShader/Bridge/settings.json` 会导出这些表供编辑器补全使用。它按规范化别名去重，所以会显示 `"Default Lit"` 而不显示 `"DefaultLit"`。**两者都能编译** —— 那份清单是补全用的，不是接受集合。参见[工作区](../tools/workspace.md)和 [Bridge](../tools/bridge.md)。
+- `Intermediate/DreamSource/shader.db` 的 `settings` 文档会导出这些表供编辑器补全使用。它按规范化别名去重，所以会显示 `"Default Lit"` 而不显示 `"DefaultLit"`。**两者仍然都能编译** —— 这份清单是补全用的界面，不是接受集合。参见[工作区](../tools/workspace.md)和 [Bridge](../tools/bridge.md)。
 - 不写某个键不会保留上次的值：重新生成的材质会先被重置为 `Opaque` / `DefaultLit` / `Surface`。参见[Shader 设置](material.md#defaults--what-an-omitted-setting-resets-to)。
 
 <a id="diagnostics"></a>
@@ -228,5 +228,5 @@ BlendMode      = BLEND_AlphaComposite
 - [Substrate 内置](../builtins/substrate.md) —— UE 5.4+ 的 Substrate 面
 - [输出绑定](../language/output-bindings.md) —— `Base.FrontMaterial` 和强制的 Substrate 模型
 - [反编译器](../tools/decompiler.md) —— 写回出来的规范拼写
-- [工作区](../tools/workspace.md) —— 导出的 `settings.json` 补全清单
+- [工作区](../tools/workspace.md) —— 导出的 `settings` 补全文档
 - [诊断索引](../diagnostics/index.md) —— 所有诊断码

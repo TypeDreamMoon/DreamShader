@@ -4,12 +4,12 @@
 
 > [DreamShader](../index.md) » [工具](index.md) » **Package**
 
-`DShader/Packages` —— 可复用 DreamShaderLang 库的安装根目录，1.x 文件中的 `import` 以及 `.dss` 中的 `#include` 都能解析到这里。Package 是别人的源码：插件只通过引用它的文件来编译它，唯一例外是 package 主动要求构建的内容 —— 它的[资产](#package-assets) *（2.1.2 之后）*：用于 Material Editor 的材质函数，生成到 package 自己的资产文件夹中。每个源码根都有一个：工程的那个，以及随附[源码根](../language/source-files.md#source-roots)的插件的 `<Plugin>/DShader/Packages`。
+`DreamSource/Shader/Packages` —— 可复用 DreamShaderLang 库的安装根目录，1.x 文件中的 `import` 以及 `.dss` 中的 `#include` 都能解析到这里。Package 是别人的源码：插件只通过引用它的文件来编译它，唯一例外是 package 主动要求构建的内容 —— 它的[资产](#package-assets) *（2.1.2 之后）*：用于 Material Editor 的材质函数，生成到 package 自己的资产文件夹中。每个源码根都有一个：工程的那个，以及随附[源码根](../language/source-files.md#source-roots)的插件的 `<Plugin>/DreamSource/Shader/Packages`。
 
 | | |
 | :-- | :-- |
 | 类型 | 目录约定 |
-| 路径 | `<SourceDirectory>/Packages` —— 默认 `<Project>/DShader/Packages` |
+| 路径 | `<SourceDirectory>/Packages` —— 默认 `<Project>/DreamSource/Shader/Packages` |
 | 创建者 | `DreamShader` 运行时模块，启动时无条件创建 |
 | 可配置性 | 只能间接配置，通过 *Source Directory* 项目设置 |
 | 实现方 | 插件：import 根、枚举规则和 package 资产。其余一切：编辑器扩展 |
@@ -20,7 +20,7 @@
 
 ```text
 <Project>/
-└─ DShader/                              <SourceDirectory>
+└─ DreamSource/Shader/                   <SourceDirectory>
    ├─ Materials/                         ordinary sources — compiled, listed, synced
    │  └─ M_Sample.dsm
    ├─ dreamshader.lock.json              written by the extension
@@ -128,7 +128,7 @@ Unreal 插件关于 package 只实现三件事，其余一概不涉及。所有�
 > 在 2.1.2 之前，规则不同且不一致：package 中任意位置的 `.dsf`、`.dss`、`.dsi` 或 `.dsp` 会由交互式路径（*Recompile DSM*、文件 watcher、依赖图）编译，而所有批处理路径（启动、`compile -All`、cook）都不会，因此这样的 package 会在编辑器会话中构建其资产，而不是在无头构建中。现在只有 `Assets` 下的内容会被构建，且所有路径都会构建；请把 package 的可构建源文件移到那里。
 
 > [!WARNING]
-> package 中的 `Examples/**` 永远不会被任何路径编译，也永远不会出现在 Material Content Browser 中。要使用某个示例，请把它从 `DShader/Packages` 复制到 `DShader/`（或它下面任何不是 `Packages` 的子目录）。
+> package 中的 `Examples/**` 永远不会被任何路径编译，也永远不会出现在 Material Content Browser 中。要使用某个示例，请把它从 `DreamSource/Shader/Packages` 复制到 `DreamSource/Shader/`（或它下面任何不是 `Packages` 的子目录）。
 
 <a id="package-assets"></a>
 
@@ -144,9 +144,9 @@ package 构建的所有内容都放在其 **资产根** 下，除非源文件指
 
 | Package | 资产根 |
 | :-- | :-- |
-| `<Project>/DShader/Packages/@typedreammoon/dreamshader-blender` | `/Game/DreamShaderPackages/typedreammoon/dreamshader-blender` |
-| `<Project>/DShader/Packages/dream-noise` | `/Game/DreamShaderPackages/dream-noise` |
-| `<Plugin>/DShader/Packages/@scope/name` | `/<Plugin>/DreamShaderPackages/scope/name` |
+| `<Project>/DreamSource/Shader/Packages/@typedreammoon/dreamshader-blender` | `/Game/DreamShaderPackages/typedreammoon/dreamshader-blender` |
+| `<Project>/DreamSource/Shader/Packages/dream-noise` | `/Game/DreamShaderPackages/dream-noise` |
+| `<Plugin>/DreamSource/Shader/Packages/@scope/name` | `/<Plugin>/DreamShaderPackages/scope/name` |
 
 `@` 会被丢弃，package 路径无法容纳的任何字符都会变成 `_`。`Assets` 下的源文件会在 `Assets` 下添加其文件夹（`Assets/Noise/MF_X.dss` → `<asset root>/Noise/MF_X`）；没有 `Root=` 的 1.x `Name=` 相对于资产根；显式的 `Root` 优先。package 构建的任何内容都不会落在工程自己的文件夹中，因此移除 package 不会影响工程自己的资产。
 
@@ -306,7 +306,7 @@ VSCode 扩展提供的命令面板条目。安装和更新需要 `git` 在 `PATH
 
 ## 示例
 
-一个安装在 `DShader/Packages/@typedreammoon/dream-noise/` 的 package，被某个项目材质使用：
+一个安装在 `DreamSource/Shader/Packages/@typedreammoon/dream-noise/` 的 package，被某个项目材质使用：
 
 ```c
 import "@typedreammoon/dream-noise/Library/Noise.dsh";
@@ -334,9 +334,9 @@ Shader(Name="Materials/M_Noise")
 
 ```text
 specifier   @typedreammoon/dream-noise/Library/Noise.dsh
-candidate 1 <Project>/DShader/Materials/@typedreammoon/dream-noise/Library/Noise.dsh   missing
-candidate 2 <Project>/DShader/@typedreammoon/dream-noise/Library/Noise.dsh             missing
-candidate 3 <Project>/DShader/Packages/@typedreammoon/dream-noise/Library/Noise.dsh    resolved
+candidate 1 <Project>/DreamSource/Shader/Materials/@typedreammoon/dream-noise/Library/Noise.dsh   missing
+candidate 2 <Project>/DreamSource/Shader/@typedreammoon/dream-noise/Library/Noise.dsh             missing
+candidate 3 <Project>/DreamSource/Shader/Packages/@typedreammoon/dream-noise/Library/Noise.dsh    resolved
 ```
 
 省掉扩展名，解析结果完全相同：

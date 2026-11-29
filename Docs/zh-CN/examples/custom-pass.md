@@ -9,7 +9,7 @@
 | | |
 | :-- | :-- |
 | 引擎 | UE `5.8` 及以上 |
-| 假定的源码根 | `<Project>/DShader`；每条管线的材质都在它旁边，`DShader/Passes/` |
+| 假定的源码根 | `<Project>/DreamSource/Shader`；每条管线的材质都在它旁边，位于 `DreamSource/Shader/Passes/` 中 |
 
 | 示例 | 展示了什么 |
 | :-- | :-- |
@@ -28,7 +28,7 @@
 带 `Highlight` pass layer 的物体描一圈橙色轮廓，隔着墙也看得见，它们下面的地面还会发光。给这些 actor 加一个 `UDreamPassLayerComponent`，layer 设为 `Highlight`（工程设置 ▸ DreamShader Custom Pass ▸ Layers），然后在工程设置里或用体积激活这条管线。
 
 ```hlsl
-// DShader/Passes/CP_Highlight.dsp
+// DreamSource/Shader/Passes/CP_Highlight.dsp
 #pragma pipeline(Order = 100)
 
 /// @group Look
@@ -89,7 +89,7 @@ pass Composite : fullscreen
 ```
 
 ```hlsl
-// DShader/Passes/M_HighlightMask.dss -- the override material
+// DreamSource/Shader/Passes/M_HighlightMask.dss -- the override material
 #pragma material(ShadingModel = Unlit, bUsedWithSkeletalMesh = true, bUsedWithInstancedStaticMeshes = true)
 
 export void M_HighlightMask(inout material m)
@@ -100,7 +100,7 @@ export void M_HighlightMask(inout material m)
 ```
 
 ```hlsl
-// DShader/Passes/PP_OutlineComposite.dss
+// DreamSource/Shader/Passes/PP_OutlineComposite.dss
 #pragma material(Domain = PostProcess, BlendableLocation = SceneColorAfterDOF)
 
 uniform float4 Color = float4(1, 0.6, 0, 1);
@@ -135,7 +135,7 @@ m.EmissiveColor += Glow * float3(1.0, 0.6, 0.0) * 0.5;
 tonemap 之后的画面，降采样再模糊，给 UMG 做毛玻璃背景。
 
 ```hlsl
-// DShader/Passes/CP_UIBackdrop.dsp
+// DreamSource/Shader/Passes/CP_UIBackdrop.dsp
 #pragma pipeline(Order = 900, Views = Game, Requires = PostProcess)
 
 /// @slider 1 12
@@ -206,7 +206,7 @@ pass Down : compute
 墙后的敌人显示成青色剪影。
 
 ```hlsl
-// DShader/Passes/CP_XRay.dsp
+// DreamSource/Shader/Passes/CP_XRay.dsp
 #pragma pipeline(Order = 200)
 
 uniform float4 XRayColor = float4(0.2, 0.8, 1.0, 0.6);
@@ -235,7 +235,7 @@ pass Composite : fullscreen
 ```
 
 ```hlsl
-// DShader/Passes/M_XRayDepth.dss
+// DreamSource/Shader/Passes/M_XRayDepth.dss
 #pragma material(ShadingModel = Unlit, bUsedWithSkeletalMesh = true, bUsedWithInstancedStaticMeshes = true)
 
 export void M_XRayDepth(inout material m)
@@ -246,7 +246,7 @@ export void M_XRayDepth(inout material m)
 ```
 
 ```hlsl
-// DShader/Passes/PP_XRayComposite.dss
+// DreamSource/Shader/Passes/PP_XRayComposite.dss
 #pragma material(Domain = PostProcess, BlendableLocation = SceneColorAfterDOF)
 
 uniform float4 Tint = float4(0.2, 0.8, 1.0, 0.6);
@@ -275,7 +275,7 @@ export void PP_XRayComposite(inout material m)
 一张 256×256 的风场，每帧由 compute shader 推进一步，供植被的 World Position Offset 和 Niagara 使用。
 
 ```hlsl
-// DShader/Passes/CP_WindField.dsp
+// DreamSource/Shader/Passes/CP_WindField.dsp
 #pragma pipeline(Order = 0, Views = Game | Editor)
 
 uniform float2 WindDirection = float2(1, 0);
@@ -327,7 +327,7 @@ m.WorldPositionOffset = float3(Wind * UE.VertexColor().r * 20.0, 0);
 每隔几秒，一圈光从相机向外扫过不透明场景，留下渐隐的拖尾：一个通过 view uniform buffer 读场景深度的像素 HLSL pass。
 
 ```hlsl
-// DShader/Passes/CP_Scanner.dsp
+// DreamSource/Shader/Passes/CP_Scanner.dsp
 #pragma pipeline(Order = 300)
 
 /// @group Look
@@ -387,7 +387,7 @@ pass Pulse : fullscreen
 在 tonemap 后的画面上加边缘色散、扫描线和暗角，按管线的权重混进来。
 
 ```hlsl
-// DShader/Passes/CP_Retro.dsp
+// DreamSource/Shader/Passes/CP_Retro.dsp
 #pragma pipeline(Order = 950, Requires = PostProcess)
 
 /// @slider 0 1
@@ -448,7 +448,7 @@ pass Crt : fullscreen
 游戏给物体打上 custom stencil 5，它们就会发出由自己材质写的流动条纹光：`Mode = Own` 的按 stencil 选择的 mesh pass，再接一个材质合成。
 
 ```hlsl
-// DShader/Passes/CP_Tagged.dsp
+// DreamSource/Shader/Passes/CP_Tagged.dsp
 #pragma pipeline(Order = 150, Requires = CustomStencil)
 
 uniform float4 TagColor = float4(0.2, 1.0, 0.3, 1.0);
@@ -475,7 +475,7 @@ pass Composite : fullscreen
 ```
 
 ```hlsl
-// DShader/Passes/M_DemoTagged.dss
+// DreamSource/Shader/Passes/M_DemoTagged.dss
 uniform float3 BaseTint = float3(0.9, 0.7, 0.2);
 uniform float  StripeSize = 40.0;
 uniform float  StripeSpeed = 0.5;
@@ -492,7 +492,7 @@ export void M_DemoTagged(inout material m)
 ```
 
 ```hlsl
-// DShader/Passes/PP_TaggedComposite.dss
+// DreamSource/Shader/Passes/PP_TaggedComposite.dss
 #pragma material(Domain = PostProcess, BlendableLocation = SceneColorAfterDOF)
 
 uniform float4 Tint = float4(0.2, 1.0, 0.3, 1.0);

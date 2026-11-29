@@ -7,8 +7,8 @@
 `dsc migrate` 把 `.dsm`、`.dsf` 与 `.dsh` 文件改写成 DreamShaderLang 2.0。没有任何东西逼你迁移：legacy 前端会继续用同一个编译器构建 1.x 源码。当你想要只有 `.dss` 才有的东西时再迁移 —— 真正的表达式和控制流、 `#include`、与材质并排的材质实例、能在工具处理之后存活的注释。
 
 ```powershell
-./dsc.ps1 migrate DShader/Materials/M_Foo.dsm -Check    # prove the rewrite, write nothing
-./dsc.ps1 migrate DShader/Materials/M_Foo.dsm           # write M_Foo.dss, move M_Foo.dsm away
+./dsc.ps1 migrate DreamSource/Shader/Materials/M_Foo.dsm -Check    # prove the rewrite, write nothing
+./dsc.ps1 migrate DreamSource/Shader/Materials/M_Foo.dsm           # write M_Foo.dss, move M_Foo.dsm away
 ./dsc.ps1 migrate -All -Check                           # every 1.x source of the writable roots
 ./dsc.ps1 migrate -Root MoonToon -Check                 # one source root, by its or its plugin's name
 ```

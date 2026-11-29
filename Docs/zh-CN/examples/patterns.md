@@ -9,7 +9,7 @@ description: DreamShaderLang 的文件级构件 —— 最小材质、参数、�
 | :-- | :-- |
 | 适用于 | DreamShaderLang 1.x（`.dsm`、`.dsf`、`.dsh`），由 2.0 编译器经 legacy 前端构建（自 2.0.0 起）；`.dss` 写法是 [DreamShaderLang 2.0](../language-v2/index.md) |
 | 引擎 | UE 5.3 – 5.8；有版本门槛的都在正文里标出 |
-| 假定源码根目录 | `<Project>/DShader` —— 即 `SourceDirectory` [项目设置](../settings/project.md) |
+| 假定的源根目录 | `<Project>/DreamSource/Shader` —— 源目录[项目设置](../settings/project.md#dreamsource-layout) |
 | 生成产物 | `Graph` backend 的材质和每个材质函数、layer、blend：每次构建成功都存盘。`ThinCustom` 材质 —— 默认 backend —— 保持 Ephemeral，只在内存里，直到被 Materialize；见[内存材质](../generation/ephemeral.md) |
 
 每段开头注释里的路径就是该文件假定所在的位置，`import` 和 `#include` 的路径按这个布局解析。用 `Path(Engine, …)` 或 `/Engine/…` 引用的资产随引擎自带，所以那几个例子照抄就能加载；引用项目资产的那个（[VirtualFunction](#virtualfunction-wrapping-an-existing-asset)）已经标出。
@@ -27,7 +27,7 @@ description: DreamShaderLang 的文件级构件 —— 最小材质、参数、�
 能产出资产的最小文件：一个参数、一条绑定、一次赋值。
 
 ```c
-// DShader/Materials/M_Minimal.dsm
+// DreamSource/Shader/Materials/M_Minimal.dsm
 Shader(Name="Materials/M_Minimal")
 {
     Properties = {
@@ -68,7 +68,7 @@ class       UDreamShaderMaterialInstance over a hidden base UMaterial (the defau
 ### 写成 `.dss`
 
 ```hlsl
-// DShader/Materials/M_Minimal.dss
+// DreamSource/Shader/Materials/M_Minimal.dss
 #pragma material(Domain = UI, ShadingModel = Unlit)
 
 uniform float3 Tint = float3(1.0, 0.2, 0.2);
@@ -88,7 +88,7 @@ export void M_Minimal(inout material m)
 一个文件里覆盖所有参数族，带 `Group("…")` 作用域、`[ … ]` 元数据和 `Slider(min, max)` 简写。
 
 ```c
-// DShader/Materials/M_Params.dsm
+// DreamSource/Shader/Materials/M_Params.dsm
 Shader(Name="Materials/M_Params")
 {
     Properties = {
@@ -149,7 +149,7 @@ Shader(Name="Materials/M_Params")
 ### 写成 `.dss`
 
 ```hlsl
-// DShader/Materials/M_Params.dss
+// DreamSource/Shader/Materials/M_Params.dss
 #pragma material(Domain = Surface, ShadingModel = DefaultLit, BlendMode = Opaque)
 
 /// @group Surface   @sort 0    @slider 0 1
@@ -211,7 +211,7 @@ export void M_Params(inout material m)
 `.dsh` 头文件包含 `Function`、`GraphFunction`、`Namespace` 和 `VirtualFunction` 块、`import` 行以及 2.0 声明 —— 没有资产块（`DSH2249`）。它不生成任何资产。它被单独解析，其声明会成为每个 import 它的文件中的名字（自 2.0.0 起）（1.x 会把它的文本粘贴进 import 它的文件）。
 
 ```c
-// DShader/Shared/Common.dsh
+// DreamSource/Shader/Shared/Common.dsh
 Namespace(Name="Common")
 {
     Function ApplyTint(in vec3 color, in vec3 tint, out vec3 result) {
@@ -236,7 +236,7 @@ Function SplitChannels(in vec4 src, out vec3 rgb, out float alpha) {
 引入它：
 
 ```c
-// DShader/Materials/M_Tinted.dsm
+// DreamSource/Shader/Materials/M_Tinted.dsm
 import "Shared/Common.dsh";
 
 Shader(Name="Materials/M_Tinted")
@@ -261,7 +261,7 @@ Shader(Name="Materials/M_Tinted")
 ```
 
 - `import "Shared/Common"` 等价：当说明符**完全不带扩展名**时，会自动追加 `.dsh`。只有 `.dsh` 才能被 import（自 2.0.0 起）：`.dsf` 或 `.dsm` 路径会报 `DSH2252`。
-- 相对说明符会依次尝试 import 它的文件所在目录、它所属源码根的目录（`DShader`），然后是该根的 `Packages` —— 从不尝试另一个根的。解析到其根之外的候选会被跳过。参见 [Imports 与命名空间](../language/import.md#resolution)。
+- 相对说明符会依次尝试 import 它的文件所在目录、它所属源码根的目录（`DreamSource/Shader`），然后是该根的 `Packages`——从不尝试另一个根的。解析到其根之外的候选会被跳过。参见 [Imports 与命名空间](../language/import.md#resolution)。
 - （自 2.0.0 起）`import` 在文件作用域内作为 token 读取：`;` 是可选的，`'single quotes'` 在 1.x 文件中也能用，而 `/* … */` 注释内的 `import` 会被注释掉（1.x 会处理它）。不过仍请让每条 `import` 独占一行：编辑器的依赖扫描器在保存头文件时会重编 import 它的文件，它仍然逐行读取。
 - `Function` 函数体是 HLSL，不是 `Graph` 语句：这里的 `dot`、`saturate` 和 `float3(…)` 是 HLSL 内建函数。GLSL 拼写会在这些函数体内被改写，不区分大小写且不给诊断（`vec3` → `float3`、 `mix` → `lerp`、`fract` → `frac`、`mod` → `fmod`）。
 - （自 2.0.0 起）每个 `Function` 节点都会嵌入其函数体调用的 `Function`，而 1.x 只对 `SelfContained` 这样做，所以 `SelfContained` 不改变任何东西。`Inline` 是它的旧拼写，带 warning `DSH6306`；用在 `GraphFunction` 上两者都是 `DSH6307`。
@@ -272,7 +272,7 @@ Shader(Name="Materials/M_Tinted")
 ### 写成 `.dss`
 
 ```hlsl
-// DShader/Materials/M_Tinted.dss
+// DreamSource/Shader/Materials/M_Tinted.dss
 #include "Shared/Common.dsh"
 
 #pragma material(Domain = Surface, ShadingModel = Unlit)
@@ -291,7 +291,7 @@ export void M_Tinted(inout material m)
 `.dsh` 同时容纳两种方言，所以 `.dss` 会按原样 include 这个头文件。带命名空间的函数按它声明的名字调用，即 `Common_ApplyTint`，而 `out` 实参是先声明好的变量。头文件本身的 2.0 写法如下 —— `.dsm` 同样能 import 它：
 
 ```hlsl
-// DShader/Shared/Common.dsh
+// DreamSource/Shader/Shared/Common.dsh
 /// @custom
 /// @name Common::ApplyTint
 void Common_ApplyTint(float3 color, float3 tint, out float3 result)
@@ -329,7 +329,7 @@ void SplitChannels(float4 src, out float3 rgb, out float alpha)
 函数的值是它的返回值，或者它的第一个 `out`。语句形式先传输入，再给每个输出一个目标；其尾部实参就是接收结果的变量名。
 
 ```c
-// DShader/Materials/M_Calls.dsm
+// DreamSource/Shader/Materials/M_Calls.dsm
 import "Shared/Common.dsh";
 
 Shader(Name="Materials/M_Calls")
@@ -384,7 +384,7 @@ Shader(Name="Materials/M_Calls")
 ### 写成 `.dss`
 
 ```hlsl
-// DShader/Materials/M_Calls.dss
+// DreamSource/Shader/Materials/M_Calls.dss
 #include "Shared/Common.dsh"
 
 #pragma material(Domain = Surface, ShadingModel = Unlit, BlendMode = Translucent)
@@ -419,7 +419,7 @@ export void M_Calls(inout material m)
 `UE.<Name>(…)` 会创建一个 `UMaterialExpression`。`<Name>` 是节点目录中的一个类 —— 任何引擎表达式类用其短名（`Sine`、`CameraVectorWS`），或者目录携带的 1.x 别名之一（`TexCoord`、 `TransformVector`……）。`UE.Expression(Class = …)` 则改为在参数里写类名；两者是同一条路径（自 2.0.0 起）。
 
 ```c
-// DShader/Materials/M_UEBuiltins.dsm
+// DreamSource/Shader/Materials/M_UEBuiltins.dsm
 Shader(Name="Materials/M_UEBuiltins")
 {
     Settings = {
@@ -465,7 +465,7 @@ Shader(Name="Materials/M_UEBuiltins")
 ### 写成 `.dss`
 
 ```hlsl
-// DShader/Materials/M_UEBuiltins.dss
+// DreamSource/Shader/Materials/M_UEBuiltins.dss
 #pragma material(Domain = UI, ShadingModel = Unlit)
 
 export void M_UEBuiltins(inout material m)
@@ -491,7 +491,7 @@ export void M_UEBuiltins(inout material m)
 `.dsf` 声明函数资产——`ShaderFunction`、`ShaderLayer`、`ShaderLayerBlend`——旁边可以放 helper 块（`Function`、`GraphFunction`、`Namespace`、`VirtualFunction`）。只有 `.dsh` 能被 import，所以另一个文件里的材质触达生成的函数，和触达任何已有资产一样：通过 `VirtualFunction`（自 2.0.0 起）。和函数在同一个 `.dsm` 里的材质直接按名字调用它。
 
 ```c
-// DShader/Functions/F_Tint.dsf
+// DreamSource/Shader/Functions/F_Tint.dsf
 ShaderFunction(Name="Functions/F_Tint")
 {
     Inputs = {
@@ -521,7 +521,7 @@ ShaderFunction(Name="Functions/F_Tint")
 从材质里调用：
 
 ```c
-// DShader/Materials/M_UsesTint.dsm
+// DreamSource/Shader/Materials/M_UsesTint.dsm
 VirtualFunction(Name="F_Tint")
 {
     Options = { Asset = Path(Game, "Functions/F_Tint"); }
@@ -568,7 +568,7 @@ Shader(Name="Materials/M_UsesTint")
 ### 写成 `.dss`
 
 ```hlsl
-// DShader/Functions/F_Tint.dss
+// DreamSource/Shader/Functions/F_Tint.dss
 /// @desc Tint helper
 /// @library Examples
 /// @param Strength  Preview strength
@@ -579,7 +579,7 @@ export void F_Tint(float3 InColor, float Strength = 1.0, out float3 OutColor)
 ```
 
 ```hlsl
-// DShader/Materials/M_UsesTint.dss
+// DreamSource/Shader/Materials/M_UsesTint.dss
 /// @asset /Game/Functions/F_Tint
 extern void F_Tint(float3 InColor, float Strength = 1.0, out float3 OutColor);
 
@@ -604,7 +604,7 @@ export void M_UsesTint(inout material m)
 这两个块生成原生的 `UMaterialFunctionMaterialLayer` 和 `UMaterialFunctionMaterialLayerBlend` 资产（自 1.3.0 起），接口形状由固定的签名规则约束。
 
 ```c
-// DShader/Layers/L_SimpleSurface.dsf
+// DreamSource/Shader/Layers/L_SimpleSurface.dsf
 ShaderLayer(Name="Layers/L_SimpleSurface")
 {
     Properties = {
@@ -663,7 +663,7 @@ ShaderLayerBlend(Name="Layers/LB_Overlay")
 ### 写成 `.dss`
 
 ```hlsl
-// DShader/Layers/L_SimpleSurface.dss
+// DreamSource/Shader/Layers/L_SimpleSurface.dss
 /// @group Layer
 uniform float4 LayerColor = float4(0.8, 0.2, 0.1, 1.0);
 /// @group Layer   @slider 0 1
@@ -695,7 +695,7 @@ export void LB_Overlay(material Bottom, material Top, inout material Attrs)
 `VirtualFunction` 不生成任何东西。它声明一个**已经存在**的 `UMaterialFunction` 的接口，好让 `Graph` 块能带类型检查地调用它。
 
 ```c
-// DShader/VirtualFunctions/BufferWriter.dsh
+// DreamSource/Shader/VirtualFunctions/BufferWriter.dsh
 VirtualFunction(Name="BufferWriter")
 {
     Options = {
@@ -715,7 +715,7 @@ VirtualFunction(Name="BufferWriter")
 ```
 
 ```c
-// DShader/Materials/M_Buffered.dsm
+// DreamSource/Shader/Materials/M_Buffered.dsm
 import "VirtualFunctions/BufferWriter.dsh";
 
 Shader(Name="Materials/M_Buffered")
@@ -737,7 +737,7 @@ Shader(Name="Materials/M_Buffered")
 
 **注意：**
 
-这个例子引用的 `/Game/MaterialFunctions/F_BufferWriter` 是项目资产。请换成你项目里真实存在的路径—— 或者让编辑器帮你写：`UMaterialFunction` 右键菜单里的 **CreateVirtualFunction** 会在 `DShader/VirtualFunctions` 下写一个对应的 `.dsh`，**Create extern Prototype (2.0)** 写出 `.dss` include 用的 `extern` 形式。见[编辑器工具](../tools/editor-integration.md)。
+这个例子引用的 `/Game/MaterialFunctions/F_BufferWriter` 是项目资产。请换成你项目里真实存在的路径——或者让编辑器帮你写：`UMaterialFunction` 右键菜单里的 **CreateVirtualFunction** 会在 `DreamSource/Shader/VirtualFunctions` 下写出一个匹配的 `.dsh`，而 **Create extern Prototype (2.0)** 会写出 `.dss` include 的 `extern` 形式。参见[编辑器工具](../tools/editor-integration.md)。
 
 - 资产可以来自 `Options = { Asset = … }`，也可以来自头部属性 `VirtualFunction(Name="…", Asset="…")`。两者都没有是 `DSH6312`。
 - 仅在这个块内，`Settings` 是 `Options` 的别名，`Properties` 是 `Inputs` 的别名。`Graph` 或 `Code` section 是 `DSH2247`。
@@ -750,14 +750,14 @@ Shader(Name="Materials/M_Buffered")
 ### 写成 `.dss`
 
 ```hlsl
-// DShader/VirtualFunctions/BufferWriter.dsh
+// DreamSource/Shader/VirtualFunctions/BufferWriter.dsh
 /// @asset /Game/MaterialFunctions/F_BufferWriter
 /// @desc Existing material function declared for Graph calls.
 extern float3 BufferWriter(float3 Color, float Alpha = 1.0);
 ```
 
 ```hlsl
-// DShader/Materials/M_Buffered.dss
+// DreamSource/Shader/Materials/M_Buffered.dss
 #include "VirtualFunctions/BufferWriter.dsh"
 
 #pragma material(Domain = Surface, ShadingModel = Unlit)
@@ -779,7 +779,7 @@ export void M_Buffered(inout material m)
 `GraphFunction` 的体和 `Function` 一样是 HLSL，但里面每个 `UE.*` 调用都会被当作真正的材质节点求值，并作为额外输入 pin 接到生成的 Custom 节点上。
 
 ```c
-// DShader/Shared/Wind.dsh
+// DreamSource/Shader/Shared/Wind.dsh
 GraphFunction WindPulse(in float2 uv, out float pulse) {
     float t = UE.Time();
     pulse = sin(uv.x * 8.0 + t);
@@ -787,7 +787,7 @@ GraphFunction WindPulse(in float2 uv, out float pulse) {
 ```
 
 ```c
-// DShader/Materials/M_Wind.dsm
+// DreamSource/Shader/Materials/M_Wind.dsm
 import "Shared/Wind.dsh";
 
 Shader(Name="Materials/M_Wind")
@@ -832,7 +832,7 @@ return pulse;
 ### 写成 `.dss`
 
 ```hlsl
-// DShader/Materials/M_Wind.dss
+// DreamSource/Shader/Materials/M_Wind.dss
 #pragma material(Domain = Surface, ShadingModel = Unlit)
 
 /// @custom
@@ -860,7 +860,7 @@ export void M_Wind(inout material m)
 `Layout` 把生成的节点钉在固定位置并画注释框。`#Region` / `#EndRegion` 在 `Graph` 块内给语句分组；每个 region 在生成图里变成一个注释框。
 
 ```c
-// DShader/Materials/M_Laid.dsm
+// DreamSource/Shader/Materials/M_Laid.dsm
 Shader(Name="Materials/M_Laid")
 {
     Properties = {
@@ -925,7 +925,7 @@ Shader(Name="Materials/M_Laid")
 ### 写成 `.dss`
 
 ```hlsl
-// DShader/Materials/M_Laid.dss
+// DreamSource/Shader/Materials/M_Laid.dss
 #pragma material(Domain = Surface, ShadingModel = DefaultLit, BlendMode = Opaque)
 
 /// @group Surface   @sort 10
@@ -960,10 +960,10 @@ export void M_Laid(inout material m)
 
 ## 从 package 引入
 
-package 就是 `DShader/Packages` 下的一个目录。它的头文件 import 起来和项目文件完全一样，因为 `DShader/Packages` 正是第三个解析根。
+package 就是 `DreamSource/Shader/Packages` 下的一个目录。它的头文件 import 起来和项目文件完全一样，因为 `DreamSource/Shader/Packages` 正是第三个解析根。
 
 ```text
-<Project>/DShader/
+<Project>/DreamSource/Shader/
   Materials/
     M_Noisy.dsm
   Packages/
@@ -974,7 +974,7 @@ package 就是 `DShader/Packages` 下的一个目录。它的头文件 import �
 ```
 
 ```c
-// DShader/Materials/M_Noisy.dsm
+// DreamSource/Shader/Materials/M_Noisy.dsm
 import "@typedreammoon/dream-noise/Library/Noise.dsh";
 ```
 
@@ -982,9 +982,9 @@ import "@typedreammoon/dream-noise/Library/Noise.dsh";
 
 ```text
 specifier   @typedreammoon/dream-noise/Library/Noise.dsh
-candidate 1 <Project>/DShader/Materials/@typedreammoon/dream-noise/Library/Noise.dsh   missing
-candidate 2 <Project>/DShader/@typedreammoon/dream-noise/Library/Noise.dsh             missing
-candidate 3 <Project>/DShader/Packages/@typedreammoon/dream-noise/Library/Noise.dsh    resolved
+candidate 1 <Project>/DreamSource/Shader/Materials/@typedreammoon/dream-noise/Library/Noise.dsh   missing
+candidate 2 <Project>/DreamSource/Shader/@typedreammoon/dream-noise/Library/Noise.dsh             missing
+candidate 3 <Project>/DreamSource/Shader/Packages/@typedreammoon/dream-noise/Library/Noise.dsh    resolved
 ```
 
 这里同样可以省掉扩展名 —— `import "@typedreammoon/dream-noise/Library/Noise";` 是同一条 import。哪个根都解析不到是 `DSH8292`。package 的编写方式、清单文件和编辑器工具见 [Package](../tools/packages.md)。

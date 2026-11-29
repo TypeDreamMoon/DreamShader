@@ -209,7 +209,7 @@
 ## 示例
 
 ```c
-// DShader/Materials/M_Emissive.dsm
+// DreamSource/Shader/Materials/M_Emissive.dsm
 import "Common.dsh";
 
 ShaderFunction(Name="Functions/F_Tint")

@@ -4,7 +4,7 @@
 
 > [DreamShader](../index.md) » [设置](index.md) » **项目设置**
 
-项目级配置对象：*Project Settings ▸ DreamPlugin ▸ Dream Shader* 下的十七个属性，持久化到项目的 `DefaultEngine.ini`。
+项目级配置对象：*Project Settings ▸ DreamPlugin ▸ Dream Shader* 下的十七个属性，持久化到项目的 `DefaultEngine.ini` —— 并且自 [DreamSource 布局](#dreamsource-layout) 起，*Project Settings ▸ Dream Source ▸ Shader* 下的源目录也持久化到 `DefaultDreamSource.ini`。
 
 | | |
 | :-- | :-- |
@@ -37,9 +37,9 @@
 | Mappings | Shading Model Mappings | `ShadingModelMappings` | `TMap<FString, EMaterialShadingModel>` | *空* | 为 `ShadingModel` 设置值增加或覆盖拼写。先于内置表扫描。 |
 | Mappings | Blend Mode Mappings | `BlendModeMappings` | `TMap<FString, EBlendMode>` | *空* | 为 `BlendMode` / `RenderType` 增加或覆盖拼写。 |
 | Mappings | Material Domain Mappings | `MaterialDomainMappings` | `TMap<FString, EMaterialDomain>` | *空* | 为 `MaterialDomain` / `Domain` 增加或覆盖拼写。 |
-| Paths | Source Directory | `SourceDirectory` | `FDirectoryPath` | `DShader` | 扫描 `.dsm` / `.dsf` / `.dsh` 源文件的根目录。为空时回退到 `DShader`；相对路径相对项目目录解析。`<Source>/Packages` 由它推导。 |
-| Paths | Generated Shader Directory | `GeneratedShaderDirectory` | `FDirectoryPath` | `Intermediate/DreamShader/GeneratedShaders` | 生成的 `.ush` include 写到哪里，以及虚拟着色器目录映射到哪里。为空时回退到默认值。 |
-| Paths | **Scan Plugin Source Directories** | `bScanPluginSourceDirectories` | `bool` | `true` | 开启时，每个带 `DShader` 文件夹的已启用插件都贡献一个自己的源码根。关闭后，项目的 *Source Directory* 是唯一的根。 |
+| Paths | Source Directory (Deprecated) | `SourceDirectory` | `FDirectoryPath` | *空* | **已弃用** —— 请改为设置 *Dream Source ▸ Shader ▸ Source Directory*。当该项保持默认值时仍会读取它，除非它持有的仍是旧默认值 `DShader`；见 [DreamSource 布局](#dreamsource-layout)。 |
+| Paths | Generated Shader Directory | `GeneratedShaderDirectory` | `FDirectoryPath` | `Intermediate/DreamSource/Shader/GeneratedShaders` | 生成的 `.ush` include 写到哪里，以及虚拟着色器目录映射到哪里。必须位于 `Intermediate/` 之下。为空 —— 或为 DreamSource 之前的默认值 `Intermediate/DreamShader/GeneratedShaders` —— 时回退到默认值。 |
+| Paths | **Scan Plugin Source Directories** | `bScanPluginSourceDirectories` | `bool` | `true` | 开启时，每个带有 `DreamSource/Shader` 文件夹（或旧版 `DShader` 文件夹）的已启用插件都会贡献一个自己的源根。关闭后，项目的源目录是唯一的根。 |
 | Compiler | **Preprocessor Defines** *（自 1.9.0 起）* | `PreprocessorDefines` | `TMap<FString, FString>` | *空* | 项目编译的每个源文件里 [`#if`](../language/preprocessor.md) 能看到的名字。键**区分大小写**；空值是一个裸标记，对 `#if` 和 `defined()` 都为真。以 `DS_` 开头的键会被丢弃并记一条警告 —— 这个前缀留给内置名。修改这张表会重建读到了改动名字的源文件。 |
 | Compiler | **Default Compiler Backend** | `DefaultBackend` | `EDreamShaderDefaultBackend` | `ThinCustom` | 源文件未设置 `Settings = { Backend = … }` 时使用的后端。修改它会重建构建键因此改变的每个源文件；不受影响的被跳过。 |
 | Compiler | **Graph Layout Style** *（自 2.0.0 起）* | `GraphLayoutStyle` | `EDreamShaderGraphLayoutStyle` | `Blocks` | 生成的图怎么排布：三种读取编译器 IR 的布局之一 —— `Blocks`（按源码顺序排成一页方框，之间用具名 reroute 相连；默认）、`SourceBands`（每条源码语句一条带）和 `Layered`（整张图分层）—— 或 `Classic`，即 1.x 的布局。见[图布局](../generation/graph-layout.md#layout-styles)；`dsc dump-layout` 不构建任何东西就能画出三种 IR 布局。不属于构建键：布局只挪节点，不改变它们计算的东西。所以源文件要等下次**重建**才会重新排布 —— 未改动的照常被跳过，用 *Recompile*（或 `compile -Force`）才能看到已有的图换成新样式。 |
@@ -73,7 +73,7 @@
 
 *Scan Plugin Source Directories*：
 
-> When enabled, every enabled plugin that ships a DShader folder contributes its own source root, so a plugin can carry the .dsm/.dsf/.dsh files that build its materials. Plugin roots are discovered and compiled but never rewritten by the editor -- only the project's own source directory is writable. Imports never cross roots: a file resolves its imports against its own root and that root's Packages folder.
+> 启用后，每个自带 DreamSource/Shader 文件夹（或已弃用的 DShader）的已启用插件都会贡献自己的源根，因此插件可以携带构建其材质的 .dss/.dsf/.dsh 文件。插件源根会被发现并编译，但编辑器从不改写它们 —— 只有项目自身的源目录可写。导入永不跨根：文件会针对自己的根以及该根的 Packages 文件夹解析其导入。
 
 *Default Compiler Backend*：
 
@@ -121,7 +121,7 @@
 | :-- | :-- |
 | `bShowEphemeralMaterials` | *Tools ▸ DreamShader ▸ Show Ephemeral Materials*，以及[材质内容浏览器](../tools/material-browser.md)的 Project 页。两者都会写入 ini，并为每个纯内存实例重新广播资产的创建/移除。 |
 | `DefaultBackend`、三张映射表、`PreprocessorDefines` | 在面板里修改一个会立刻重建工程的源文件，并记录 `DreamShader setting '{Setting}' changed; regenerating all source files.`。它们每一个都属于构建键，所以不受这次修改影响的源文件被跳过。如果持久化的生成资产遮蔽了结果，随后会弹出通知。 |
-| `SourceDirectory`、`GeneratedShaderDirectory` | 由模块的目录辅助函数消费；见[生成的 HLSL](../generation/generated-hlsl.md) 和 [Package](../tools/packages.md)。 |
+| `SourceDirectory`, `GeneratedShaderDirectory` | 由模块的目录辅助函数消费；见 [DreamSource 布局](#dreamsource-layout)、[生成的 HLSL](../generation/generated-hlsl.md) 和 [Packages](../tools/packages.md)。 |
 | `bSyncSourceReferencesOnAssetRename` | 每次重命名资产时被[资产重命名同步服务](../tools/asset-rename-sync.md)读取，合并的批次刷新时再读一次。没有菜单项。 |
 | `PreprocessorDefines` | 编译所见 define 表由五层组成，它是其中一层，也是人能编辑的那层里优先级最低的。C++ 注册和 provider 压过它，[命令行](../tools/commandlet.md)上的 `-Define=` 又压过那些；只有内置的 `DS_` 名压过一切。见[预处理器 ▸ define 从何而来](../language/preprocessor.md#where-defines-come-from)。 |
 
@@ -139,12 +139,11 @@
 
 ## 示例
 
-`<Project>/Config/DefaultEngine.ini`，列出所有标量属性在默认值下的情况：
+`<Project>/Config/DefaultEngine.ini`，展示所有标量属性处于默认值的情况（已弃用的 `SourceDirectory` 已略去 —— 其默认为空）：
 
 ```ini
 [/Script/DreamShader.DreamShaderSettings]
-SourceDirectory=(Path="DShader")
-GeneratedShaderDirectory=(Path="Intermediate/DreamShader/GeneratedShaders")
+GeneratedShaderDirectory=(Path="Intermediate/DreamSource/Shader/GeneratedShaders")
 DefaultBackend=ThinCustom
 bShowEphemeralMaterials=False
 bAutoCompileOnSave=True
@@ -161,6 +160,70 @@ ini 键就是原始 C++ 标识符，包括布尔属性上的 `b` 前缀 —— `
 ```ini
 +PreprocessorDefines=(("MOONTOON_LEGACY_TOON", "1"))
 ```
+
+<a id="dreamsource-layout"></a>
+
+## DreamSource 布局
+
+每个 Dream 插件都把它的文本源放在同一个项目文件夹 `DreamSource/` 下，把自身重新构建的数据放在 `Intermediate/DreamSource/` 下。对 DreamShader 而言即：
+
+| 内容 | 路径 | DreamSource 布局之前 |
+| :-- | :-- | :-- |
+| 项目源 | `<Project>/DreamSource/Shader/`（可配置） | `<Project>/DShader/` |
+| `Packages/`, `.dreampass/`, `dreamshader.lock.json`, `DreamShader.code-workspace` | 位于项目源目录内 | 位于 `DShader/` 内 |
+| 插件的源 | `<Plugin>/DreamSource/Shader/`（不可配置） | `<Plugin>/DShader/` |
+| 生成的 `.ush` include | `<Project>/Intermediate/DreamSource/Shader/GeneratedShaders/` | `<Project>/Intermediate/DreamShader/GeneratedShaders/` |
+| 诊断信息、清单、编辑器扩展用的符号索引 | `<Project>/Intermediate/DreamSource/shader.db`（[Bridge](../tools/bridge.md#shaderdb)） | `Saved/DreamShader/Bridge/*.json`, `bridge.db`, `Saved/DreamShader/Index/` |
+| Bridge 请求文件、`status.json`、`owner.lock` | `<Project>/Intermediate/DreamSource/Shader/Bridge/` | `<Project>/Saved/DreamShader/Bridge/` |
+| 一次性预览 PNG | `<Project>/Intermediate/DreamSource/Shader/Preview/` | `<Project>/Saved/DreamShader/Bridge/Preview/` |
+
+`Saved/DreamShader/` 保存显式命令的输出 —— 迁移备份（`Migrated/`）、`dump-graph`、`dump-ir` 和 `dump-layout` 目录树、包安装 —— 布局不会移动这些内容。
+
+<a id="the-setting"></a>
+
+### 该设置
+
+*Project Settings ▸ Dream Source ▸ Shader ▸ Source Directory* —— `UDreamShaderSourceSettings`，位于 `Config/DefaultDreamSource.ini`（[API](../api/settings.md#udreamshadersourcesettings)）：
+
+```ini
+[/Script/DreamShader.DreamShaderSourceSettings]
+SourceDirectory=(Path="DreamSource/Shader")
+```
+
+该路径相对于项目目录；空值或绝对路径都按默认值读取。更改**在编辑器重启后**才会生效 —— Custom Pass 着色器目录映射（`/DreamPassUser`）和源监视器都在启动时建立。
+
+<a id="which-directory-is-used"></a>
+
+### 使用哪个目录
+
+**配置的**目录是 `DefaultDreamSource.ini` 中的值，除非它保持为 `DreamSource/Shader`；否则取已弃用的 `DefaultEngine.ini` 键 `[/Script/DreamShader.DreamShaderSettings] SourceDirectory`，除非该值为空、绝对路径或旧默认值 `DShader`（所有曾保存过设置的 `DefaultEngine.ini` 都会把 `DShader` 显式写出，因此它不会被当作选择读取）；再否则取 `DreamSource/Shader`。然后：
+
+| 配置的目录存在 | `<Project>/DShader` 存在 | 采用的目录 | 日志 |
+| :-- | :-- | :-- | :-- |
+| 是 | 否 | 配置的那个 | — |
+| 是 | 是 | 配置的那个；`DShader` 被**忽略** | 警告：合并 `DShader` 中仍保留的内容，然后删除它 |
+| 否 | 是 | `DShader`（旧版） | 警告：已弃用，请迁移 |
+| 否 | 否 | 配置的那个，在启动时创建 | — |
+
+答案对每个配置值只判定一次，因此会话中途才出现的目录不会移动项目的源。从已弃用的键读取到的值也会记录日志。插件在 `<Plugin>/DreamSource/Shader` 存在时使用它，否则使用 `<Plugin>/DShader`，并记录为已弃用；插件绝不会同时拥有两个根目录。
+
+<a id="migrating-from-dshader"></a>
+
+### 从 `DShader` 迁移
+
+当项目仍在使用 `DShader/`，或忽略新文件夹旁边的一个时，持有 [桥接](../tools/bridge.md#one-editor-owns-the-bridge) 的编辑器会在引擎加载完成后显示一条通知——在 commandlet、自动化运行或无人值守的编辑器中不会显示。Output Log 在每个进程中都给出相同的说明。
+
+| 按钮 | 效果 |
+| :-- | :-- |
+| **迁移** *（仅当正在使用 `DShader` 时）* | 将 `DShader/` 移动到配置的目录（移动失败时先复制再删除），为 `DreamShader.code-workspace` 中指向被移动文件夹之外的相对 `folders` 路径重新定基（位于其中的文件夹随之移动并保留其路径；带注释的工作区文件保持原样，Output Log 会说明这一点），并删除 `Saved/DreamShader/Bridge/`、`Saved/DreamShader/Index/` 和 `Intermediate/DreamShader/`（当 *Generated Shader Directory* 仍指向其中时保留最后一个）。当配置的目录已存在时拒绝执行——请手动合并。结束时显示 **Restart Now** / **Later** 通知：在重启之前，新的源和工作区文件会写入新文件夹，但监视器和 Custom Pass 包含仍沿用旧的。请先关闭在 `DShader/` 中打开了文件的 VS Code 窗口。 |
+| **不再显示** | 在本机的 `EditorPerProjectUserSettings.ini` 中设置 `[DreamSource] bHideShaderMigrationNotice=True`。Output Log 仍会说明。 |
+| **稍后** | 关闭通知，直到下次启动。 |
+
+手动迁移：关闭编辑器，将 `DShader/` 移动到 `DreamSource/Shader/`（使用 `git mv` 以保留历史记录），以同样的方式更新插件自身的 `DShader/` 文件夹，并删除 `Saved/DreamShader/Bridge/`、`Saved/DreamShader/Index/` 和 `Intermediate/DreamShader/`。另请参见 [源代码管理](../generation/source-control.md)。
+
+无论采用哪种方式，从项目目录内的源生成的每个资产都会在移动后重建一次：其元数据以相对于项目目录的方式记录源路径（[元数据所在位置](../generation/caching.md#where-the-metadata-lives)），而该路径已改变。请将重建的资产与移动操作一起提交。以根目录形式记录（`Plugin.X:` 或 `Game:`，位于项目目录之外）的源会保留其写法，不会被重建。
+
+[VS Code 扩展](../tools/vscode.md)（2.3.0+）可从命令面板执行同样的操作：**DreamShader: Migrate to DreamSource**。在 Unreal 编辑器运行期间或目标已存在时，它会拒绝执行。
 
 <a id="dreamshader-custom-pass"></a>
 
@@ -199,5 +262,6 @@ bEnabled=True
 - [材质内容浏览器](../tools/material-browser.md) —— Project 页与实例工厂
 - [反编译器](../tools/decompiler.md) —— 布局导出开关
 - [工作区](../tools/workspace.md) —— VSCode 启动与导出的设置清单
+- [桥接](../tools/bridge.md#shaderdb) —— `shader.db`，它取代了桥接的 JSON 文件
 - [资产重命名同步](../tools/asset-rename-sync.md) —— *Sync Source References On Asset Rename* 开启什么
 - [编辑器集成](../tools/editor-integration.md) —— Tools 菜单项

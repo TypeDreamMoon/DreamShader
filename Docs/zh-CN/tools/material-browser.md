@@ -65,7 +65,7 @@
 | 按钮 | *（VSCode 图标）* | 写入并打开 DreamShader 工作区——与 *工具 ▸ DreamShader ▸ 打开 Dream Shader 工作区* 完全相同 |
 | 按钮 | *（齿轮）* | 打开 *项目设置 ▸ DreamPlugin ▸ DreamShader* |
 
-从此标签页启动的每次编译都通过编辑器桥接进行，因此其结果会像保存时编译一样到达诊断存储、`diagnostics.json` 和 VSCode 扩展，并且成功会清除该文件之前的错误。
+从此标签页启动的每次编译都通过编辑器桥接进行，因此其结果会与保存时编译一样，准确到达诊断存储、`shader.db` 的 `diagnostics` 表和 VSCode 扩展，并且编译成功会清除该文件之前的错误。
 
 <a id="navigation"></a>
 
@@ -76,7 +76,7 @@
 | 节点 | 范围 |
 | :-- | :-- |
 | **源文件** | 每个根目录下的每个源文件（源文件模式） |
-| **源文件 ▸ *根*** | 一个根目录——*项目*，或随附 `DShader` 文件夹的插件——以及其下的源文件数量 |
+| **源文件 ▸ *根*** | 一个根目录——*项目*，或随附 `DreamSource/Shader`（或旧版 `DShader`）文件夹的插件——以及其下的源文件数量 |
 | **源文件 ▸ *根* ▸ *文件夹*** | 该文件夹及其下所有内容 |
 | **源文件 ▸ 不由 DreamShader 管理** | 内容根目录下没有由任何已扫描源文件生成的每个材质和实例——手动编写的，以及其源文件已消失的孤立项。请参阅[未管理的材质](#unmanaged-materials) |
 | **内容** | `/Game`（资产模式） |
@@ -297,16 +297,16 @@
 | 字段 | 默认值 |
 | :-- | :-- |
 | **Name** | `M_NewMaterial` / `MF_NewFunction`（`.dss`）· `F_NewFunction`（`.dsf`）/ `Common` / `MI_NewInstance` / `CP_SoftGlow`、`CP_Outline`、`CP_WindField`（三种管线模板）——必须是标识符 |
-| **Folder** | 导航树指向的源文件夹，或者当该文件夹属于某个插件时，项目的 `DShader` 根目录（插件源为只读） |
+| **Folder** | 导航树指向的源文件夹，或者当该文件夹属于某个插件时，项目的源目录（插件源为只读） |
 
 对于管线，对话框还会说明该模板除 `.dsp` 之外会写入哪些文件。
 
-无论哪种情况，资产都会落在其邻居的旁边——在 `DShader/Materials/` 中创建的文件会编译到 `/Game/Materials/…`。1.x 块自己会说明这一点：其 `Name=` 是文件夹相对于其根目录的路径加上名称。`.dss` 什么也不说明：名称来自其 `export`，而文件夹就是文件所在的位置。 `.dss` 是一种产品——一个材质，或任意数量的导出函数，每个函数都是自己的资产——旁边还有未导出的辅助项；这两个条目启动这两种类型。
+无论哪种情况，资产都会落在其邻居的旁边——在 `DreamSource/Shader/Materials/` 中创建的文件会编译到 `/Game/Materials/…`。1.x 块自己会说明这一点：其 `Name=` 是文件夹相对于其根目录的路径加上名称。`.dss` 什么也不说明：名称来自其 `export`，而文件夹就是文件所在的位置。`.dss` 是一种产品——一个材质，或任意数量的导出函数，每个函数都是自己的资产——旁边还有未导出的辅助项；这两个条目启动这两种类型。
 
 | 拒绝 | 消息 |
 | :-- | :-- |
 | 不是标识符 | `The name must be an identifier: letters, digits and underscores, not starting with a digit.` |
-| 在任何可写根目录之外 | `Choose a folder under the project's DShader root. A plugin's sources are read-only.` |
+| 在任何可写根目录之外 | `Choose a folder under the project's source directory (DreamSource/Shader). A plugin's sources are read-only.` |
 | 文件已存在 | `'{Path}' already exists.` |
 | 某个管线模板除 `.dsp` 之外要写入的文件已存在 | `'{Path}' already exists, and the template writes it for '{Pipeline}'; choose another name.` |
 
@@ -398,14 +398,14 @@
 一个源树以及 Sources 模式为其显示的内容：
 
 ```text
-<Project>/DShader/
+<Project>/DreamSource/Shader/
     Materials/M_Emissive.dsm        ● up to date          /Game/Materials
     Materials/M_Toon.dss            ● up to date          /Game/Materials
     Materials/M_Broken.dsm          ▲ compile error       L12:9 'Tin' is not declared in this scope.
     Materials/M_New.dsm             ○ not compiled        No generated asset at /Game/Materials/M_New.M_New
     Lib/Noise.dsf                   ◆ function · used by 2 material(s)
     Lib/Common.dsh                  ◆ function · used by 3 material(s)
-    Packages/Sample/Demo.dsm        (not listed — under DShader/Packages)
+    Packages/Sample/Demo.dsm        (not listed — under DreamSource/Shader/Packages)
 ```
 
 <a id="see-also"></a>

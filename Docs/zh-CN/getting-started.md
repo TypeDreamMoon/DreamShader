@@ -28,16 +28,17 @@
 
 ## 创建源目录
 
-DreamShader 从项目根目录下的一个目录读取源文件，默认是 `DShader` （*项目设置 ▸ DreamPlugin ▸ DreamShader ▸ 路径 ▸ 源目录*）。
+DreamShader 从项目根目录下的一个目录读取源文件，默认是 `DreamSource/Shader`（*Project Settings ▸ Dream Source ▸ Shader ▸ Source Directory*）。在 [DreamSource 布局](settings/project.md#dreamsource-layout) 之前创建的项目，在迁移之前会继续从 `DShader/` 正常工作。
 
 ```text
 MyProject/
-├─ DShader/
-│  ├─ Materials/        # .dss  — materials and material functions (DreamShaderLang 2.0)
-│  │                    # .dsm  — a 1.x material, .dsf — 1.x material function assets
-│  ├─ Instances/        # .dsi  — material instances
-│  ├─ Shared/           # .dsh  — headers, included by other sources
-│  └─ Packages/         # installed shared libraries
+├─ DreamSource/
+│  └─ Shader/
+│     ├─ Materials/     # .dss  — materials and material functions (DreamShaderLang 2.0)
+│     │                 # .dsm  — a 1.x material, .dsf — 1.x material function assets
+│     ├─ Instances/     # .dsi  — material instances
+│     ├─ Shared/        # .dsh  — headers, included by other sources
+│     └─ Packages/      # installed shared libraries
 └─ Plugins/
    └─ DreamShader/
 ```
@@ -48,7 +49,7 @@ MyProject/
 
 ## 编写材质
 
-`MyProject/DShader/Materials/M_Minimal.dss`:
+`MyProject/DreamSource/Shader/Materials/M_Minimal.dss`:
 
 ```hlsl
 #pragma material(Domain = UI, ShadingModel = Unlit)
@@ -82,7 +83,7 @@ The asset lands under `/Game` at the file's folder relative to the source root, 
 已有 `.dsm` 文件的项目会继续编写它们；下面这个会构建相同的材质：
 
 ```c
-// MyProject/DShader/Materials/M_Minimal.dsm
+// MyProject/DreamSource/Shader/Materials/M_Minimal.dsm
 Shader(Name="Materials/M_Minimal")
 {
     Properties = {
@@ -136,7 +137,7 @@ Shader(Name="Materials/M_Minimal")
 每个诊断都带有一个 `DSHnnnn` 代码，并报告在其所在的行和列：
 
 ```text
-I:/MyProject/DShader/Materials/M_Minimal.dss(8,24): DSH4200: 'Tnt' is not declared; did you mean 'Tint'? Names are case-sensitive.
+I:/MyProject/DreamSource/Shader/Materials/M_Minimal.dss(8,24): DSH4200: 'Tnt' is not declared; did you mean 'Tint'? Names are case-sensitive.
 ```
 
 它会进入输出日志、材质内容浏览器，以及 VSCode 扩展读取的桥接文件。在[诊断目录](diagnostics/README.md)中查找该代码；诊断出现的位置以及如何阅读诊断，请参阅[诊断](diagnostics/index.md)。

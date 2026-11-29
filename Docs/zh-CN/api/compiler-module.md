@@ -110,7 +110,8 @@ namespace UE::DreamShader
 | 头文件 | 声明内容 |
 | :-- | :-- |
 | `DreamShaderCompilerService.h` | `FDreamShaderCompilerService` —— `IDreamShaderCompiler` 的唯一实现；`OnDreamShaderSourceGenerated`；`IsMemoryOnlyMaterial` / `MaterializeDreamShaderMaterial`；`GetDreamShaderLastCompileDiagnostics` |
-| `DreamShaderCompilePipeline.h` | `IsDreamShaderLang2Source`、`CompileDreamShaderLang2File`、`RunDreamShaderLang2Pipeline` 及其选项与结果、`ResolveDreamShaderSourceProducts`、`ResolveDreamShaderProductDestination`、`ResolveDreamShaderLegacyTextureTypes` |
+| `DreamShaderCompilePipeline.h` | `IsDreamShaderLang2Source`、`CompileDreamShaderLang2File`、`RunDreamShaderLang2Pipeline` 及其选项与结果、`ResolveDreamShaderSourceProducts`、`ResolveDreamShaderProductDestination`、`ResolveDreamShaderLegacyTextureTypes`；`GetDreamShaderSymbolIndexKey`——源 [符号索引](../tools/bridge.md#symbol-index) 所存放的 `(root, path)`，`dsc index` 与编译器服务共用的一条规则 |
+| `DreamShaderDatabase.h` | `FDreamShaderDatabase`——`Intermediate/DreamSource/shader.db`，即在编辑器之外读取的 SQLite 文件工具：打开-写入-关闭辅助函数、`WriteDocument` / `ReadDocument`、`WriteSourceIndex` / `ReadSourceIndex`、`ResetSession`，以及 `Document*` 名称。架构见 [Bridge](../tools/bridge.md#shaderdb) |
 | `DreamShaderIREmitter.h` | `FIREmitContext`、`EmitDreamShaderIRProduct` —— 输入一个完成的 `IR::FIRProduct`，输出一个已保存的资产；源区间与反编译提示写入器 |
 | `DreamShaderBuiltinCatalog.h` | `GetDreamShaderBuiltinCatalog`、`InvalidateDreamShaderBuiltinCatalog`、`BuildBuiltinCatalogFromReflection` —— 绑定器与发射器共享的 `IR::FBuiltinCatalog` |
 | `DreamShaderProductIndex.h` | `FDreamShaderProductIndex` —— 哪个源构建哪个资产，覆盖每个根目录的 `.dss`、`.dsi` 与 `.dsp` 文件；`.dsi` 文件的 `ResolveInstanceParent`、`CollectInstanceDependents`、`FindInstanceParentSourceFile`；*（自 2.1.0 起）* `.dsp` 边：`CollectPipelineDependents`（材质源之后需重建的 `.dsp` 源）、`CollectPassBufferDependents`（读取管线缓冲区的 `.dss` 源）、`FindPipelineMaterialSourceFiles` 与 `FindPassBufferPipelineSourceFiles`（依赖排序的两条边），以及索引上的 `FindPipelines`、`FindPipelinesUsingSource`、`FindPassBufferReadersOfSource`。`.dsp` 记录携带其 `MaterialReferences` 与 `ShaderFiles`，`.dss` 记录携带其 `PassPipelineReferences` |
@@ -191,7 +192,7 @@ namespace UE::DreamShader::Editor::Compiler
 | `FindDreamShaderPipelinesUsingShaderFile(ShaderFile, OutPipelineSourceFiles)` | 其中一个 HLSL pass 从该文件编译的 `.dsp` 源 |
 | `CollectDreamShaderPipelineShaderDirectories(OutDirectories)` | 包含某个 `.dsp` 编译所依赖文件的每个目录——即桥接监视的内容 |
 
-注册表本身——`<DShader>/.dreampass/` 下的文件、槽位如何被规划、预检查与提交——是该模块私有的；其路径和槽位数量在运行时模块中是公开的（[`DreamShaderPassModule.h`](pass-module.md#the-hlsl-slot-registry)）。
+注册表本身——`<SourceDirectory>/.dreampass/` 下的文件、槽位如何被规划、预检查与提交——是该模块私有的；其路径和槽位数量在运行时模块中是公开的（[`DreamShaderPassModule.h`](pass-module.md#the-hlsl-slot-registry)）。
 
 <a id="thread-and-context-requirements"></a>
 
@@ -200,7 +201,7 @@ namespace UE::DreamShader::Editor::Compiler
 - **仅限游戏线程、编辑器构建。** 输出部分创建并修改 `UPackage`、`UMaterial` 和 `UMaterialInstanceConstant`，并运行资产保存路径；绑定读取内置目录，该目录由反射构建。
 - 在 commandlet 之外，编译会打开一个 `FScopedSlowTask`，并在短延迟后显示模态进度对话框；Cancel 会报告为 `bCancelled`，与失败不同。
 - 这些调用是**同步的**。没有异步变体、没有 future，也没有除 `OnDreamShaderSourceGenerated` 之外的完成回调。
-- *（自 2.1.0 起）* `.dsp` 编译也会写入其包之外：HLSL 槽位注册表及其快照位于 `<DShader>/.dreampass/` 下。在渲染它的编辑器中，它随后会同步重新编译槽位着色器； commandlet 不会。
+- *（自 2.1.0 起）* 一次 `.dsp` 编译也会写入其包之外：HLSL 槽位注册表及其快照位于 `<SourceDirectory>/.dreampass/` 下。在渲染它的编辑器中，它随后会同步重新编译槽位着色器；commandlet 不会。
 
 <a id="result-messages"></a>
 
@@ -268,8 +269,8 @@ void CompileOne(const FString& InPath)
 一个导出函数和一个材质的 `.dss` 的典型成功消息：
 
 ```text
-Generated MaterialFunction /Game/FX/MF_Tint.MF_Tint from I:/Project/DShader/FX/Glow.dss.
-Generated Material /Game/FX/M_Glow.M_Glow from I:/Project/DShader/FX/Glow.dss.
+Generated MaterialFunction /Game/FX/MF_Tint.MF_Tint from I:/Project/DreamSource/Shader/FX/Glow.dss.
+Generated Material /Game/FX/M_Glow.M_Glow from I:/Project/DreamSource/Shader/FX/Glow.dss.
 ```
 
 只运行前半部分，就像 `dsc check` 那样：

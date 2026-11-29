@@ -36,7 +36,7 @@
 
 *(自 2.0.0 起)* 无需定位文件：代码存在于节点中，位于资产内，并派生自 [构建键](caching.md) 所哈希的源，因此未更改的源会像其他所有内容一样被跳过。
 
-模块启动时，虚拟目录 `/DreamShaderGenerated` 仍映射到 **生成着色器目录**项目设置（类别 `Paths`，默认 `Intermediate/DreamShader/GeneratedShaders`），并且 *工具 ▸ DreamShader ▸ 清理生成的着色器* 仍会删除其下的每个 `*.ush`—— 递归地、一次一个文件，从不删除目录本身——并排队进行一次完整强制重新编译。不再有任何编译写入该处；在那里发现的文件是由 1.x 构建写入的。由 1.x 构建保存的材质可能仍包含引用其中一个的 Custom 节点；重新构建该材质会将其替换为携带自身代码的节点。
+模块启动时，虚拟目录 `/DreamShaderGenerated` 仍映射到 **生成着色器目录**项目设置（类别 `Paths`，默认 `Intermediate/DreamSource/Shader/GeneratedShaders`；在 [DreamSource 布局](../settings/project.md#dreamsource-layout) 之前为 `Intermediate/DreamShader/GeneratedShaders`，且该旧默认值仍会被当作新值读取），并且 *工具 ▸ DreamShader ▸ 清理生成的着色器* 仍会删除其下的每个 `*.ush`—— 递归地、一次一个文件，从不删除目录本身——并排队进行一次完整强制重新编译。不再有任何编译写入该处；在那里发现的文件是由 1.x 构建写入的。由 1.x 构建保存的材质可能仍包含引用其中一个的 Custom 节点；重新构建该材质会将其替换为携带自身代码的节点。
 
 <a id="node-code-layout"></a>
 
@@ -190,7 +190,7 @@ DreamShaderFn_ + SanitizeIdentifier(<Function name>)
 ## 示例
 
 ```c
-// DShader/M_Ramp.dsm
+// DreamSource/Shader/M_Ramp.dsm
 Namespace(Name="Common")
 {
     Function float3 ApplyTint(in float3 color, in float3 tint) { return color * tint; }
@@ -217,21 +217,21 @@ Shader(Name="Materials/M_Ramp")
 
 ```hlsl
 float result = (float)0;
-// Begin DreamShader source: DShader/M_Ramp.dsm
+// Begin DreamShader source: DreamSource/Shader/M_Ramp.dsm
 // DreamShader custom: Remap01 line 7
 
     result = saturate(value * 0.5 + 0.5);
-// End DreamShader source: DShader/M_Ramp.dsm
+// End DreamShader source: DreamSource/Shader/M_Ramp.dsm
 return result;
 ```
 
 `Common::ApplyTint` 调用会变成一个 Custom 节点，其输入为 `color` 和 `tint`；其函数体返回：
 
 ```hlsl
-// Begin DreamShader source: DShader/M_Ramp.dsm
+// Begin DreamShader source: DreamSource/Shader/M_Ramp.dsm
 // DreamShader custom: Common_ApplyTint line 4
  return color * tint; 
-// End DreamShader source: DShader/M_Ramp.dsm
+// End DreamShader source: DreamSource/Shader/M_Ramp.dsm
 ```
 
 这两个函数体都没有调用另一个 `Function`，因此两个节点都没有包装器，也都没有包含任何内容。一个确实调用了的函数会携带它（哈希值仅供说明）：
@@ -246,19 +246,19 @@ struct generated_wrapper_Desaturate_1A2B3C4D
 {
 	float DreamShaderFn_Luma(float3 c)
 	{
-// Begin DreamShader source: DShader/M_Gray.dsm
+// Begin DreamShader source: DreamSource/Shader/M_Gray.dsm
 // DreamShader custom: Luma line 1
  return dot(c, float3(0.299, 0.587, 0.114)); 
-// End DreamShader source: DShader/M_Gray.dsm
+// End DreamShader source: DreamSource/Shader/M_Gray.dsm
 	}
 
 };
 generated_wrapper_Desaturate_1A2B3C4D __ds_wrapper_1A2B3C4D;
 
-// Begin DreamShader source: DShader/M_Gray.dsm
+// Begin DreamShader source: DreamSource/Shader/M_Gray.dsm
 // DreamShader custom: Desaturate line 2
  float l = __ds_wrapper_1A2B3C4D.DreamShaderFn_Luma(c); return lerp(c, float3(l, l, l), amount); 
-// End DreamShader source: DShader/M_Gray.dsm
+// End DreamShader source: DreamSource/Shader/M_Gray.dsm
 ```
 
 <a id="see-also"></a>

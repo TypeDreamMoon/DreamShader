@@ -11,7 +11,7 @@
 | 头文件 | `/Plugin/DreamShader/Pass/DreamPass.ush` — 已为你包含；再次包含也无害 |
 | 着色器类型 | `FDreamPassCS`（计算）和 `FDreamPassPS`（像素），每个 **槽位** 一个排列 |
 | 槽位 | 32 个计算，16 个像素（`DREAMSHADER_PASS_COMPUTE_SLOTS`、`DREAMSHADER_PASS_PIXEL_SLOTS`，可从 Target.cs 用 `GlobalDefinitions` 覆盖） |
-| 快照 | `<DShader>/.dreampass/` — 与你的源文件一起 **提交它** |
+| 快照 | `<SourceDirectory>/.dreampass/` — 与你的源文件一起 **提交它** |
 
 <a id="where-the-code-is"></a>
 
@@ -208,7 +208,7 @@ pass Blur : compute
 pass 不能拥有自己的全局 shader 类型：shader 类型会在插件加载时注册。每个 HLSL pass 在其管线编译时都会被分配一个**槽位**——即 `FDreamPassCS` 或 `FDreamPassPS` 的一种排列：
 
 1. **预检查**会针对项目的 shader 格式，用你的代码编译该槽位。若出现错误，便是一个带有文件和行号的 DreamShader 诊断——对于 `.dsp` 中的代码，则是 `.dsp` 的行号—— 并且该管线不会编译。文件块共享代码中的错误只会报告一次，并附带其失败的 pass。没有任何入口可达的代码完全不会被编译——引擎会在 shader 编译器读取该槽位之前将其丢弃—— 因此尚无 pass 调用的辅助函数不会被检查，这与 `.usf` 中一样。
-2. 代码的**快照**——即 `.usf` 及其通过相对路径包含的每个文件，或者，对于 `.dsp` 中的代码，则是将该文件中其他 pass 的入口置空后的文件块、其后是该 pass 自身的代码，以及它们通过相对于 `.dsp` 的路径包含的每个文件——会被写入 `<DShader>/.dreampass/Slots/<C|P><NN>/`，并且注册表（`RegistryCompute.ush`、`RegistryPixel.ush`）会把该槽位映射到它。`Registry.json` 会记录哪个 pass 拥有哪个槽位。
+2. 代码的**快照**——即 `.usf` 及其通过相对路径包含的每个文件，或者，对于 `.dsp` 中的代码，则是将该文件中其他 pass 的入口置空后的文件块、其后是该 pass 自身的代码，以及它们通过相对于 `.dsp` 的路径包含的每个文件——会被写入 `<SourceDirectory>/.dreampass/Slots/<C|P><NN>/`，并且注册表（`RegistryCompute.ush`、`RegistryPixel.ush`）会把该槽位映射到它。`Registry.json` 会记录哪个 pass 拥有哪个槽位。
 3. **这两种 shader 类型会在编辑器中重新编译**，该 pass 会在下一帧运行。
 
 全局 shader 是基于快照构建的，永远不会基于你正在编辑的文件。这一点很重要，因为全局 shader 中的编译错误是致命的：编辑器或 cook 如果直接编译你半成品的代码，就会停止。有了快照，拉取你的改动的队友会得到通过你预检查的内容，cook 也是如此。在块上方添加到 `.dsp` 的注释不会移动快照的任何一行：快照不保存 `.dsp` 的行号，因此不会重新编译任何全局 shader。

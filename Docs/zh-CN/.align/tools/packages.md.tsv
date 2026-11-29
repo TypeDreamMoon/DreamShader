@@ -1,10 +1,10 @@
-#dreamdocs-align 1	source=Docs/tools/packages.md	rev=dce3a7afae92	model=deepseek-flash	page=b5f90b573329
+#dreamdocs-align 1	source=Docs/tools/packages.md	rev=8f8f03b8199e	model=deepseek-v4.1-flash	page=902b1f69d8f1
 h1	72a8b8b1e2d9	a8a7195c	m
 q	a7f94774a52d	52a24afe	m
-p	e9faee03c917	16d9510e	m
+p	8ef3217bc5b5	570ba4b1	m
 row2	e070228b259f	e070228b	s
 row2	7ac23daed059	957b3164	m
-row2	e4b20dbfec80	70ebbd34	m
+row2	105e7c9cc0ab	f40aad3a	m
 row2	d1b7bc57c2b2	a80c3517	m
 row2	e88b8238cbf0	dbb4fa35	m
 row2	d2919559cdda	abe39c83	m
@@ -59,15 +59,15 @@ row3	eb452917834a	9f89a2a3	m
 row3	40a458565b23	7b962486	m
 row3	fc5cc9efc6c9	0d8b0222	m
 q	d28eaa43fbec	bd706171	m
-q	b3781946512b	15d3e242	m
+q	ace6ca76101f	ef2126c3	m
 h2	b9a594f8d1ff	291ec799	m
 p	a0522a93d3ca	675e4f78	m
 h3	314adfdd4094	84af7e1c	m
 p	ff73baa2c71e	22926462	m
 row2	c307553453cf	98439b41	m
-row2	96b244ab841f	96b244ab	s
-row2	b39cef57f100	b39cef57	s
-row2	5daf063880fc	5daf0638	s
+row2	99612fca102e	99612fca	s
+row2	5a8cff9adaa8	5a8cff9a	s
+row2	ad0d59dfc684	ad0d59df	s
 p	adb93201435a	f0fa5d88	m
 h3	96d1aedad9e7	8eae003e	m
 p	a53d2c938514	cfdcd97b	m
@@ -133,7 +133,7 @@ li	00e7a634bfc8	e9f1d311	m
 li	b8a52debd37a	2753c383	m
 li	2fa75ad409a8	7c08bbc7	m
 h2	9877f70e43cf	29074c4c	m
-p	3b2f25688898	68d741d2	m
+p	7dad948f49f6	28bc6819	m
 p	e2458bf841a4	77a89675	m
 p	0d5bab77e959	a440b574	m
 h2	ef7175cc89ee	767b1235	m

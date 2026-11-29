@@ -1,4 +1,4 @@
-#dreamdocs-align 1	source=Docs/runtime/hlsl.md	rev=5b20449bb49b	model=deepseek-v4.1-flash	page=00163ca9df86
+#dreamdocs-align 1	source=Docs/runtime/hlsl.md	rev=8f8f03b8199e	model=deepseek-v4.1-flash	page=d0df30dc7727
 h1	eb8ad3b7a3dd	42119e2a	m
 q	169efa24b490	4d41e9e9	m
 p	99e01787160c	3e91a91b	m
@@ -6,7 +6,7 @@ row2	e070228b259f	e070228b	s
 row2	511180f8cf8a	6fd00206	m
 row2	26f0b3d22379	ff28b15f	m
 row2	0a9179fcea0e	0142b23b	m
-row2	8497ca82e57a	5f04c2a1	m
+row2	414c85849f9b	25de099c	m
 h2	24251065e16f	cd4652bf	m
 p	7496c8932e46	99934796	m
 row3	0ee944ef2945	fc2e1df8	m
@@ -57,7 +57,7 @@ p	306f5ba01ffa	e8dea374	m
 h2	32e01bfbed84	311ba758	m
 p	026383c44efe	2261aff9	m
 li	bd3f3c2725cf	8e8994f5	m
-li	2d2d4d0cc0ca	942d6ff6	m
+li	2060adca3672	f79862d5	m
 li	65d91efdc550	52e6fb9b	m
 p	4c3f45a65514	6ebfd76a	m
 li	dd21b0698681	3a093b94	m

@@ -69,8 +69,8 @@ UnrealEditor-Cmd.exe <project>.uproject -run=DreamShader <command> [<option>…]
 | `check` *（2.0）* | — | 编译到 IR 校验为止，不写出任何资产；`-Shaders` 构建产物并将 HLSL 错误映射回源文件行 |
 | `dump-ir` *（2.0）* | — | 将源文件降级后的图 IR 写成文本，使用 `-Json` 时也写成 JSON |
 | `dump-layout` *（2.0）* | — | 将源文件每个产物的 2.0 图布局绘制为 SVG，不构建任何东西 — 见 [`dump-layout`](#dump-layout) |
-| `index` *（2.0）* | — | 写出语言服务读取的符号索引。编辑器在每次编译后也会写同一个文件。 |
-| `export-catalog` *（2.0）* | — | 将内建节点目录写成 JSON，使工具无需编辑器即可绑定 `UE.*`。编辑器在加载完成后也会写同一个文件。 |
+| `index` *(2.0)* | — | 写出语言服务读取的符号索引：`<Project>/Intermediate/DreamSource/shader.db` 的 `source_index` 表，或用 `-Out=<dir>` 写出 `<dir>/<root>/<source>.index.json` 文件。编辑器在每次编译后也会写同样的行。 |
+| `export-catalog` *(2.0)* | — | 将内建节点目录写成 JSON，使工具无需编辑器即可绑定 `UE.*`：`shader.db` 的 `builtin-catalog` 文档，或 `-Out=<file>` 指定的文件。编辑器在加载完成后也会写同一个文档。 |
 | `fmt` *（2.0）* | `format` | 按打印器的排版重写 2.0 源文件；`-Check` 只报告而不写出任何内容 — 见 [`fmt`](#fmt) |
 | `list-generated` *（2.0）* | — | 列出源文件构建的每个资产，但不构建任何东西 — 见 [`list-generated`](#list-generated) |
 | `pass-registry` *（2.1.0）* | `passregistry` | 列出 Custom Pass 的 HLSL 槽位及其各自用途；`-Gc` 释放已失效的槽位，`-Rebuild` 重建注册表 — 见 [`pass-registry`](#pass-registry) |
@@ -110,7 +110,7 @@ UnrealEditor-Cmd.exe <project>.uproject -run=DreamShader <command> [<option>…]
 | 3 | `<ProjectDir>/<value>` **存在** | 使用该路径 |
 | 4 | 其他情况 | 按给定值规范化 — 随后会因扩展名守卫或编译而失败 |
 
-`<SourceDirectory>` 是 *Source Directory* 项目设置，默认为 `<Project>/DShader`。因此相对值会先针对 DreamShader 源树解析，然后针对项目目录解析。
+`<SourceDirectory>` 是项目的源目录 —— *Project Settings ▸ Dream Source ▸ Shader ▸ Source Directory*，默认 `<Project>/DreamSource/Shader`，或当只有旧版 `<Project>/DShader` 存在时使用它（见 [DreamSource 布局](../settings/project.md#dreamsource-layout)）。因此相对值会先针对 DreamShader 源树解析，然后针对项目目录解析。
 
 <a id="-all-discovery-and-ordering"></a>
 
@@ -118,7 +118,7 @@ UnrealEditor-Cmd.exe <project>.uproject -run=DreamShader <command> [<option>…]
 
 | 步骤 | 规则 |
 | :-- | :-- |
-| 1 | 递归收集每个[源根目录](../language/source-files.md#source-roots)下的 `*.dsm`、`*.dsh`、`*.dsf`、`*.dss`、`*.dsi` 和 `*.dsp` —— `<SourceDirectory>`，以及每个拥有 `DShader` 文件夹的插件的该文件夹 |
+| 1 | 递归收集每个[源根目录](../language/source-files.md#source-roots)下的 `*.dsm`、`*.dsh`、`*.dsf`、`*.dss`、`*.dsi` 和 `*.dsp` —— `<SourceDirectory>`，以及每个拥有该文件夹的插件的 `DreamSource/Shader` 文件夹（或旧版 `DShader` 文件夹） |
 | 2 | 丢弃每个根目录的 `Packages` 文件夹下的所有内容，但 package 构建的内容除外：它的 `Assets` 源文件及其资产头文件 *(2.1.2 之后；之前则全部丢弃)* —— 见 [Packages](packages.md#source-file-enumeration) |
 | 3 | 丢弃 `.dsh` 头文件 —— 它们不生成资产，而是通过包含它们的源文件被编译 —— 但 package 的资产头文件除外 |
 | 4 | 排序：`.dsf` 函数文件和资产头文件在前（rank 0），其余每种在后（rank 1）；同 rank 按大小写不敏感的路径比较 |
@@ -395,7 +395,7 @@ git diff --no-index -- <baseline>/before <baseline>/after
 | `-Out=<file>` | 日志 | 把列表写到这里。脚本应该总是传它：日志是给人看的。 |
 | `-IncludeEphemeral` | 关 | 也列出一个此刻仅驻留内存的 ThinCustom 材质；它没有文件，所以被排除在用于写 ignore 规则的列表之外 |
 
-一个 `.dsp` 贡献两种行 *(2.1.0)*：它的管线（kind `PassPipeline`）以及 float 或 normalized 格式的每个导出缓冲区的渲染目标（kind `PassExportTarget`，位于管线文件夹中的 `<Pipeline>_<Buffer>`）。`<DShader>/.dreampass/` 下的 slot 注册表和快照是源，不是生成的资产，不会被列出——见 [版本控制](../generation/source-control.md#notes)。
+一个 `.dsp` 贡献两种行 *(2.1.0)*：它的管线（kind `PassPipeline`）以及 float 或 normalized 格式的每个导出缓冲区的渲染目标（kind `PassExportTarget`，`<Pipeline>_<Buffer>` 位于管线文件夹中）。`<SourceDirectory>/.dreampass/` 下的 slot 注册表和快照是源，不是生成的资产，不会被列出 —— 见 [版本控制](../generation/source-control.md#notes)。
 
 编不过的源仍然贡献失败之前已经确立的产物，且运行以 `RESULT=FAILED` 结束——列表从不会悄悄变短。项目目录之外的资产（引擎级插件的内容）没有项目相对路径；`Files` 和 `GitIgnore` 会说明略过了多少个（[`DSH9049`](../diagnostics/DSH9xxx.md)）。未知的 `-As` 是 `DSH9048`；写不出的列表是 `DSH9047`。
 
@@ -409,7 +409,7 @@ git diff --no-index -- <baseline>/before <baseline>/after
 
 | 命令 | 对 `.dsp` |
 | :-- | :-- |
-| `compile` | 构建管线以及每个导出 buffer 的 render target，并给每个 HLSL pass 分配 slot：规划、[预检](../runtime/hlsl.md#how-the-hlsl-gets-into-the-engine)，把快照和注册表写到 `<DShader>/.dreampass/` 下（见 [`pass-registry`](#pass-registry)）。如果它的某个 pass 引用的材质缺失或比其源文件旧，会先编译该材质。命令行工具不重编任何 shader；下次编辑器启动时会编译改动的注册表。UE 5.8 以下会拒绝编译，`DSH8300` |
+| `compile` | 构建管线以及每个导出 buffer 的 render target，并给每个 HLSL pass 分配 slot：规划、[预检](../runtime/hlsl.md#how-the-hlsl-gets-into-the-engine)，把快照和注册表写到 `<SourceDirectory>/.dreampass/` 下（见 [`pass-registry`](#pass-registry)）。如果它的某个 pass 引用的材质缺失或比其源文件旧，会先编译该材质。commandlet 不重编任何 shader；下次编辑器启动时会编译改动的注册表。UE 5.8 以下会拒绝编译，`DSH8300` |
 | `check` | 读取 pass 引用的每个材质和 `.usf`，并执行绑定器所做的每一项检查。不先编译任何东西，不构建任何东西，也不编译 HLSL |
 | `check -Shaders` | 像 `compile` 那样构建并保存管线，然后在 slot 中预检每个 HLSL pass——见 [管线的 shader 检查](#shader-check-of-a-pipeline) |
 | `dump-ir` | 以文本形式输出产物：管线的键，每个参数和 buffer 一行，以及每个 pass 的键、它所属 kind 的设置和它的绑定，均按绑定器确定的样子——`(inferred)` 标记源文件未写入的 buffer 分辨率，`(from the shader)` 标记从 `[numthreads]` 读到的组大小。`-Json` 会附加 JSON 形式 |
@@ -437,7 +437,7 @@ git diff --no-index -- <baseline>/before <baseline>/after
 *（自 2.1.0 起）* 从命令行管理 Custom Pass HLSL slot 注册表。每个 `.dsp` 的每个 HLSL pass ——一个 `compute` pass，或一个带 `Shader =` 的 `fullscreen` pass——都在全局 shader `FDreamPassCS` 和 `FDreamPassPS` 的一个 **slot** 中运行，而把 slot 映射到 pass 的文件随源文件一起提交（[HLSL pass](../runtime/hlsl.md#how-the-hlsl-gets-into-the-engine)）：
 
 ```text
-<DShader>/.dreampass/
+<SourceDirectory>/.dreampass/
 ├─ Registry.json          the record the other files are written from
 ├─ RegistryCompute.ush    one section per compute slot; what FDreamPassCS includes
 ├─ RegistryPixel.ush      the same for FDreamPassPS
@@ -461,9 +461,9 @@ git diff --no-index -- <baseline>/before <baseline>/after
 ### 列表
 
 ```text
-LogDreamShader: Display: DreamShader pass-registry: C:/Projects/MyGame/DShader/.dreampass/Registry.json
-LogDreamShader: Display:   C00  Live             /Game/Passes/CP_Highlight.CP_Highlight  pass 'Blur'  DShader/Passes/BoxBlur.usf : BlurCS  [PCD3D_SM5, PCD3D_SM6]
-LogDreamShader: Display:   C01  PipelineGone     /Game/Passes/CP_Old.CP_Old  pass 'Simulate'  DShader/Passes/Old.usf : MainCS  [PCD3D_SM6]
+LogDreamShader: Display: DreamShader pass-registry: C:/Projects/MyGame/DreamSource/Shader/.dreampass/Registry.json
+LogDreamShader: Display:   C00  Live             /Game/Passes/CP_Highlight.CP_Highlight  pass 'Blur'  DreamSource/Shader/Passes/BoxBlur.usf : BlurCS  [PCD3D_SM5, PCD3D_SM6]
+LogDreamShader: Display:   C01  PipelineGone     /Game/Passes/CP_Old.CP_Old  pass 'Simulate'  DreamSource/Shader/Passes/Old.usf : MainCS  [PCD3D_SM6]
 LogDreamShader: Display: DreamShader pass-registry: 2 of 32 compute slot(s), 0 of 16 pixel slot(s) taken; 1 to collect with -Gc. RESULT=OK
 ```
 
@@ -585,12 +585,12 @@ LogDreamShader: Display: DreamShader pass-registry -Rebuild: 4 .dsp compiled, 0 
 
 ## 说明
 
-- **commandlet 里 editor bridge 从不启动。** 编辑器模块一检测到 commandlet 进程就从启动流程返回，所以没有源目录 watcher、没有保存即编译、端口 17864 上没有 WebSocket 服务、没有 `diagnostics.json` 写入、没有 `bridge.db`，也没有菜单注册。唯一的例外是 cook commandlet，它会装一个 post-engine-init 钩子。见[编辑器 bridge](bridge.md)。
+- **commandlet 里 editor bridge 从不启动。** 编辑器模块一检测到 commandlet 进程就从启动流程返回，所以没有源目录 watcher、没有保存即编译、端口 17864 上没有 WebSocket 服务、没有 diagnostics 写入、`shader.db` 中没有 bridge 文档，也没有菜单注册（不带 `-Out` 运行时，`index` 和 `export-catalog` 命令仍会写入自己的行）。唯一的例外是 cook commandlet，它会装一个 post-engine-init 钩子。见[编辑器 bridge](bridge.md)。
 - **commandlet 会写出真实 package。** `compile` 要求每个 ThinCustom 产物都 Materialized，所以 `/Game/...` `.uasset` 文件会被创建并保存到磁盘。交互式编辑器把 ThinCustom 产物构建为 Ephemeral（只在内存中），除非它已经保存过；`Graph` 材质和材质函数两者都会保存到磁盘。这是在 CI 中物化整个工程源文件的预期做法。见[内存材质](../generation/ephemeral.md)。
 - 因为资产会被持久化，一次 commandlet 运行可能在磁盘上留下资产，遮蔽编辑器的 Ephemeral 材质。*Tools ▸ DreamShader ▸ Make Ephemeral* 会删除它们。
 - Cook 是一个单独的 commandlet。只在 cook **director** 上（即 `-run=` 含 `Cook` 且不带 `-cookworker` 的进程），DreamShader 会在正式 cook 之前把每个工程源文件物化为持久资产。那里的生成失败是 `Fatal`，会中止 cook： `DreamShader cook generation failed for {Count} source file(s); aborting the cook. See the [Cook] Failed entries above.` 属于本工程不往里写的插件 —— 引擎或商城插件 —— 的源文件在那里不计入：它和其他源文件一样编译，失败记成 `[Cook] Not this project's to build (plugin '<Name>')` 而不中止，因为那些资产随该插件发布。见[Cook 行为](../generation/ephemeral.md#cook-behaviour)。
 - `-Force` 只绕过 source hash 跳过；它不删除任何东西。见[缓存](../generation/caching.md)。
-- **`.dsp` 编译会写到 `Content/` 之外** *(2.1.0)*：HLSL slot 注册表及其快照在 `<DShader>/.dreampass/` 下，它们是要提交的源码 —— 见[版本控制](../generation/source-control.md#notes)。 commandlet 写它们但不重编任何 shader；编辑器在它们变化时立刻重编 slot shader。
+- **`.dsp` 编译会写到 `Content/` 之外** *(2.1.0)*：HLSL slot 注册表及其快照在 `<SourceDirectory>/.dreampass/` 下，它们是要提交的源码 —— 见[版本控制](../generation/source-control.md#notes)。Commandlet 会写入它们但不重编任何 shader；编辑器在它们变化时立刻重编 slot shader。
 - 给*非* commandlet 的自动化运行（例如 `-ExecCmds="Automation RunTests …"`）加上 `-NoDreamShaderEditorBridge`，同样能在那边压掉 bridge。
 
 <a id="diagnostics"></a>
@@ -637,18 +637,18 @@ LogDreamShader: Display: DreamShader pass-registry -Rebuild: 4 .dsp compiled, 0 
 
 ```text
 Usage:
-  -run=DreamShader compile -Source="C:/Project/DShader/File.dsm" [-Force] [-Define=NAME=VALUE ...]
+  -run=DreamShader compile -Source="C:/Project/DreamSource/Shader/File.dsm" [-Force] [-Define=NAME=VALUE ...]
   -run=DreamShader compile -All [-Force] [-Define=NAME=VALUE ...]
-  -run=DreamShader decompile { -Asset="/Game/Path/Asset.Asset" | -SourceFile="C:/Project/DShader/File.dss" } [-Out=<file>] [-Format=Dss|Legacy|Auto] [-KeepAssetPath] [-Readable] [-DiagnosticsOut=<file>]
-  -run=DreamShader migrate { -Source="C:/Project/DShader/File.dsm" | -All | -Root=<source root> } [-Check] [-DryRun] [-Out=<dir>] [-NoBackup]
-  -run=DreamShader dump-graph { -Source="C:/Project/DShader/File.dsm" | -All } [-Out="C:/Project/Saved/DreamShader/GraphBaseline"]
-  -run=DreamShader check { -Source="C:/Project/DShader/File.dss" | -All } [-Shaders] [-Platform=SM6,SM5] [-Quality=High] [-Timeout=120] [-DiagnosticsOut=<file>]
-  -run=DreamShader dump-ir { -Source="C:/Project/DShader/File.dss" | -All } [-Out=<dir>] [-Json]
-  -run=DreamShader dump-layout { -Source="C:/Project/DShader/File.dss" | -All } [-Style=Blocks|SourceBands|Layered|All] [-Out=<dir>] [-Json]
-  -run=DreamShader index { -Source="C:/Project/DShader/File.dss" | -All } [-Out=<dir>]
+  -run=DreamShader decompile { -Asset="/Game/Path/Asset.Asset" | -SourceFile="C:/Project/DreamSource/Shader/File.dss" } [-Out=<file>] [-Format=Dss|Legacy|Auto] [-KeepAssetPath] [-Readable] [-DiagnosticsOut=<file>]
+  -run=DreamShader migrate { -Source="C:/Project/DreamSource/Shader/File.dsm" | -All | -Root=<source root> } [-Check] [-DryRun] [-Out=<dir>] [-NoBackup]
+  -run=DreamShader dump-graph { -Source="C:/Project/DreamSource/Shader/File.dsm" | -All } [-Out="C:/Project/Saved/DreamShader/GraphBaseline"]
+  -run=DreamShader check { -Source="C:/Project/DreamSource/Shader/File.dss" | -All } [-Shaders] [-Platform=SM6,SM5] [-Quality=High] [-Timeout=120] [-DiagnosticsOut=<file>]
+  -run=DreamShader dump-ir { -Source="C:/Project/DreamSource/Shader/File.dss" | -All } [-Out=<dir>] [-Json]
+  -run=DreamShader dump-layout { -Source="C:/Project/DreamSource/Shader/File.dss" | -All } [-Style=Blocks|SourceBands|Layered|All] [-Out=<dir>] [-Json]
+  -run=DreamShader index { -Source="C:/Project/DreamSource/Shader/File.dss" | -All } [-Out=<dir>]
   -run=DreamShader export-catalog [-Out=<file>]
-  -run=DreamShader fmt { -Source="C:/Project/DShader/File.dss" | -All } [-Check] [-Out=<dir>]
-  -run=DreamShader list-generated { -Source="C:/Project/DShader/File.dss" | -All } [-As=Packages|Files|GitIgnore|Json] [-Out=<file>] [-IncludeEphemeral]
+  -run=DreamShader fmt { -Source="C:/Project/DreamSource/Shader/File.dss" | -All } [-Check] [-Out=<dir>]
+  -run=DreamShader list-generated { -Source="C:/Project/DreamSource/Shader/File.dss" | -All } [-As=Packages|Files|GitIgnore|Json] [-Out=<file>] [-IncludeEphemeral]
   -run=DreamShader pass-registry [-Gc | -Rebuild]
 decompile writes 2.0 text by default -- a .dss for a Material or MaterialFunction, a .dsi for a
 MaterialInstanceConstant, a .dsp for a DreamPassPipeline; -Format=Legacy, or an -Out ending in .dsm
@@ -684,7 +684,7 @@ any other value is an error (DSH9110), and the command does nothing.
 ```powershell
 & "C:\Program Files\Epic Games\UE_5.5\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" `
   "C:\Projects\MyGame\MyGame.uproject" `
-  -run=DreamShader compile -Source="C:/Projects/MyGame/DShader/Materials/M_Sample.dsm" -Force `
+  -run=DreamShader compile -Source="C:/Projects/MyGame/DreamSource/Shader/Materials/M_Sample.dsm" -Force `
   -unattended -nopause -nosplash -stdout -log
 ```
 
@@ -715,11 +715,11 @@ foreach ($Legacy in 0, 1) {
 & "C:\Program Files\Epic Games\UE_5.5\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" `
   "C:\Projects\MyGame\MyGame.uproject" `
   -run=DreamShader decompile -Asset="/Game/Materials/M_Existing" `
-  -Out="C:/Projects/MyGame/DShader/Decompiled/Materials/M_Existing.dsm" `
+  -Out="C:/Projects/MyGame/DreamSource/Shader/Decompiled/Materials/M_Existing.dsm" `
   -unattended -nopause -nosplash -stdout -log
 ```
 
-相对的 ``-Source`` 先按 ``DShader/`` 解析：
+相对的 `-Source` 先按源目录（`DreamSource/Shader/`）解析：
 
 ```powershell
 -run=DreamShader compile -Source="Materials/M_Sample.dsm"
@@ -738,7 +738,7 @@ foreach ($Legacy in 0, 1) {
 git diff --no-index -- <baseline>/before <baseline>/after
 ```
 
-在 ``DShader/.dreampass/Registry.json`` 中发生冲突的合并之后，从源文件重建 slot 注册表，然后列出它：
+在 `DreamSource/Shader/.dreampass/Registry.json` 中发生冲突的合并之后，从源文件重建 slot 注册表，然后列出它：
 
 ```powershell
 & $UnrealEditorCmd $Project -run=DreamShader pass-registry -Rebuild `
@@ -750,8 +750,8 @@ git diff --no-index -- <baseline>/before <baseline>/after
 一次成功的两文件 ``-All`` 运行的控制台输出：
 
 ```text
-LogDreamShader: Display: Generated MaterialFunction /Game/Functions/MF_Noise.MF_Noise from C:/Projects/MyGame/DShader/Functions/MF_Noise.dsf.
-LogDreamShader: Display: Generated Material /Game/Materials/M_Sample.M_Sample from C:/Projects/MyGame/DShader/Materials/M_Sample.dsm.
+LogDreamShader: Display: Generated MaterialFunction /Game/Functions/MF_Noise.MF_Noise from C:/Projects/MyGame/DreamSource/Shader/Functions/MF_Noise.dsf.
+LogDreamShader: Display: Generated Material /Game/Materials/M_Sample.M_Sample from C:/Projects/MyGame/DreamSource/Shader/Materials/M_Sample.dsm.
 ```
 
 <a id="see-also"></a>
@@ -766,7 +766,7 @@ LogDreamShader: Display: Generated Material /Game/Materials/M_Sample.M_Sample fr
 - [预处理器](../language/preprocessor.md) — ``-Define`` 馈送的对象，以及其他四个 define 层级
 - [资产路径](../generation/asset-paths.md) — ``Name=`` 和 ``Root=`` 如何变成 package 路径
 - [反编译器](decompiler.md) — ``decompile`` 命令驱动的那个导出器
-- [Package](packages.md) — 为什么 ``DShader/Packages`` 被 ``-All`` 跳过
+- [Packages](packages.md) — 为什么 `<SourceDirectory>/Packages` 被 `-All` 跳过
 - [源文件](../language/source-files.md) — ``.dsm`` / ``.dsf`` / ``.dsh`` 的角色
 - [Custom Pass 管线 — ``.dsp``](../language-v2/passes.md) — ``pass-registry`` 保存其 slot 的那个源文件
 - [HLSL pass](../runtime/hlsl.md) — slot、快照和预检查

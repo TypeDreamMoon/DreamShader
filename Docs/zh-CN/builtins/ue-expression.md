@@ -320,7 +320,7 @@ UE.Expression(Class = "TextureSample", TextureObject = <arg0>, Coordinates = <ar
 - 必需的 pin 没连是警告 —— 1.x 源码里的 [`DSH5279`](../diagnostics/DSH5xxx.md#dsh5279) —— 节点真需要这个 pin 时，引擎在编译材质时报错。
 - 名字写错和 `Class` 写错是两个码：`UE.Sinee()` 报 [`DSH5210`](../diagnostics/DSH5xxx.md#dsh5210)，`UE.Expression(Class = "Sinee")` 报 `DSH5212`。
 - 调用可以像任何表达式一样 swizzle： `UE.Expression(Class = "VertexColor").rgb`。参见 [Swizzle](../graph/swizzle.md#swizzling-a-call-result)。
-- `dsc export-catalog` 写出每个类的 pin、属性、别名和输出 —— 这是查参数名最实用的办法。编辑器也会把清单导出到 `Saved/DreamShader/Bridge/material-expressions.json`；参见[Bridge](../tools/bridge.md)。
+- `dsc export-catalog` 会写出每个类及其引脚、属性、别名和输出 —— 这是发现参数名最实用的办法。编辑器还会导出一份清单，即 `Intermediate/DreamSource/shader.db` 的 `material-expressions` 文档；参见 [Bridge](../tools/bridge.md#documents)。
 
 <a id="diagnostics"></a>
 

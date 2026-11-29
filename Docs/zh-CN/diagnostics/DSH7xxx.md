@@ -1242,7 +1242,7 @@ A slider range ('@slider', or 'Slider(min, max)' in a 1.x property) is for a sca
 
 **原因。** 一个函数带有 `@generate` —— 即 2.0 `/// @generate` 或 1.x `Generate =` 头 —— 但该文件不在包中。只有包的头才会生成材质函数（[包 ▸ 资源头](../tools/packages.md#asset-headers)）；在其他任何位置，该注解都不起任何作用。
 
-**修复。** 要创建项目自有的材质函数，请在 `.dss` 中编写 `export` 函数（或在 `.dsf` 中编写 1.x `ShaderFunction`）。如果该头本应属于某个包，请将其安装到 `DShader/Packages` 下。
+**修复。** 要让项目自身拥有材质函数，请在 `.dss` 中编写 `export` 函数（或在 `.dsf` 中编写 1.x `ShaderFunction`）。如果该头本应属于某个包，请将其安装到 `DreamSource/Shader/Packages` 下。
 
 <a id="dsh7235"></a>
 
@@ -1277,7 +1277,7 @@ A slider range ('@slider', or 'Slider(min, max)' in a 1.x property) is for a sca
 A 'disable_warning' or 'disable_error' list names no code, and disables nothing; write the codes after it, such as 'DSH7224'.
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:741`
+**触发位置** `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:742`
 <!-- generated:end DSH7236 -->
 
 **原因。** `disable_warning` 或 `disable_error` 列表 *（2.1.2 之后）* 中包含的单词不是诊断代码（`DSH` 加四位数字），或者根本没有代码。该单词会被忽略；列表从不会表示“全部”。参见[禁用诊断](../language-v2/disable-diagnostics.md)。

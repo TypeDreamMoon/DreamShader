@@ -77,7 +77,7 @@ Texture2D B = Path("Game/Textures", "T_X");   ->   Path("/Game/Props/T_Y")
 | `Path(…)` 之外且外壳形式之外的未加引号的裸绝对路径 | 资产引用解析器接受它，但它与普通文本无法区分；请写出 `"/Game/…"` 或 `Path("/Game/…")` 以便被跟踪 |
 | 跨越换行符的引用 | 匹配是按行进行的 |
 | 插件[源根目录](../language/source-files.md#source-roots)下的文件 | 插件按其创作时的样子提供源文件；只有项目根目录是可写的 |
-| `DShader/Packages` | 第三方包源文件，被排除在所有编辑器侧扫描之外 |
+| `DreamSource/Shader/Packages` | 第三方包源文件，被排除在所有编辑器侧扫描之外 |
 | 在未拥有桥接的编辑器中，任何内容 | 参见上表 |
 
 > [!NOTE]
@@ -113,10 +113,10 @@ Texture2D B = Path("Game/Textures", "T_X");   ->   Path("/Game/Props/T_Y")
 
 ```text
 LogDreamShader: Display: DreamShader rewrote 2 source file(s) after 3 asset rename(s):
-  C:/Projects/MyGame/DShader/M_Cloud.dsm  (2 reference(s), backup 'C:/Projects/MyGame/DShader/M_Cloud.dsm.bak')
+  C:/Projects/MyGame/DreamSource/Shader/M_Cloud.dsm  (2 reference(s), backup 'C:/Projects/MyGame/DreamSource/Shader/M_Cloud.dsm.bak')
       Path(Game, "Texture/Volume/T_Volume_03")  ->  Path(Game, "Texture/Volume/T_Volume_Cloud")
       /Game/Curves/CV_Ramp  ->  /Game/Curves/CV_Falloff
-  C:/Projects/MyGame/DShader/MF_Fog.dsf  (1 reference(s), backup 'C:/Projects/MyGame/DShader/MF_Fog.dsf.bak')
+  C:/Projects/MyGame/DreamSource/Shader/MF_Fog.dsf  (1 reference(s), backup 'C:/Projects/MyGame/DreamSource/Shader/MF_Fog.dsf.bak')
       /Game/Textures/T_Noise.T_Noise  ->  /Game/Textures/T_Noise_01.T_Noise_01
 ```
 

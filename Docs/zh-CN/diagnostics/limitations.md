@@ -74,7 +74,7 @@ DreamShaderLang 覆盖的是那些值得以可评审文本形式保留下来的�
 
 每条诊断都有码、级别和自己的行列（自 2.1.0 起），一个阶段会报出它的全部错误。剩下的边界在别处：
 
-- bridge 不在 commandlet 和 cook 中运行，所以无头运行不产生 `diagnostics.json`、不产生分片，也不产生 `bridge.db` 行——只有日志行，以及一个 `-DiagnosticsOut` 文件。见[Commandlet](../tools/commandlet.md)。
+- bridge 不在 commandlet 或 cook 中运行，因此无头运行不会在 `shader.db` 中产生 `diagnostics` 行——只有日志行，以及一个 `-DiagnosticsOut` 文件。参见 [Commandlet](../tools/commandlet.md)。
 - VirtualFunction 同步服务的消息没有 `DSHnnnn` 码（使用了 `#if` 的源文件报的 `DSH9001` 除外）；它们以 `code = virtual-function-sync` 入库。
 - 站点不逐码建页；每个码的消息、原因和处理在插件仓库的 [`Docs/diagnostics/`](https://github.com/TypeDreamMoon/DreamShader/blob/main/Docs/diagnostics/README.md)。
 
@@ -162,7 +162,7 @@ Substrate 还要求项目启用 Substrate，这一点与引擎版本无关。``D
 | 每个文件一个 `Shader` | `DSH2250`；现在按文件算，不再跨 import 闭包 |
 | 只能 import 一个 `.dsh` | import 一个 `.dsf` / `.dsm` 是 `DSH2252`；另一个文件生成的函数通过 `VirtualFunction` / `extern` 原型调用 |
 | 一个 `.dsh` 只放函数和 `VirtualFunction` | 按声明判定，`DSH2249` —— 注释里出现 `Shader(` 没问题 |
-| ``DShader/Packages`` 下的源文件 | `Library/*.dsh` 从不直接编译，可以被 import；`Examples/*.dsm` 在任何路径下都不编译；其余见 [Packages](../tools/packages.md#source-file-enumeration) |
+| `DreamSource/Shader/Packages` 下的源文件 | `Library/*.dsh` 从不直接编译，可以被 import；`Examples/*.dsm` 在任何路径下都不编译；其余见 [Packages](../tools/packages.md#source-file-enumeration) |
 | 解析是相对源码根的 | 机器绝对路径带不走；请让 import 相对文件、源码根或 package |
 
 <a id="custom-pass-boundaries"></a>

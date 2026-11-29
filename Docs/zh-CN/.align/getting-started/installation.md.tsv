@@ -1,4 +1,4 @@
-#dreamdocs-align 1	source=Docs/getting-started/installation.md	rev=ce0eaed26926	model=deepseek-flash	page=ddfda8b0960f
+#dreamdocs-align 1	source=Docs/getting-started/installation.md	rev=8f8f03b8199e	model=deepseek-v4.1-flash	page=0a064519ae31
 meta:title	c661b0f68bb9	ec9c7f3c	m
 meta:description	fc53a221c963	61c6b68b	m
 p	a45d841deaba	68da3e11	m
@@ -22,7 +22,7 @@ row2	68d6c20fbdbe	010a0e45	s
 p	60c850d89210	1ad6cf4a	h
 p	d0e5d62d3a21	dfe17dd5	m
 h3	211e2f889ba9	2c79c061	m
-p	ade2c5117da0	f691b7e8	m
+p	cd5e28c7a1cb	a0101bec	m
 p	9d881d5566d2	6852303c	m
 h3	18b350541173	292b962b	m
 p	d46e015bd8b7	f4a33b25	m
@@ -30,7 +30,7 @@ p	822c69c5ac2f	9e8bf96d	m
 p	5b8e95cd6556	9536a715	m
 h3	dcbe38f03099	9dabc922	m
 p	9fb51abde463	fde7d272	m
-p	58603263b0d7	0bfabbc6	m
+p	4abeb0ebfbec	37333e10	m
 h3	0a0a0786be7e	612a07a2	m
 p	676fcf9e7030	301cb0e4	m
 p	65b0d5b1bf6d	8a2d7b76	m
@@ -39,18 +39,18 @@ p	c7e12bc4637b	ee92fcac	m
 h2	1f7a5a8e4e5e	30614cc9	m
 row2	3531453f285c	441cd9e1	m
 row2	8412d3667339	f01152be	m
-row2	50d5981544df	1651e1c2	m
+row2	d6da04857dc5	2b0f1aec	m
 row2	c091690a45c6	526bb7e2	m
 row2	66fa60df8e81	a867f668	m
-row2	fc21214c6fb0	7c1e7835	m
+row2	c1aaf8779028	82dc36cc	m
 row2	305bcda40fd3	4e1747ca	m
 p	822c69c5ac2f	9e8bf96d	m
 p	a3f3a7424e4c	5732ca56	m
 h2	cb415b7717d2	959acd43	m
 p	10ae05c90b2a	edd5fd2a	m
 row4	74209de39ad2	3dc92bc6	m
-row4	3b45b709e21d	0f0f3794	m
-row4	06f02d8ec30b	757bcd01	m
+row4	029275a945b7	5f9b6acf	m
+row4	ddfbeb134dee	fd5d3f5c	m
 row4	f8602783d5a8	dfc36765	m
 row4	e49a10ac495e	3046ef2c	m
 row4	7e66773d07da	0c86b80e	m
@@ -59,7 +59,7 @@ p	bc8f577e6168	d90535e8	m
 p	822c69c5ac2f	9e8bf96d	m
 p	147e6e4db45e	87663066	m
 h2	40a771d6d911	9c013c8e	m
-p	f8cfc380b6cb	86eecb5b	m
+p	5e8e0f137456	59f8fbab	m
 p	5a406ccd63d4	63e2590f	m
 p	99f09031e45f	7bf6848b	m
 h2	7b191577a31a	65230e6b	m
@@ -81,9 +81,9 @@ p	103c8be7ffc6	6b4f0832	m
 row2	42f341a62a9e	6ac003d5	m
 row2	81ee2b0b54e0	9c3cb31a	m
 row2	afd4e03f038f	6d2dad02	m
-p	eecd7fe85ac6	5767c74b	m
+p	7a14e7997697	bda445fc	m
 h2	0e28be2f45e4	839f5dda	m
 li	2714b597a2d7	cc4e6fc5	m
-li	d4ed4dc706a5	711d47c9	m
+li	916701209452	d7b841df	m
 li	ddea4423117e	acfee26f	m
 li	f1d61cc1740a	abdad409	m

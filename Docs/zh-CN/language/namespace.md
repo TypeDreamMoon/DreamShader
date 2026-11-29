@@ -174,7 +174,7 @@ export void M_Noise(inout material m)
 ## 示例
 
 ```c
-// DShader/Lib/Common.dsh
+// DreamSource/Shader/Lib/Common.dsh
 
 Namespace(Name="Common")
 {

@@ -182,7 +182,7 @@ pwsh -NoProfile -File Tools\Tests\Invoke-DreamShaderTests.ps1 -Preset Suite -Wit
 | 辅助工具 | 行为 |
 | :-- | :-- |
 | `MakeUniqueTestAssetName(Prefix)` | `<Prefix>_<GUID digits>` — 两次运行不会冲突。 |
-| `GetAutomationSourceDirectory()` | `<SourceDirectory>/Tests/Automation`，即默认情况下为 `DShader/Tests/Automation`。 |
+| `GetAutomationSourceDirectory()` | `<SourceDirectory>/Tests/Automation`，即默认情况下为 `DreamSource/Shader/Tests/Automation`。 |
 | `WriteAutomationSourceFile(...)` | 以不带 BOM 的 UTF-8 格式将测试的 `.dsm` / `.dsf` 写入那里。失败消息：`Failed to write DreamShader automation source file '{Path}'.` |
 | `MakeAutomationObjectPath(Name)` | `/Game/DreamShaderTests/Automation/<Name>.<Name>` |
 | `FScopedDreamShaderAutomationArtifacts` | RAII 清理：使用 `ObjectTools::DeleteObjectsUnchecked` 删除每个已注册资源，然后删除每个已注册源文件。 |
@@ -204,7 +204,7 @@ pwsh -NoProfile -File Tools\Tests\Invoke-DreamShaderTests.ps1 -Preset Suite -Wit
 
 ### `DreamShaderAutomationTests.cpp` — 30 个声明
 
-除非注释另有说明，否则其中每一个都会向 `DShader/Tests/Automation` 写入一个源文件，从中生成，针对生成的资源进行断言，并在退出时删除两者。
+除非注释另有说明，否则其中每一个都会向 `<SourceDirectory>/Tests/Automation` 写入一个源文件，从该文件生成，针对生成的资源进行断言，并在退出时删除两者。
 
 | 测试 | 宏 | 备注 |
 | :-- | :-- | :-- |
@@ -350,7 +350,7 @@ git diff --no-index -- <baseline>/before <baseline>/after
 
 ## 语料库
 
-`Tests/Corpus` 位于**插件**之下，而不是项目的 `DShader` 树之下，因此它随插件一起分发，并且永远不会被普通的源文件发现机制拾取。 [`Tests/Corpus/README.md`](../../../Tests/Corpus/README.md) 是该树、每个黄金基准模式以及每个运行器的参考；本节是地图。
+`Tests/Corpus` 位于**插件**之下，而不是项目的源目录之下，因此它随插件一起分发，并且永远不会被普通的源文件发现机制拾取。`Tests/Corpus/README.md`(../../Tests/Corpus/README.md) 是该树、每个黄金基准模式以及每个运行器的参考；本节是地图。
 
 | 层 | 源文件 | 用例做什么 | 需求 |
 | :-- | --: | :-- | :-- |

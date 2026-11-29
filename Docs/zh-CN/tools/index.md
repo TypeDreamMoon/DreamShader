@@ -28,10 +28,10 @@ DreamShader 的编辑器端界面：菜单、停靠的浏览器标签页、预�
 | [迁移](migrate.md) | `dsc migrate`：将 1.x 源代码重写为 `.dss`，每个重写都会在写入之前得到验证 *(2.0)* |
 | [VirtualFunction 工具](virtual-function-tools.md) | 条件式 VirtualFunction 上下文菜单和启动同步服务 |
 | [资产重命名同步](asset-rename-sync.md) | 将重命名或移动过的资产追踪到引用它的 `.dsm` / `.dsf` / `.dsh` 文件中 *(自 1.9.0 起)* |
-| [工作区](workspace.md) | 生成的 `DreamShader.code-workspace`、VSCode 的发现与启动、导出的清单 — 其中包括 `pass-keys.json` *(2.1.0)* |
-| [包](packages.md) | `DShader/Packages`：插件实现了什么以及未实现什么 |
+| [Workspace](workspace.md) | 生成的 `DreamShader.code-workspace`、VSCode 的发现与启动、导出的 `shader.db` 文档 — 其中包括 `pass-keys` *(2.1.0)* |
+| [Packages](packages.md) | `<SourceDirectory>/Packages`：插件实现了什么以及未实现什么 |
 | [命令小程序](commandlet.md) | `-run=DreamShader` — 无头编译、反编译、迁移、检查和 IR 工具；Custom Pass 槽位注册表，`pass-registry` *(2.1.0)* |
-| [桥接](bridge.md) | 请求文件、诊断接收端、`bridge.db`、WebSocket 协议；对 Custom Pass 着色器文件的监视 *(2.1.0)* |
+| [Bridge](bridge.md) | 请求文件、`shader.db`（诊断、文档、符号索引）、WebSocket 协议；对 Custom Pass 着色器文件的监视 *(2.1.0)* |
 | [AI 智能体](ai-agents.md) | `AGENTS.md`、六个技能以及使用 `sync-skills.ps1` 发布它们、可选的 MCP 服务器、写入—检查—修复循环 |
 | [DreamMCP 端点](dreammcp.md) | AI 代理的 MCP 服务器所驱动的 HTTP 端点：检查、编译、预览、诊断、节点查找、反编译；编辑器以及两个宿主进程 *(2.2.0 之后)* |
 
@@ -39,7 +39,7 @@ DreamShader 的编辑器端界面：菜单、停靠的浏览器标签页、预�
 
 ## 各方实现了什么
 
-DreamShader 以两个独立产品的形式发布，它们通过 `<Project>/Saved/DreamShader/Bridge/` 中的文件和一个本地回环 WebSocket 进行通信。本手册记录的是 Unreal 插件。编辑器扩展的行为仅在插件的契约依赖它时才会被提及，并会被明确标注。
+DreamShader 以两个独立产品的形式发布，它们通过 `<Project>/Intermediate/DreamSource/` 中的文件（`shader.db` 数据库和 `Shader/Bridge/`）以及一个本地回环 WebSocket 进行通信。本手册记录的是 Unreal 插件。编辑器扩展的行为仅在插件的契约依赖它时才会被提及，并会被明确标注。
 
 | 界面 | 实现方 | 备注 |
 | :-- | :-- | :-- |
@@ -48,11 +48,11 @@ DreamShader 以两个独立产品的形式发布，它们通过 `<Project>/Saved
 | 预览渲染（PNG 帧） | Unreal 插件 | 渲染器、网格集和钳制都是插件端的 — [预览](preview.md) |
 | 预览摄像机控制、俯仰角钳制、帧确认 | 编辑器扩展 | 插件自身不应用任何俯仰角钳制 |
 | 反编译器 | Unreal 插件 | [反编译器](decompiler.md) |
-| `.dss` / `.dsi` / `.dsm` / `.dsh` / `.dsf` 语法高亮、补全、悬停 | 编辑器扩展 | 由插件导出的清单提供 — [工作区](workspace.md) |
-| `.dsp` 高亮和补全 | 编辑器扩展 | 插件为其导出 `pass-keys.json` 和符号索引 — [工作区](workspace.md#pass-keysjson) *(2.1.0)* |
+| `.dss` / `.dsi` / `.dsm` / `.dsh` / `.dsf` 语法高亮、补全、悬停 | 编辑器扩展 | 由插件导出的 `shader.db` 文档提供 — [工作区](workspace.md) |
+| `.dsp` 高亮和补全 | 编辑器扩展 | 插件为其导出 `pass-keys` 文档和符号索引 — [工作区](workspace.md#pass-keys) *(2.1.0)* |
 | `DreamShader.code-workspace` 文件 | Unreal 插件 | 每次*打开 Dream Shader 工作区*时重写 |
 | 包清单（`dreamshader.package.json`）、锁文件、安装/更新命令 | 编辑器扩展 | **没有任何插件 C++ 会读取这两个文件** — [包](packages.md) |
-| `DShader/Packages` 目录创建、导入解析、自动编译排除 | Unreal 插件 | [包](packages.md) |
+| `<SourceDirectory>/Packages` 目录创建、导入解析、自动编译排除 | Unreal 插件 | [包](packages.md) |
 
 编辑器扩展作为 `TypeDreamMoon/dreamshader-language-support` 单独发布；其设置、命令和包存储不在本手册的范围内。
 
@@ -74,7 +74,7 @@ DreamShader 以两个独立产品的形式发布，它们通过 `<Project>/Saved
 
 用 `-DreamMCPHost` 启动的进程是 DreamMCP 宿主，而不是供人使用的编辑器：它在步骤 1a 之后启动端点并跳过步骤 2–6——没有桥接、没有浏览器标签页、没有菜单。`-run=` 为 `Dream…Host` 的 commandlet 会在步骤 1 启动端点。参见 [DreamMCP 端点](dreammcp.md#which-process-serves-it)。
 
-随后桥接自身的启动会重置 `bridge.db`、导出清单（`pass-keys.json` 及 `settings.json` *(自 2.1.0 起)*）、运行[VirtualFunction 同步服务](virtual-function-tools.md#startup-sync-service)、将完整扫描排队、在端口 `17864` 上打开[预览 WebSocket 服务器](preview.md#streaming-preview)、注册源目录监视器，并安装菜单。
+随后桥接自身的启动会清空 `shader.db` 的会话表，导出文档（`pass-keys` 及 `settings` *(自 2.1.0 起)*），运行 [VirtualFunction 同步服务](virtual-function-tools.md#startup-sync-service)，将完整扫描排队，在端口 `17864` 上打开[预览 WebSocket 服务器](preview.md#streaming-preview)，注册源目录监视器，并安装菜单。
 
 <a id="notes"></a>
 

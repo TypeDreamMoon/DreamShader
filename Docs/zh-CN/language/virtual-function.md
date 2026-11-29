@@ -148,7 +148,7 @@ BufferWriter(Color, Alpha, OutResult);            // statement call: inputs, the
 ## 说明
 
 - **不会生成任何内容，也不会在调用之前对资源进行任何检查。** 一个其资源不存在的 `VirtualFunction` 会一直正常构建，直到某个 `Graph` 调用它；然后发射器会报告 [`DSH8219`](../diagnostics/DSH8xxx.md#dsh8219)。仅声明 `VirtualFunction` 块的文件会被接受并且不产生任何内容。
-- 一个 `VirtualFunction` 通常保存在一个 `.dsh` 中，并在需要的地方导入，这正是编辑器的 *Create VirtualFunction* 操作所做的 —— 它会在 `DShader/VirtualFunctions` 下写入一个声明。见 [VirtualFunction 工具](../tools/virtual-function-tools.md)。
+- 一个 `VirtualFunction` 通常保存在一个 `.dsh` 中，并在需要的地方导入，这正是编辑器的 *Create VirtualFunction* 操作所做的——它会在 `DreamSource/Shader/VirtualFunctions` 下写入一个声明。见 [VirtualFunction 工具](../tools/virtual-function-tools.md)。
 - 头部 `Asset=` 属性优先于 `Options.Asset`；只有在该属性缺失或修剪后为空时，才会查询 `Options` 条目。
 - 头部会被独立解析，其声明会声明到导入文件中，因此声明在被导入的 `.dsh` 中的 `VirtualFunction` 对导入文件的 `Graph` 块可见。见 [import](import.md)。
 - 两个同名 `VirtualFunction` 块属于[`DSH4210`](../diagnostics/DSH4xxx.md#dsh4210) *(自 2.0.0 起；1.x 保留两者并调用第一个)*。
@@ -215,7 +215,7 @@ BufferWriter(Color, Alpha, OutResult);            // statement call: inputs, the
 
 ## 示例
 
-`DShader/VirtualFunctions/VF_BufferWriter.dsh`:
+`DreamSource/Shader/VirtualFunctions/VF_BufferWriter.dsh`:
 
 ```c
 VirtualFunction(Name="BufferWriter")
@@ -238,7 +238,7 @@ VirtualFunction(Name="BufferWriter")
 }
 ```
 
-`DShader/M_Buffered.dsm`:
+`DreamSource/Shader/M_Buffered.dsm`:
 
 ```c
 import "VirtualFunctions/VF_BufferWriter.dsh";

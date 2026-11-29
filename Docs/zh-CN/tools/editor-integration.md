@@ -23,10 +23,10 @@ DreamShader 挂接到 Unreal 编辑器 UI 上的每一处：Tools 菜单、关�
 | 条目名 | 标签 | Tooltip | 图标 | 效果 | 参考 |
 | :-- | :-- | :-- | :-- | :-- | :-- |
 | `DreamShader.RecompileAll` | **Recompile DSM** | "Recompile all DreamShader .dsm and .dsf source files and refresh diagnostics. Asks first." | `Icons.Refresh` | 经过是/否确认后，重建依赖图并把每个根的所有源文件——`.dsm`、`.dsf`、`.dss`、`.dsi` 和 `.dsp`，尽管标签如此——排入队列，**强制**越过构建键跳过 | [见下](#recompile-dsm) |
-| `DreamShader.CleanGeneratedShaders` | **Clean Generated Shaders** | "Delete Intermediate/DreamShader/GeneratedShaders and queue a full DreamShader recompile." | `Icons.Delete` | 删除生成着色器目录下的每个 `*.ush`，然后排入一次全量**强制**扫描，使每个文件都被重新生成 | [见下](#clean-generated-shaders) |
+| `DreamShader.CleanGeneratedShaders` | **Clean Generated Shaders** | "删除生成的着色器目录（默认为 Intermediate/DreamSource/Shader/GeneratedShaders）并排入一次完整的 DreamShader 重新编译。" | `Icons.Delete` | 删除生成着色器目录下的每个 `*.ush`，然后排入一次全量**强制**扫描，使每个文件都被重新生成 | [见下](#clean-generated-shaders) |
 | `DreamShader.MakeEphemeral` | **Make Ephemeral** | "Delete the packages of Materialized ThinCustom products so they go back to being Ephemeral. Shows a confirmation with the full list; source files are untouched and the products are rebuilt in memory. Graph materials and material functions are not listed -- they have no Ephemeral state." | `Icons.Delete` | 通过标准编辑器删除流程，删除带 DreamShader 来源元数据的 ThinCustom 产物在磁盘上的 package | [见下](#make-ephemeral) |
 | `DreamShader.ToggleShowEphemeralMaterials` | **Show Ephemeral Materials** | "Show Ephemeral ThinCustom/Instance-backend DreamShader materials in the Content Browser and asset pickers — needed when picking one as a material instance Parent or referencing it from a detail panel. Graph-backend materials are plain UMaterials with no Ephemeral state, so this toggle does not affect them. While shown, an explicit Save on one would materialize it to disk (the shadow warning and Make Ephemeral cover recovery)." | *（无）* | 开关按钮。翻转 `bShowEphemeralMaterials` 并将其写入 `DefaultEngine.ini` | [见下](#show-ephemeral-materials) |
-| `DreamShader.OpenWorkspace` | **Open Dream Shader Workspace (VSCode)** *（自 1.2.1 起）* | "Open the configured DreamShader source workspace in VSCode, or Notepad if VSCode is unavailable." | `Icons.OpenInExternalEditor` | 重新导出三个 bridge manifest，重写 `DShader/DreamShader.code-workspace`，然后启动它 | [工作区](workspace.md) |
+| `DreamShader.OpenWorkspace` | **Open Dream Shader Workspace (VSCode)** *（自 1.2.1 起）* | "在 VSCode 中打开所配置的 DreamShader 源工作区；若 VSCode 不可用，则使用记事本。" | `Icons.OpenInExternalEditor` | 重写 `shader.db` 中的桥接文档，重写 `<SourceDirectory>/DreamShader.code-workspace`，然后启动它 | [工作区](workspace.md) |
 | `OpenMaterialContentBrowser` | **Material Content Browser** *（自 1.5.0 起）* | "Open the DreamShader Material Content Browser." | `ClassIcon.Material` | 唤起 `DreamShaderMaterialBrowser` nomad tab | [Material Content Browser](material-browser.md) |
 
 > [!NOTE]
@@ -319,7 +319,7 @@ Unreal 里的菜单名是按精确类名索引的，所以同时给两个实例�
 
 ### 打开 Dream Shader 工作区（VSCode）
 
-按此顺序运行：重新导出 `material-expressions.json`、`settings.json`、`substrate-builtins.json`、`preprocessor-defines.json` 和内建节点目录（`dreamshader-builtin-catalog.json`）；重写 `DShader/DreamShader.code-workspace`；然后通过三步回退链启动它 —— VSCode、操作系统默认编辑器、记事本。发现顺序和确切文件内容见[工作区](workspace.md)。
+按此顺序运行：重写 `Intermediate/DreamSource/shader.db` 的 `material-expressions`、`settings`（含 `pass-keys`）、`substrate-builtins`、`preprocessor-defines` 和 `builtin-catalog` 文档（[桥接](bridge.md#documents)）；重写 `<SourceDirectory>/DreamShader.code-workspace`；然后通过三步回退链启动它 —— VSCode、操作系统默认编辑器、记事本。发现顺序和确切的文件内容见[工作区](workspace.md)。
 
 | Toast | 条件 |
 | :-- | :-- |
@@ -341,12 +341,12 @@ UnrealEditor.exe "<Project>.uproject" -NoDreamShaderEditorBridge
 
 | 已禁用 | 仍然活跃 |
 | :-- | :-- |
-| 编辑器桥 —— 文件监视器和保存时自动编译、去抖队列、诊断存储及其全部三个接收器、`bridge.db`、请求文件轮询器、VirtualFunction 启动同步、引擎初始化后所有源的 Ephemeral 生成、设置监视器 | 运行时模块 —— `DreamShaderLang`（两个前端、绑定器、IR）、`DreamShader`（设置对象、`UDreamShaderMaterialInstance`、编译接口）和 `DreamShaderPass` —— 以及编译接口所触及的 `DreamShaderCompiler` 编辑器模块 |
+| 编辑器桥 —— 文件监视器和保存时自动编译、去抖队列、诊断存储及其 `shader.db` 表、请求文件轮询器、VirtualFunction 启动同步、引擎初始化后所有源的 Ephemeral 生成、设置监视器 | 运行时模块 —— `DreamShaderLang`（两个前端、绑定器、IR）、`DreamShader`（设置对象、`UDreamShaderMaterialInstance`、编译接口）和 `DreamShaderPass` —— 以及编译接口所触及的 `DreamShaderCompiler` 编辑器模块 |
 | 端口 `17864` 上的预览 WebSocket 服务器，以及整个预览渲染器 | `-run=DreamShader` [commandlet](commandlet.md)，它从不使用桥 |
 | 本页上的每个菜单、工具栏和上下文菜单条目，以及[节点上下文菜单](#material-editor-node-context-menu) | 已生成并保存到磁盘的资产 |
 | Custom Pass shader 文件的 `.usf` / `.ush` 监视 | [pass 管线详情面板](#pass-pipeline-details-panel) *（自 2.1.0 起）* |
 | 材质内容浏览器标签注册 —— 该标签完全无法打开 | |
-| 导出的 manifest 和内建目录，以及 `DreamShader.code-workspace` 重新生成 | |
+| 导出的 `shader.db` 文档和内建目录，以及 `DreamShader.code-workspace` 的重新生成 | |
 | 资产重命名同步服务 | |
 
 commandlet 运行通过不同途径达到相同状态：每当 `IsRunningCommandlet()` 为 true 时模块提前返回，仅安装 cook 时资产物化钩子，且仅当 `-run=` 包含 `Cook` 且 `-cookworker` 不存在时。
