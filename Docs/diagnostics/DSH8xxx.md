@@ -2300,7 +2300,7 @@ The parent '{0}' comes from '{1}', which marks it NoGeneration, and it has never
 **Cause.** The compiler could not open the `.dss` it was asked to compile. The path was normalised
 first, so the message shows the absolute path it actually tried. Usual causes: the file was deleted
 or renamed between the watcher noticing it and the compile starting, a `-Source=` that named a file
-that does not exist (the commandlet resolves a relative path against `DShader/` and then against the
+that does not exist (the commandlet resolves a relative path against `DreamSource/Shader/` and then against the
 project directory, and falls back to the literal text when neither exists), or a file locked by
 another process.
 
@@ -2350,7 +2350,7 @@ file that tests it, or the define belongs in the project settings table.
 **Cause.** An `#include` (or `import`) named a file that no source root contains. The resolution
 rules, in order: an absolute path that exists is itself; a specifier starting with `/` is
 root-anchored and is tried against the including file's own root first and then every other root,
-`DShader/` before `DShader/Packages/`; anything else goes through the 1.x import rules — the root
+`DreamSource/Shader/` before `DreamSource/Shader/Packages/`; anything else goes through the 1.x import rules — the root
 qualifier (`Plugin.MoonToon:Shared/Common.dsh`), then the including file's own directory, then its
 root, then its Packages tree. A specifier with no extension gains `.dsh`.
 
@@ -2379,7 +2379,7 @@ including file, start the path with `/`.
 **Cause.** The include resolved to a real path, and opening it failed. Unlike DSH8292 the file was
 found, so this is a permissions or locking problem rather than a spelling one.
 
-**Fix.** Check that the file is readable. A `.dsh` under a plugin's `DShader/` that was shipped
+**Fix.** Check that the file is readable. A `.dsh` under a plugin's `DreamSource/Shader/` that was shipped
 read-only is still readable; a file open exclusively in another tool is not.
 
 ## DSH8294
@@ -2869,7 +2869,7 @@ The Custom Pass slot registry cannot be read: {0}. Nothing was written, because 
 **Raised by** `Source/DreamShaderCompiler/Private/Pass/DreamShaderPassSlotRegistry.cpp:1028`
 <!-- generated:end DSH8315 -->
 
-**Cause.** Every `.dsp` compile reads the project's slot registry, `<DShader>/.dreampass/Registry.json` —
+**Cause.** Every `.dsp` compile reads the project's slot registry, `<SourceDirectory>/.dreampass/Registry.json` —
 to give its HLSL passes their slots and to free the slots of passes it dropped — and the file exists but
 cannot be used: it cannot be opened, it is not valid JSON (a merge conflict left in it is the usual
 reason), or an entry has no slot number, pipeline or pass. Writing over it would lose every slot it
