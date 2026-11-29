@@ -542,7 +542,7 @@ Failed to create material function '%s'.
 Asset '%s' was edited by hand since DreamShader generated it from '%s', so it was NOT rebuilt (rebuilding would destroy those edits). %s
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Assets/DreamShaderGeneratedAssetMetadata.cpp:412`
+**Raised by** `Source/DreamShaderCompiler/Private/Assets/DreamShaderGeneratedAssetMetadata.cpp:530`
 <!-- generated:end DSH8115 -->
 
 **Cause.** the asset no longer matches the output digest stamped at its last generation -- somebody edited it by hand, and a rebuild would destroy that work
@@ -562,7 +562,7 @@ Asset '%s' was edited by hand since DreamShader generated it from '%s', so it wa
 Generated DreamShader asset '%s' could not be saved.
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Assets/DreamShaderGeneratedAssetMetadata.cpp:494`
+**Raised by** `Source/DreamShaderCompiler/Private/Assets/DreamShaderGeneratedAssetMetadata.cpp:612`
 <!-- generated:end DSH8116 -->
 
 **Cause.** A generated asset could not be written to disk: the `.uasset` is read-only or checked in,
@@ -582,7 +582,7 @@ exists in memory only.
 Generated DreamShader asset packages could not be saved.%s
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Assets/DreamShaderGeneratedAssetMetadata.cpp:527`
+**Raised by** `Source/DreamShaderCompiler/Private/Assets/DreamShaderGeneratedAssetMetadata.cpp:645`
 <!-- generated:end DSH8117 -->
 
 **Cause.** Saving the batch of generated packages failed; the list after the message names each
@@ -882,7 +882,7 @@ refuses, a doubled `/`, or no asset name.
 DSH8133: '{0}' is built from '{1}', a file of an installed package, which the package's installer replaces on every update; anything adopted into it would be lost then. Use Revert to Source to undo the edit, or Detach to keep the asset as it is.
 ```
 
-**Raised by** `Source/DreamShaderEditor/Private/Provenance/DreamShaderProvenanceActions.cpp:444`
+**Raised by** `Source/DreamShaderEditor/Private/Provenance/DreamShaderProvenanceActions.cpp:438`
 <!-- generated:end DSH8133 -->
 
 **Cause.** *Adopt Into Source* (or *Adopt Tweaks Into Source*) was asked of an asset a package builds. The package's files belong to its installer, which replaces them on every update, so whatever Adopt wrote into them would be lost with the next one -- and with it the edit it was meant to keep. Nothing was written.
@@ -900,7 +900,7 @@ DSH8133: '{0}' is built from '{1}', a file of an installed package, which the pa
 DSH8149: '{0}' uses conditional compilation, and '{1}' holds only the branch that was taken -- adopting it would write that one branch back over the file and delete the rest. Move the change into the matching branch of the source by hand, or use DreamShader > Detach first if this asset should stop being generated from it.
 ```
 
-**Raised by** `Source/DreamShaderEditor/Private/Provenance/DreamShaderProvenanceActions.cpp:1166`, `Source/DreamShaderEditor/Private/Provenance/DreamShaderProvenanceActions.cpp:527`, `Source/DreamShaderEditor/Private/Provenance/DreamShaderProvenanceActions.cpp:726`, `Source/DreamShaderEditor/Private/Provenance/DreamShaderProvenanceActions.cpp:905`
+**Raised by** `Source/DreamShaderEditor/Private/Provenance/DreamShaderProvenanceActions.cpp:1160`, `Source/DreamShaderEditor/Private/Provenance/DreamShaderProvenanceActions.cpp:521`, `Source/DreamShaderEditor/Private/Provenance/DreamShaderProvenanceActions.cpp:720`, `Source/DreamShaderEditor/Private/Provenance/DreamShaderProvenanceActions.cpp:899`
 <!-- generated:end DSH8149 -->
 
 **Cause.** **Adopt Into Source** was asked to rewrite a source that uses conditional compilation (`#if` / `#ifdef` / `#ifndef`). Adopt rebuilds the source text from the asset, and the asset only ever holds the branch that was taken -- so adopting would write that one branch back over the file and silently delete every other branch
@@ -940,7 +940,7 @@ rebuilding '%s' from '%s' dropped %d parameter override(s) the rebuilt material 
 '{0}' does not resolve to a valid asset path. {1}
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1287`, `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:1336`
+**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1289`, `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:1336`
 <!-- generated:end DSH8200 -->
 
 **Cause.** The product's asset name, or the `/// @name /Game/...` path override, does not resolve
@@ -987,7 +987,7 @@ move or delete the existing asset, then compile again.
 The material function for '{0}' could not be created or reused. {1}
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:749`
+**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:751`
 <!-- generated:end DSH8202 -->
 
 **Cause.** As DSH8201, for a material function product — with one extra way to fail: the asset at
@@ -1029,7 +1029,7 @@ material or pin the backend back with `#pragma material(Backend = "Graph")`.
 The emitter needs the builtin catalog the front end was bound against, but the emit context carries none.
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1273`
+**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1275`
 <!-- generated:end DSH8204 -->
 
 **Cause.** `EmitDreamShaderIRProduct` was called with no `FIREmitContext::Catalog`, or with an
@@ -1052,7 +1052,7 @@ before any compile and has no sink to raise into, so it has no code).
 Product index {0} does not exist in this module, which has {1}.
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1262`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:253`
+**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1264`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:253`
 <!-- generated:end DSH8205 -->
 
 **Cause.** An internal inconsistency: the product index is out of range for the module, or the
@@ -1118,7 +1118,7 @@ is for.
 '{0}' could not be snapshotted before rebuilding it, so a failed rebuild will not be rolled back.
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:444`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:799`
+**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:444`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:801`
 <!-- generated:end DSH8208 -->
 
 **Cause.** The atomic rollback could not take a snapshot of the asset before the rebuild started,
@@ -1570,7 +1570,7 @@ A matrix or a user struct cannot be a function input; pass its components separa
 '{0}' was built but could not be saved. {1}
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1219`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:571`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:720`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:875`
+**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1221`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:571`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:722`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:877`
 <!-- generated:end DSH8229 -->
 
 **Cause.** The asset was built successfully but its package could not be written to disk — read-only
@@ -1612,7 +1612,7 @@ a fresh pair is created.
 '{0}' has a product kind the emitter does not know how to materialize.
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1316`
+**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1318`
 <!-- generated:end DSH8232 -->
 
 **Cause.** The product kind has no asset shape the emitter knows how to build. Internal.
@@ -1713,7 +1713,7 @@ reaches the divergence gate instead (DSH8207).
 The material instance for '{0}' could not be created or reused. {1}
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1030`
+**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1032`
 <!-- generated:end DSH8240 -->
 
 **Cause.** The instance asset of a `.dsi` could not be created or reused; the sentence after it is
@@ -1770,7 +1770,7 @@ Into Source* / `dsc decompile`.
 The parent '{0}' of '{1}' does not load; compile the source that builds it, or correct the Parent key.
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1057`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1082`
+**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1059`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1084`
 <!-- generated:end DSH8243 -->
 
 **Cause.** The parent named by `Parent = ...` could not be loaded, or it exists only in memory -- a
@@ -1792,7 +1792,7 @@ message carries the save error: free the package file it names.
 '{0}' was memory-only, so it was saved to disk first: '{1}' parents to it.
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1090`
+**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1092`
 <!-- generated:end DSH8244 -->
 
 **Cause.** The parent was built into memory only (an Ephemeral build) and an instance on disk cannot
@@ -1811,7 +1811,7 @@ point at an object that is not. The parent was saved first.
 '{0}' cannot parent to '{1}': that parent already descends from this instance.
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1101`
+**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1103`
 <!-- generated:end DSH8245 -->
 
 **Cause.** `Parent` names an instance that itself descends from this one, so the parent chain would
@@ -1830,7 +1830,7 @@ be a loop.
 The parent asset '{0}' has no parameter {1} of the kind this instance overrides; the asset is older than its source. Compile the parent source first.
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1123`
+**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1125`
 <!-- generated:end DSH8246 -->
 
 **Cause.** The parent asset on disk lacks a parameter the instance overrides, although the parent's
@@ -1849,7 +1849,7 @@ source declares it: the parent asset is older than its source.
 The engine dropped '{0}' as the parent of '{1}' while applying the static overrides; that parent does not allow them.
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1196`
+**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1198`
 <!-- generated:end DSH8247 -->
 
 **Cause.** Applying the static switch overrides made the engine clear the instance's parent. It does
@@ -1870,7 +1870,7 @@ its parent's shaders.
 The parent '{0}' exists only in memory and no DreamShader source builds it, so '{1}' cannot be saved against it; save the parent first.
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1070`
+**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1072`
 <!-- generated:end DSH8248 -->
 
 **Cause.** The parent exists only in memory and no DreamShader source builds it (a material created
@@ -1954,7 +1954,7 @@ points to.
 The override of '{0}' could not be applied: {1}
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1141`
+**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1143`
 <!-- generated:end DSH8252 -->
 
 **Cause.** One override could not be written into the instance; the reason follows. Usually the
@@ -3301,7 +3301,7 @@ root builds. *Copy Reference* in the Content Browser gives a path that always re
 The Custom Pass slot registry cannot be read: {0}. Nothing was changed; 'dsc pass-registry -Rebuild' replaces a registry that does not parse.
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Pass/DreamShaderPassPipelines.cpp:355`, `Source/DreamShaderCompiler/Private/Pass/DreamShaderPassPipelines.cpp:448`
+**Raised by** `Source/DreamShaderCompiler/Private/Pass/DreamShaderPassPipelines.cpp:348`, `Source/DreamShaderCompiler/Private/Pass/DreamShaderPassPipelines.cpp:441`
 <!-- generated:end DSH8335 -->
 
 **Cause.** `pass-registry -Gc`, or the last two steps of `-Rebuild` (collecting the garbage, rewriting
@@ -3324,7 +3324,7 @@ or writes the file — an editor compiling a `.dsp` — and run it again.
 The Custom Pass slot registry cannot be read ({0}) and could not be moved aside to '{1}', so nothing was reset. Another process holding one of the two files open is the usual reason; a read-only one is reported before this.
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Pass/DreamShaderPassPipelines.cpp:425`
+**Raised by** `Source/DreamShaderCompiler/Private/Pass/DreamShaderPassPipelines.cpp:418`
 <!-- generated:end DSH8336 -->
 
 **Cause.** `pass-registry -Rebuild` found `Registry.json` unreadable (the message says why) and could not
@@ -3346,7 +3346,7 @@ move that fails for another reason, most often another process holding one of th
 {0} slot {1} ({2}, pass '{3}') names snapshot files that are not on disk, so it is now reserved and compiles to the empty stub: a registry that includes a missing file fails the global shader compile. Compile '{4}' to give the pass its snapshot back, and commit the Slots folder with the registry.
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Pass/DreamShaderPassPipelines.cpp:462`
+**Raised by** `Source/DreamShaderCompiler/Private/Pass/DreamShaderPassPipelines.cpp:455`
 <!-- generated:end DSH8337 -->
 
 **Cause.** At the end of `pass-registry -Rebuild`, `Registry.json` still records a snapshot for this slot
@@ -3368,7 +3368,7 @@ its section back. Commit the `Slots` folder with the registry.
 HLSL slots need Unreal Engine 5.8 or later; this engine has no Custom Pass runtime to pre-check them for.
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Pass/DreamShaderPassPipelines.cpp:502`, `Source/DreamShaderCompiler/Private/Pass/DreamShaderPassPipelines.cpp:514`, `Source/DreamShaderCompiler/Private/Pass/DreamShaderPassPipelines.cpp:533`
+**Raised by** `Source/DreamShaderCompiler/Private/Pass/DreamShaderPassPipelines.cpp:495`, `Source/DreamShaderCompiler/Private/Pass/DreamShaderPassPipelines.cpp:507`, `Source/DreamShaderCompiler/Private/Pass/DreamShaderPassPipelines.cpp:526`
 <!-- generated:end DSH8338 -->
 
 **Cause.** `check -Shaders` on a `.dsp` could not get as far as pre-checking its HLSL passes; the message
@@ -3392,7 +3392,7 @@ repeats.
 '{0}' has no HLSL pass, so there is no slot to pre-check; its materials are checked by the sources that build them.
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Pass/DreamShaderPassPipelines.cpp:559`
+**Raised by** `Source/DreamShaderCompiler/Private/Pass/DreamShaderPassPipelines.cpp:552`
 <!-- generated:end DSH8339 -->
 
 **Cause.** Informational. `check -Shaders` ran on a `.dsp` with no HLSL pass — no `compute` pass and no

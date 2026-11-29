@@ -50,6 +50,17 @@
 
 ### Fixed
 
+- **A generated asset no longer holds the path of the machine that built it.** A ThinCustom material's instance
+  kept the absolute path of its source in its own `SourceFilePath`, so every saved `.dss` material carried a drive
+  and a user directory into whatever repository committed it; a source outside the project put its absolute path
+  into `DreamShader.SourceFile`, `DreamShader.SourceSpans` and the Custom node code as well. Every one of them now
+  spells the source the way `DreamShader.SourceFile` already did for a source in the project: relative to the
+  project directory, and for a source outside it relative to the DreamShader root that holds it
+  (`Plugin.<Name>:…`, `Game:…`) or by its file name alone. An instance that still holds an absolute path is not
+  current, so its next compile rebuilds it once and the path leaves the asset; until then it is still read to find
+  the source. Nothing else rebuilds: the stamp of a source inside the project is spelled as before, and the
+  generator version did not move. See [Caching](Docs/generation/caching.md#where-the-metadata-lives).
+
 - **A pass that reads a member `View` does not have is told so.** `View.WorldCameraOrigin` in a pass's HLSL failed
   the pre-check with `undeclared identifier 'View'` and the note that a binding name may clash, which read as the
   view being missing. The view is there; the member is not: the engine turns `View.Member` into the buffer's own

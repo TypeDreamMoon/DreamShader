@@ -186,20 +186,10 @@ namespace UE::DreamShader::Editor::Private
 
 	namespace
 	{
-		// The stamp is project-relative so a checkout elsewhere recognizes its own assets; only a
-		// source outside the project directory is stored absolute. Mirrors the bridge's resolution.
+		// The stamp is machine-independent so a checkout elsewhere recognizes its own assets.
 		FString StampedSourcePathToAbsolute(const FString& StampedPath)
 		{
-			if (StampedPath.IsEmpty())
-			{
-				return FString();
-			}
-			FString AbsolutePath = StampedPath;
-			if (FPaths::IsRelative(AbsolutePath))
-			{
-				AbsolutePath = FPaths::Combine(FPaths::ConvertRelativePathToFull(FPaths::ProjectDir()), StampedPath);
-			}
-			return UE::DreamShader::NormalizeSourceFilePath(AbsolutePath);
+			return ::UE::DreamShader::Editor::Private::ResolveStampedSourcePath(StampedPath);
 		}
 	}
 

@@ -27,7 +27,7 @@ class DREAMSHADER_API UDreamShaderMaterialInstance : public UMaterialInstanceCon
     GENERATED_BODY()
 
 public:
-    /** DreamShader source file this instance was generated from. */
+    /** DreamShader source file this instance was generated from, spelled machine-independently. */
     UPROPERTY(VisibleAnywhere, Category = "DreamShader")
     FString SourceFilePath;
 
@@ -53,7 +53,7 @@ and material properties, enumerated natively by the engine.
 
 | Property | Type | Specifiers | Written with | Meaning |
 | :-- | :-- | :-- | :-- | :-- |
-| `SourceFilePath` | `FString` | `VisibleAnywhere`, `Category="DreamShader"` | the **absolute normalized** source path, as produced by [`NormalizeSourceFilePath`](dreamshader-module.md#normalizesourcefilepath) | The source this instance was generated from. Read back by the instance factory and the compiler service, and shown in the details panel. |
+| `SourceFilePath` | `FString` | `VisibleAnywhere`, `Category="DreamShader"` | the source path as `DreamShader.SourceFile` spells it: relative to the project directory, or `<root>:<path>` / the file name for a source outside it ([Caching](../generation/caching.md#where-the-metadata-lives)) *(after 2.2.0; through 2.2.0, the **absolute** normalized path)* | The source this instance was generated from. Read back by the compiler service (resolved on the current machine) and shown in the details panel. An instance that still holds an absolute path is rebuilt by its next compile. |
 | `SourceHash` | `FString` | `VisibleAnywhere`, `Category="DreamShader"` | an 8-hex-digit CRC32 of the **build key**, formatted `%08x`: the preprocessed source and the headers it includes, plus the plugin and engine versions, the settings that change what is built and the defines the source read ([Caching](../generation/caching.md#it-is-a-build-key-not-just-a-source-hash)) | Informational. See the warning below. |
 
 Both are read-only in the details panel — `VisibleAnywhere`, not `EditAnywhere` — and neither is
@@ -62,10 +62,10 @@ Both are read-only in the details panel — `VisibleAnywhere`, not `EditAnywhere
 > [!WARNING]
 > The header comment on `SourceHash` says "the regeneration skip check compares against it". That is
 > imprecise. The skip check reads the **package metadata** keys `DreamShader.SourceFile` and
-> `DreamShader.SourceHash`, not these `UPROPERTY`s. The values coincide, but the two paths differ:
-> the metadata stores a **project-relative** source path while `SourceFilePath` stores the
-> **absolute** one. Do not implement your own skip logic against these properties. See
-> [Caching](../generation/caching.md).
+> `DreamShader.SourceHash`, not these `UPROPERTY`s; the only property it reads is whether
+> `SourceFilePath` still holds an absolute path, which makes the instance not current. The values
+> coincide *(after 2.2.0; through 2.2.0 `SourceFilePath` held the absolute path)*. Do not implement your
+> own skip logic against these properties. See [Caching](../generation/caching.md).
 
 ## `HasOverridenBaseProperties`
 

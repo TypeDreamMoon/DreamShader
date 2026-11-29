@@ -118,17 +118,10 @@ namespace UE::DreamShader::Editor::Compiler
 			return Result;
 		}
 
-		/** The registry's `source`, project-relative as stamped, as an absolute normalized path. */
+		/** The registry's `source`, machine-independent as stamped, as an absolute normalized path. */
 		FString ResolveRecordedSource(const FString& Recorded)
 		{
-			if (Recorded.IsEmpty())
-			{
-				return FString();
-			}
-			const FString Absolute = FPaths::IsRelative(Recorded)
-				? FPaths::Combine(FPaths::ConvertRelativePathToFull(FPaths::ProjectDir()), Recorded)
-				: Recorded;
-			return UE::DreamShader::NormalizeSourceFilePath(Absolute);
+			return ::UE::DreamShader::Editor::Private::ResolveStampedSourcePath(Recorded);
 		}
 
 		/** What the index says about one slot's pipeline, copied out: a refresh invalidates every record pointer. */

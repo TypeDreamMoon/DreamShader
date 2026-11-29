@@ -215,12 +215,23 @@ namespace UE::DreamShader::Editor::Private
 	DREAMSHADERCOMPILER_API void ApplySourceMetadata(UObject* Asset, const FString& SourceFilePath);
 	DREAMSHADERCOMPILER_API void ApplySourceMetadata(UObject* Asset, const FString& SourceFilePath, const FString& SourceHash);
 	/**
-	 * The project-relative, forward-slashed spelling of a source path: what DreamShader.SourceFile stamps, and
-	 * what the pipeline hands the IR builder as FIRBuildOptions::StampSourcePath, so neither the
-	 * metadata nor a Custom node's code changes with the machine or the checkout. A file outside the project
-	 * directory keeps its absolute path. Readers resolve a relative answer against the project directory.
+	 * The machine-independent, forward-slashed spelling of a source path: what DreamShader.SourceFile stamps,
+	 * what a ThinCustom instance and a pass pipeline record, and what the pipeline hands the IR builder as
+	 * FIRBuildOptions::StampSourcePath, so neither the asset nor a Custom node's code changes with the machine
+	 * or the checkout, and none of them carries an absolute path. Relative to the project directory (the
+	 * Project pseudo-root, written without a token) for a file inside the project; `Game:<path>` or
+	 * `Plugin.<Name>:<path>`, relative to that DreamShader root, for a file outside the project but inside a
+	 * root; the file name alone otherwise. Readers turn it back into a file with ResolveStampedSourcePath.
 	 */
 	DREAMSHADERCOMPILER_API FString MakeProjectRelativeSourcePath(const FString& SourceFilePath);
+	/**
+	 * The file on this machine a stamp names: the project directory or the named DreamShader root joined with
+	 * the stamped path, or -- for a stamp an older DreamShader wrote -- the absolute path it recorded. Empty for
+	 * an empty stamp or a root this project does not have. Whether the file exists is the caller's question.
+	 */
+	DREAMSHADERCOMPILER_API FString ResolveStampedSourcePath(const FString& StampedPath);
+	/** False for a stamp that spells out an absolute path, which only an older DreamShader wrote. */
+	DREAMSHADERCOMPILER_API bool IsPortableSourceStamp(const FString& StampedPath);
 	/**
 	 * The second rebuild precondition, alongside CheckGeneratedAssetNotDiverged.
 	 *
@@ -258,8 +269,9 @@ namespace UE::DreamShader::Editor::Private
 	// where the asset lives decides how it is rebuilt, so there is never a memory-only copy of an
 	// on-disk asset disagreeing with the file underneath it.
 	DREAMSHADERCOMPILER_API bool IsGeneratedAssetPersisted(UObject* Asset);
-	// The project-relative source path stamped at generation time -- the asset's answer to "which file
-	// am I built from", which the Adopt action needs in order to know what to rewrite.
+	// The source path stamped at generation time, as MakeProjectRelativeSourcePath spells it -- the asset's
+	// answer to "which file am I built from", which the Adopt action needs in order to know what to rewrite.
+	// ResolveStampedSourcePath turns it into the file on this machine.
 	DREAMSHADERCOMPILER_API FString GetGeneratedAssetSourceFile(UObject* Asset);
 	// The stamped source hash. Only a persisted build writes one -- a memory-only build stamps the path
 	// alone, deliberately, so the skip check stays off -- which makes this the plainest reading of

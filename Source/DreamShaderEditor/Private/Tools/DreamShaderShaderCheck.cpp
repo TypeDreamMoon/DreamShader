@@ -40,6 +40,8 @@
 // reader of that JSON is a second place for them to drift.
 #include "Navigation/DreamShaderSourceNavigation.h"
 
+// ResolveStampedSourcePath: a marker names its file the way every stamp does.
+#include "DreamShaderGeneratedAssets.h"
 #include "DreamShaderMaterialInstance.h"
 #include "DreamShaderModule.h"
 // CheckDreamShaderPipelineSlots: a `.dsp`'s HLSL passes, which compile in global shader slots rather than in a material.
@@ -232,15 +234,10 @@ namespace UE::DreamShader::Editor::Compiler
 			return nullptr;
 		}
 
-		/** A marker's stamped path as an absolute, normalized one: a relative path is relative to the project directory. */
+		/** A marker's stamped path as an absolute, normalized one (MakeProjectRelativeSourcePath's spelling). */
 		FString ResolveShaderCheckMarkerSourcePath(const FString& StampedPath)
 		{
-			FString AbsolutePath = StampedPath;
-			if (FPaths::IsRelative(AbsolutePath))
-			{
-				AbsolutePath = FPaths::Combine(FPaths::ConvertRelativePathToFull(FPaths::ProjectDir()), StampedPath);
-			}
-			return UE::DreamShader::NormalizeSourceFilePath(AbsolutePath);
+			return ::UE::DreamShader::Editor::Private::ResolveStampedSourcePath(StampedPath);
 		}
 
 		/**
