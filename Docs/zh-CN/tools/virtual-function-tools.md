@@ -70,7 +70,7 @@
 
 | 方面 | 值 |
 | :-- | :-- |
-| 目录 | `<SourceDirectory>/VirtualFunctions/` —— 默认为 `DShader/VirtualFunctions/` |
+| 目录 | `<SourceDirectory>/VirtualFunctions/` —— 默认为 `DreamSource/Shader/VirtualFunctions/` |
 | 首选文件名 | `<sanitized MaterialFunction name>.dsh` |
 | 发生冲突时 | `<sanitized name>_<crc32 of the asset's object path>.dsh`，CRC 打印为八位小写十六进制数字 |
 | 编码 | UTF-8 无 BOM |
@@ -253,7 +253,7 @@ VirtualFunction(Name="<SanitizedName>")
 
 ### 同步诊断
 
-下面的每条消息都会记录阶段 `virtualFunctionSync`、代码 `virtual-function-sync`、源 `DreamShader VirtualFunction` 和严重性 `error`——这是同步产生的唯一严重性。它们会到达 `diagnostics.json`、分片的 `diagnostics/` 目录和 `bridge.db`。
+下面的每条消息都会记录阶段 `virtualFunctionSync`、代码 `virtual-function-sync`、源 `DreamShader VirtualFunction` 和严重性 `error`——这是同步产生的唯一严重性。它们会进入 `shader.db` 的 `diagnostics` 表。
 
 | 消息 | 原因 |
 | :-- | :-- |
@@ -287,7 +287,7 @@ VirtualFunction(Name="<SanitizedName>")
 
 ## 示例
 
-右键点击 `/Game/Functions/MF_Weathering`（一个含有一个标量和一个纹理输入、以及一个输出的 `UMaterialFunction`）▸ *DreamShader* ▸ **CreateVirtualFunction**。编辑器会写入 `<Project>/DShader/VirtualFunctions/MF_Weathering.dsh` 并打开它：
+右键点击 `/Game/Functions/MF_Weathering`（一个含有一个标量输入和一个纹理输入、一个输出的 `UMaterialFunction`）▸ *DreamShader* ▸ **CreateVirtualFunction**。编辑器会写入 `<Project>/DreamSource/Shader/VirtualFunctions/MF_Weathering.dsh` 并打开它：
 
 ```c
 VirtualFunction(Name="MF_Weathering")

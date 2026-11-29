@@ -161,7 +161,7 @@ Substrate 门控是一个单独的宏，因此可以独立覆盖，但其默认�
 | 反编译器类型命名 | `MCT_Substrate` 打印为 `"Substrate"` | `MCT_Strata` 打印为 `"Substrate"` |
 | 反编译器着色模型导出 | 对 `MSM_Strata` 发出 `"Substrate"` | 不发出 |
 | 反编译器绑定表 | 包含 `MP_FrontMaterial` | 排除 |
-| `substrate-builtins.json` 清单 | `supported: true` 和已填充的 `builtins` 数组 | `supported: false` 带 `unsupportedReason: "Substrate builtins require Unreal Engine 5.4 or newer."`，以及空的 `builtins` 数组 |
+| `substrate-builtins` 清单文档 | `supported: true` 和已填充的 `builtins` 数组 | `supported: false` 带 `unsupportedReason: "Substrate builtins require Unreal Engine 5.4 or newer."`，以及空的 `builtins` 数组 |
 | 桥接清单，着色模型 | 提供 `MSM_Strata` | 将 `MSM_Strata` 添加到排除的着色模型集合 |
 
 <a id="ue--55"></a>
@@ -268,7 +268,7 @@ Substrate 门控是一个单独的宏，因此可以独立覆盖，但其默认�
 | `DreamShaderCompiler` | 在 `.dsp` 上的 `dsc check -Shaders` | 预检查其槽 | [`DSH8338`](../diagnostics/DSH8xxx.md#dsh8338) |
 | `DreamShaderCompiler` | 注册表提交后槽着色器的热重载 | 在编辑器中，从不在 commandlet 中 | 无 |
 | `DreamShaderEditor` | [管线详情面板](../tools/editor-integration.md#pass-pipeline-details-panel) | 按文档 | 在管线概览中多一行：`Custom Pass runs on Unreal Engine 5.8 and later. This engine loads and saves the pipeline, and runs none of it.` |
-| `DreamShaderEditor` | [`pass-keys.json`](../tools/workspace.md#pass-keysjson) | `supported: true` | `supported: false` 和 `unsupportedReason: "Custom Pass pipelines run on Unreal Engine 5.8 and later."`；键、注入点和格式在两种情况下都会被写入 |
+| `DreamShaderEditor` | [`pass-keys` 文档](../tools/workspace.md#pass-keys) | `supported: true` | `supported: false` 和 `unsupportedReason: "Custom Pass pipelines run on Unreal Engine 5.8 and later."`；键、注入点和格式在两种情况下都会被写入 |
 | `DreamShaderEditor` | 渲染自动化测试（`DreamShaderPassRenderTests.cpp`） | 已编译进来 | 已编译排除 |
 
 <a id="since-ue-5x-summary"></a>
@@ -291,7 +291,7 @@ Substrate 门控是一个单独的宏，因此可以独立覆盖，但其默认�
 
 - **该门控是编译时的，而非运行时的。** 针对 UE 5.3 构建的插件二进制文件完全不包含 Substrate 代码路径。将项目迁移到更新的引擎需要重新构建插件以获得更新的行为。
 - **`GetInputsView()` 仅在一个地方保留。** Epic 已弃用它，转而使用 `FExpressionInputIterator` 和 `UMaterialExpression::GetInput()`，在 UE 5.8 上命名它会产生 C4996 ——今天是警告，在移除它的任何版本中都是编译错误。剩余的调用是 `GetDreamShaderExpressionInputCount` 的 UE 5.3 – 5.4 分支，其中 `CountInputs()` 尚不存在，弃用也未生效；其他所有位置都按索引请求引脚。
-- *（自 2.0.0 起）* 引擎缺少的节点、引脚、枚举器或属性在其目录中缺失，因此使用它们的源在绑定时是错误；1.x 会静默丢弃其中一些（未读取的参数）。只有少数这些错误会指明版本 ——[`DSH5294`](../diagnostics/DSH5xxx.md#dsh5294)（来自较新引擎的 Substrate 节点）、 [`DSH5300`](../diagnostics/DSH5xxx.md#dsh5300)（`UE.UserSceneTexture`，Custom Pass 节点）、[`DSH7128`](../diagnostics/DSH7xxx.md#dsh7128)（5.3 上的 `ShadingModel="Substrate"`）以及 [`DSH8300`](../diagnostics/DSH8xxx.md#dsh8300)（低于 5.8 的 `.dsp`）；其余都说明该节点、引脚、值或属性不存在（`DSH5210`、`DSH5213`、`DSH5215`、`DSH5200`）。5.3 上的 `substrate-builtins.json` 清单仍携带 `unsupportedReason`。要在多个引擎上构建一个源，请用 `#if DS_ENGINE_MINOR >= …` 保护较新的代码。
+- *（自 2.0.0 起）* 引擎缺少的节点、引脚、枚举器或属性在其目录中缺失，因此使用它们的源在绑定时是错误；1.x 会静默丢弃其中一些（未读取的参数）。只有少数这些错误会指明版本——[`DSH5294`](../diagnostics/DSH5xxx.md#dsh5294)（来自较新引擎的 Substrate 节点）、[`DSH5300`](../diagnostics/DSH5xxx.md#dsh5300)（`UE.UserSceneTexture`，Custom Pass 节点）、[`DSH7128`](../diagnostics/DSH7xxx.md#dsh7128)（5.3 上的 `ShadingModel="Substrate"`）以及 [`DSH8300`](../diagnostics/DSH8xxx.md#dsh8300)（低于 5.8 的 `.dsp`）；其余都说明该节点、引脚、值或属性不存在（`DSH5210`、`DSH5213`、`DSH5215`、`DSH5200`）。5.3 上的 `substrate-builtins` 清单文档仍携带 `unsupportedReason`。要在多个引擎上构建一个源，请用 `#if DS_ENGINE_MINOR >= …` 保护较新的代码。
 - `DREAMSHADER_WITH_SUBSTRATE_BUILTINS` 作为值被求值，因此必须写为 `#if DREAMSHADER_WITH_SUBSTRATE_BUILTINS`，而不是 `#ifdef`。它始终被定义。
 - `DREAMSHADER_UE_VERSION_AT_LEAST` 是无条件定义的，因此在构建目标中预定义它会产生宏重定义。请改为覆盖三个版本号宏。
 - 因为 `DreamShaderModule.h` 包含此头文件，任何使用插件路径辅助函数的翻译单元也可以使用这些宏。

@@ -205,7 +205,7 @@ DreamShader cook asset generation complete.
 > [!WARNING]
 > 只要有一个文件生成失败，cook 就会以一条 fatal 日志结束： `DreamShader cook generation failed for {Count} source file(s); aborting the cook. See the [Cook] Failed entries above.` 在 cook 之前，先在编辑器里把每个源文件干净地编译一遍，或者跑一次 [commandlet](../tools/commandlet.md)。失败只有在某一轮什么新东西都没建出来时才算最终失败，所以只是在等另一个源文件的函数的源文件不算；每一行 `[Cook] Failed` 都排在成功之后。
 
-**一个例外**，也是那条 fatal 消息里只数*本工程*的原因：住在引擎插件或商城插件 ``DShader`` 文件夹下的源文件。那个插件的产物是它自己的 —— 第 3 道插件闸门拒绝往它的挂载点生成（[`DSH8090`](../diagnostics/DSH8xxx.md#dsh8090)），工程也改不了它的文件 —— 所以那里的失败记成 `[Cook] Not this project's to build (plugin '{Name}')`，cook 继续；插件自己带着它的源文件描述的资产，cook 打包的就是那些。工程自己的每个源文件，以及 `<Project>/Plugins` 下插件的每个源文件，生成不了仍然会中止 cook。
+有一个例外，这也正是那条日志里只统计*本工程*的原因：位于引擎或商城插件的 `DreamSource/Shader` 文件夹下的源文件。那个插件的产物归它自己所有——第 3 道闸门拒绝生成到它的挂载点（[`DSH8090`](../diagnostics/DSH8xxx.md#dsh8090)），工程也不能编辑它的文件，因此那里的失败会记录为 `[Cook] Not this project's to build (plugin '{Name}')`，cook 继续进行；插件随附其源文件所描述的资产，这些就是 cook 打包的内容。每个工程自有的源文件，以及 `<Project>/Plugins` 下插件的每个源文件，仍然会在无法生成时中止 cook。
 
 生成放在 post-engine-init 而不是模块启动时，是因为它依赖的材质编辑库需要编辑器子系统，而那些在模块加载期还不存在。限定只在 director 上跑，则避免了所有 worker 争抢保存同一批 package。
 

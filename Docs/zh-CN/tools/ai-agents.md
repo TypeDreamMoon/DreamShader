@@ -46,7 +46,7 @@ Before writing or fixing any DreamShader source, read Plugins/DreamShader/AGENTS
 | 技能 | 适用场景 |
 | :-- | :-- |
 | `dream-shader-create` | 根据描述编写新的材质、函数、实例或 Custom Pass 管线 |
-| `dream-shader-verify` | 检查或编译单个源文件或整个 `DShader/` 目录树 |
+| `dream-shader-verify` | 检查或编译单个源文件或整个 `DreamSource/Shader/` 目录树 |
 | `dream-shader-diagnose` | 构建因 `DSHnnnn` 代码而失败，或结果看起来不正确 |
 | `dream-shader-decompile` | 将现有的材质、函数、实例或管线资产转换为源码 |
 | `dream-shader-optimize` | 让反编译或迁移后的源码读起来像手写源码 |
@@ -111,7 +111,7 @@ Claude Code 以外的智能体不会自行加载技能。请将它们指向所�
 每次运行 `dsc.ps1` 都会启动引擎，耗时数十秒，而检查多个文件与检查一个文件的耗时大致相同。因此先编写，再用一次运行完成检查。
 
 1. 阅读对应文件类型的参考文档：`.skill/reference/dss.md`、`dsp.md` 或 `legacy.md`。
-2. 在 `DShader/` 下编写源文件。沿用项目现有的文件夹和命名结构。
+2. 在 `DreamSource/Shader/` 下编写源文件。沿用项目现有的文件夹和命名结构。
 3. 检查（不写入任何内容）：
 
    ```powershell
@@ -122,7 +122,7 @@ Claude Code 以外的智能体不会自行加载技能。请将它们指向所�
 5. 每个新文件编译一次，并让这次运行删除它创建的内容：
 
    ```powershell
-   pwsh -File Plugins/DreamShader/.skill/dsc.ps1 compile DShader/UI/M_Panel.dss -Force -CleanNew
+   pwsh -File Plugins/DreamShader/.skill/dsc.ps1 compile DreamSource/Shader/UI/M_Panel.dss -Force -CleanNew
    ```
 
 6. 对于 `/// @custom` 主体或带 HLSL pass 的 `.dsp`，还要运行 `check <file> -Shaders`。这是唯一会编译该 HLSL 的步骤，而且它会保存资产。

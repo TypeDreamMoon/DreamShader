@@ -147,10 +147,10 @@ The IR dump could not be written: {0}.
 The symbol index could not be written: {0}.
 ```
 
-**触发位置** `Source/DreamShaderEditor/Private/Tools/DreamShaderCompilerTools.cpp:816`
+**触发位置** `Source/DreamShaderEditor/Private/Tools/DreamShaderCompilerTools.cpp:817`
 <!-- generated:end DSH9023 -->
 
-**原因。** `index` 无法创建其输出目录或写入索引文件。默认目录为 `<Project>/Saved/DreamShader/Index`。
+**原因。** `index` 无法创建其输出目录或写入索引文件。默认是 `<Project>/Intermediate/DreamSource/shader.db` 的 `source_index` 表；使用 `-Out=<dir>` 时，则为该目录下的文件。
 
 **修复。** 同 DSH9022。
 
@@ -167,10 +167,10 @@ The symbol index could not be written: {0}.
 The builtin catalog manifest could not be written: {0}.
 ```
 
-**触发位置** `Source/DreamShaderEditor/Private/Tools/DreamShaderCompilerTools.cpp:1353`
+**触发位置** `Source/DreamShaderEditor/Private/Tools/DreamShaderCompilerTools.cpp:1354`
 <!-- generated:end DSH9024 -->
 
-**原因。** `export-catalog` 无法创建其目录或写入清单。默认路径为 `<Project>/Saved/DreamShader/Bridge/dreamshader-builtin-catalog.json`，与其他桥接清单并列。
+**原因。** `export-catalog` 无法创建其目录或写入清单。未指定 `-Out` 时，它是 `<Project>/Intermediate/DreamSource/shader.db` 的 `builtin-catalog` 文档，与其他桥接清单并列；指定 `-Out=<file>` 时，则为该文件。
 
 **修复。** 同 DSH9022。如果桥接正在运行，该目录一定存在，因此这指向一个锁或一个只读的 `Saved/`。
 
@@ -187,7 +187,7 @@ The builtin catalog manifest could not be written: {0}.
 The builtin catalog came back empty, so '{0}' describes no expression at all. Reflection found no UMaterialExpression classes, which normally means the Engine module is not loaded.
 ```
 
-**触发位置** `Source/DreamShaderEditor/Private/Tools/DreamShaderCompilerTools.cpp:1367`
+**触发位置** `Source/DreamShaderEditor/Private/Tools/DreamShaderCompilerTools.cpp:1368`
 <!-- generated:end DSH9025 -->
 
 **原因。** 清单已写入，但完全不描述任何表达式。一个针对空目录进行绑定的语言服务会把项目中的每一个 `UE.*` 名称都报告为未知，这读起来像是语言错误而不是缺少导出——所以尽管文件存在，这仍是一个错误。
@@ -491,7 +491,7 @@ Shader errors cannot be read in this configuration: '-nullrhi' switches the rend
 %s: DSH9039: the DreamShader 2.0 pipeline failed without raising a diagnostic.
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:1398`
+**触发位置** `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:1399`
 <!-- generated:end DSH9039 -->
 
 **原因。** 内部不变量。2.0 管线返回失败，却没有在其诊断接收器中放入任何一条错误，因此没有关于该源可报告的内容。管线的每个阶段在拒绝之前都会先引发，所以到达这里意味着某个阶段在一条不这样做的路径上返回了 false。
@@ -611,7 +611,7 @@ The formatted text of '{0}' failed its own check -- {1} -- so nothing was writte
 '{0}' could not be read, so it was not formatted.
 ```
 
-**触发位置** `Source/DreamShaderEditor/Private/Tools/DreamShaderCompilerTools.cpp:926`、`Source/DreamShaderEditor/Private/Tools/DreamShaderCompilerTools.cpp:970`
+**触发位置** `Source/DreamShaderEditor/Private/Tools/DreamShaderCompilerTools.cpp:927`、`Source/DreamShaderEditor/Private/Tools/DreamShaderCompilerTools.cpp:971`
 <!-- generated:end DSH9045 -->
 
 **原因。** `dsc fmt` 无法读取某个源文件，或者无法将格式化后的文本写回。对于第二种情况，只读文件——已签入 Perforce 但未签出——是常见原因。
@@ -631,7 +631,7 @@ The formatted text of '{0}' failed its own check -- {1} -- so nothing was writte
 '{0}' is not in the formatter's layout; 'dsc fmt' would rewrite it.
 ```
 
-**触发位置** `Source/DreamShaderEditor/Private/Tools/DreamShaderCompilerTools.cpp:960`
+**触发位置** `Source/DreamShaderEditor/Private/Tools/DreamShaderCompilerTools.cpp:961`
 <!-- generated:end DSH9046 -->
 
 **原因。** `dsc fmt -Check` 发现了一个 `fmt` 将会重写的文件。`-Check` 不写入任何内容并使运行失败，这正是 CI 所需的形式。
@@ -651,7 +651,7 @@ The formatted text of '{0}' failed its own check -- {1} -- so nothing was writte
 The list of generated assets could not be written: {0}.
 ```
 
-**触发位置** `Source/DreamShaderEditor/Private/Tools/DreamShaderCompilerTools.cpp:1313`
+**触发位置** `Source/DreamShaderEditor/Private/Tools/DreamShaderCompilerTools.cpp:1314`
 <!-- generated:end DSH9047 -->
 
 **原因。** `dsc list-generated -Out` 无法写入该列表。消息中带有文件系统给出的原因。
@@ -671,7 +671,7 @@ The list of generated assets could not be written: {0}.
 '-As={0}' is no list format; the four are Packages, Files, GitIgnore and Json.
 ```
 
-**触发位置** `Source/DreamShaderEditor/Private/Tools/DreamShaderCompilerTools.cpp:1103`
+**触发位置** `Source/DreamShaderEditor/Private/Tools/DreamShaderCompilerTools.cpp:1104`
 <!-- generated:end DSH9048 -->
 
 **原因。** `dsc list-generated -As`（`dsc.ps1` 中的 `-ListAs`）收到的不是那四种格式之一。
@@ -691,7 +691,7 @@ The list of generated assets could not be written: {0}.
 {0} generated asset(s) lie outside the project directory -- an engine plugin's content -- and have no project-relative path; '-As=Packages' or '-As=Json' lists them.
 ```
 
-**触发位置** `Source/DreamShaderEditor/Private/Tools/DreamShaderCompilerTools.cpp:1301`
+**触发位置** `Source/DreamShaderEditor/Private/Tools/DreamShaderCompilerTools.cpp:1302`
 <!-- generated:end DSH9049 -->
 
 **原因。** 某些生成的资源位于项目目录之外——例如安装在引擎中的插件的资源——因此它们没有项目相对路径，被排除在 `Files` 或 `GitIgnore` 列表之外。这是警告：列表的其余部分是完整的。
@@ -1913,7 +1913,7 @@ Expected a '#pragma instance(...)' line in this .dsi file, found none; the file 
 '{0}' is in a package's asset folder and no source builds it any more: its package was removed or stopped generating it. Delete it if nothing uses it.
 ```
 
-**触发位置** `Source/DreamShaderEditor/Private/Tools/DreamShaderCompilerTools.cpp:1216`
+**触发位置** `Source/DreamShaderEditor/Private/Tools/DreamShaderCompilerTools.cpp:1217`
 <!-- generated:end DSH9111 -->
 
 **原因。** `list-generated -All` 在某个包资产根目录（`/Game/DreamShaderPackages`、`/<Plugin>/DreamShaderPackages`）下发现了一个不再有任何源文件构建的资产：其包已被移除，或者该包不再生成它（函数被重命名、注解被移除）。包只会构建到这些文件夹中，因此该资产是残留物。不会删除任何内容：材质可能仍在使用它。
@@ -2058,7 +2058,7 @@ No .dsp under the source roots; the registry is rewritten from Registry.json as 
 
 **原因。** 信息性。`pass-registry -Rebuild` 在源根目录下未发现 `.dsp`（已排除 `Packages` 文件夹），因此没有要编译的内容。重建的其余部分仍会运行：不再由任何 `.dsp` 构建的管线的槽位会被释放 —— 记录的 `.dsp` 仍在磁盘上的槽位会保留 —— 并且注册表文件会根据 `Registry.json` 重写。
 
-**修复。** 当项目没有管线时无需处理。如果有，则源根目录未到达其 `.dsp` 文件：检查 *Source Directory* 项目设置和插件的 `DShader` 文件夹。
+**修复。** 当项目没有管线时无需处理。如果有，则源根目录未到达其 `.dsp` 文件：检查 *Source Directory* 项目设置和插件的 `DreamSource/Shader`（或旧版 `DShader`）文件夹。
 
 <a id="dsh9208"></a>
 

@@ -1,4 +1,4 @@
-#dreamdocs-align 1	source=Docs/contributing/index.md	rev=fe9b1749ce85	model=deepseek-v4.1-flash	page=3e9fcdb76251
+#dreamdocs-align 1	source=Docs/contributing/index.md	rev=8f8f03b8199e	model=deepseek-v4.1-flash	page=f81301f9c64b
 h1	4b21bfc0e58e	3060c781	m
 q	490b5183cfe0	2ff49059	m
 p	005a0d7a15e7	f3dfa21f	m
@@ -89,10 +89,10 @@ h3	77c53fecf347	eff1e491	m
 row2	8eecf6aa73df	7884a42d	m
 row2	f4ba0befca0a	b7f93097	m
 row2	648645d1c18a	33770b23	m
-row2	a0a625eea57d	21573096	m
+row2	bcf29c05fa7f	e31b7338	m
 row2	ae6a066fae2e	de576885	m
 row2	940f9aac1327	475c5beb	m
-row2	0a99a0723874	3d7b1b6b	m
+row2	710c7d6806c6	404cc2a2	m
 row2	82ef617f2ec9	f48612d1	m
 row2	5ab564736a1e	a97ab045	m
 row2	5bd6da38c9a5	80e77e31	m
@@ -118,16 +118,16 @@ row2	1968b2e54ec7	0297502f	m
 row2	3aeeba56d664	9cafc3bf	m
 row2	be9024a29fa6	29399dcf	m
 row2	aed7dc10eb2e	34543568	m
-row2	0637f226233a	3f7b3b3f	m
+row2	10c7d9004131	b68274f8	m
 row2	3e317ff51968	ead9aa05	m
 row2	2cf240feea94	22fa8a72	m
-row2	aa0e5a434d1c	b1968a4e	m
+row2	ede06846c874	6ee02f19	m
 row2	375c8eb80668	dfdba55f	m
 row2	4879ad10182a	64c84be0	m
 row2	37b77088c57b	d4f85178	m
 row2	81b19d61373c	28de9ea4	m
 row2	ad144ac8be68	f4713908	m
-row2	4dc59e064b0c	9e53566c	m
+row2	58ab4104479c	827ef88f	m
 h3	62701980fde2	6317eb23	m
 p	a782f37274aa	9adb2448	m
 row2	b4617f3af49d	f3fc8d1c	m
@@ -169,7 +169,7 @@ q	c5f70f8bdbed	2950241c	m
 q	2c4b4711988a	d7817efd	m
 p	3c1a462c1c11	b8de8e73	m
 h2	d7baa09d1c7e	54c7bf36	m
-p	8160adfce0ad	04e0a898	m
+p	2a60ed729434	f95abcab	m
 p	db3bc61fcba9	afce86e4	m
 li	3686e90b78ca	c15e5ad5	m
 li	144456c7fa62	6c9faa7d	m
@@ -194,6 +194,6 @@ li	963c9ab71b1b	68a660a3	m
 li	1aac925e39eb	270f0528	m
 li	34e83676f02e	331b1d8d	m
 li	e8280bbfcade	1ccad926	m
-li	f205bb93a14f	30a6eef9	m
+li	2928bf7cc91a	44f7eba7	m
 li	9a9045c74309	312f9f61	m
 li	d0203ef1a31b	c1fe67fc	m

@@ -22,7 +22,7 @@
 <SourceDirectory>/DreamShader.code-workspace
 ```
 
-`<SourceDirectory>` 是 *Source Directory* 项目设置，默认为 `<Project>/DShader`。如果该目录不存在，则会创建它。文件以不带 BOM 的 UTF-8 写入，由 Unreal 的 JSON 写入器美化打印（制表符缩进）：
+`<SourceDirectory>` 是项目的源目录：*Project Settings ▸ Dream Source ▸ Shader ▸ Source Directory*，默认为 `<Project>/DreamSource/Shader`，或在仅存在旧版 `<Project>/DShader` 时使用该旧路径 —— 参见 [DreamSource layout](../settings/project.md#dreamsource-layout)。如果该目录不存在，则会创建它。文件以不带 BOM 的 UTF-8 写入，由 Unreal 的 JSON 写入器美化打印（制表符缩进）：
 
 ```json
 {
@@ -33,7 +33,7 @@
 		},
 		{
 			"name": "Plugin: MoonToon",
-			"path": "../Plugins/MoonToon/DShader"
+			"path": "../../Plugins/MoonToon/DreamSource/Shader"
 		}
 	],
 	"settings": {
@@ -49,7 +49,7 @@
 }
 ```
 
-每个源根对应一个 `folders` 条目：项目根始终位于第一位，并且始终为 `"."`（工作区文件就位于其中），然后每个附带了 `DShader` 文件夹的插件对应一个条目，命名为 `Plugin: <Name>`，并指向相对于工作区文件的路径。没有相对形式的根 — 位于不同驱动器上的引擎插件 — 则改为使用其绝对路径。请参阅[源文件](../language/source-files.md#source-roots)。
+每个源根对应一个 `folders` 条目：项目根始终位于第一位，并且始终为 `"."`（工作区文件就位于其中），然后每个附带了 `DreamSource/Shader`（或旧版 `DShader`）文件夹的插件对应一个条目，命名为 `Plugin: <Name>`，并指向相对于工作区文件的路径。没有相对形式的根——位于不同驱动器上的引擎插件——则改为使用其绝对路径。参见 [Source files](../language/source-files.md#source-roots)。
 
 <a id="contents"></a>
 
@@ -82,13 +82,13 @@
 
 | 步骤 | 操作 | 失败时 |
 | :-- | :-- | :-- |
-| 1 | 重新导出 `material-expressions.json` | 记录日志，命令继续 |
-| 2 | 重新导出 `settings.json`，并在其后立即重新导出 [`pass-keys.json`](#pass-keysjson) *（自 2.1.0 起）* | 记录日志，命令继续 |
-| 3 | 重新导出 `substrate-builtins.json` | 记录日志，命令继续 |
+| 1 | 重写 `shader.db` 的 `material-expressions` 文档 | 记录日志，命令继续 |
+| 2 | 重写 `settings` 文档，并在其后立即重写 [`pass-keys`](#pass-keys) *（自 2.1.0 起）* | 记录日志，命令继续 |
+| 3 | 重写 `substrate-builtins`、`preprocessor-defines` 和 `builtin-catalog` 文档 | 记录日志，命令继续 |
 | 4 | 写入 `DreamShader.code-workspace` | 弹出提示 + 警告，命令**中止** |
 | 5 | 在工作区文件上启动编辑器（回退链见下文） | 弹出提示 + 警告 |
 
-步骤 1–3 与 [bridge](bridge.md#manifests) 在编辑器启动时写入的三个清单相同；打开工作区会刷新它们，因此刚刚安装的扩展无需重启编辑器即可看到当前数据。
+步骤 1–3 与 [bridge](bridge.md#documents) 在编辑器启动时写入的清单相同；打开工作区会刷新它们，因此刚刚安装的扩展无需重启编辑器即可看到当前数据。
 
 <a id="launch-fallback-chain"></a>
 
@@ -186,26 +186,29 @@
 
 ### 扩展消费的内容
 
-扩展读取或写入的每个构件都位于 `<Project>/Saved/DreamShader/Bridge/` 下，外加回环 WebSocket 端点。完整架构参见[编辑器桥接](bridge.md)。
+扩展读取 `<Project>/Intermediate/DreamSource/shader.db`，在 `<Project>/Intermediate/DreamSource/Shader/Bridge/` 下写入请求文件，并与回环 WebSocket 端点通信。完整架构参见 [Editor bridge](bridge.md)。
 
 | 构件 | 方向 | 内容 |
 | :-- | :-- | :-- |
-| `Requests/*.json` | 扩展 → 编辑器 | 重新编译、清理和一次性预览命令；参见[请求文件](bridge.md#request-files)。 |
-| `diagnostics.json` | 编辑器 → 扩展 | 所有当前诊断，按源文件分组。 |
-| `diagnostics/index.json` + `diagnostics/<md5>.json` | 编辑器 → 扩展 | 相同数据按文件分片，用于增量读取。 |
-| `bridge.db` | 编辑器 → 扩展 | 诊断和三个清单的 SQLite 镜像。 |
-| `material-expressions.json` | 编辑器 → 扩展 | 反射的 `UMaterialExpression` 目录，用于 `UE.Expression` 补全 *（自 1.2.10 起）*。 |
-| `settings.json` | 编辑器 → 扩展 | `ShadingModel` / `BlendMode` / `MaterialDomain` 别名表。 |
-| `substrate-builtins.json` | 编辑器 → 扩展 | `Substrate.*` 内置目录及代码片段；在 UE 5.4 以下为 `supported: false`。 |
-| `pass-keys.json` | 编辑器 → 扩展 | `.dsp` 可以说什么，用于补全；在 UE 5.8 以下为 `supported: false` — [见下文](#pass-keysjson) *（自 2.1.0 起）*。 |
-| `preview.json` + `Preview/*.png` | 编辑器 → 扩展 | 一次性预览的结果清单和图像。 |
+| `Shader/Bridge/Requests/*.json` | 扩展 → 编辑器 | 重新编译、清理和一次性预览命令；参见[请求文件](bridge.md#request-files)。 |
+| `shader.db` `diagnostics` | 编辑器 → 扩展 | 所有当前诊断，每个源文件一行。 |
+| `shader.db` `documents` `material-expressions` | 编辑器 → 扩展 | 为 `UE.Expression` 补全提供的反射 `UMaterialExpression` 目录 *(自 1.2.10 起)*；也会在 `material_expressions` 中逐行列出。 |
+| `shader.db` `documents` `settings` | 编辑器 → 扩展 | `ShadingModel` / `BlendMode` / `MaterialDomain` 别名表；也逐行存在于 `settings_mappings` 中。 |
+| `shader.db` `documents` `substrate-builtins` | 编辑器 → 扩展 | `Substrate.*` 内置目录及代码片段；`supported: false` 在 UE 5.4 以下；另也逐行记录于 `substrate_builtins` 中。 |
+| `shader.db` `documents` `pass-keys` | editor → extension | `.dsp` 可以写什么，用于补全；低于 UE 5.8 时为 `supported: false`——[下文](#pass-keys) *（自 2.1.0 起）* |
+| `shader.db` `documents` `preprocessor-defines`, `builtin-catalog` | 编辑器 → 扩展 | `#if` 读取的 define 表；绑定器的节点目录。 |
+| `shader.db` `source_index` | 编辑器 → 扩展 | 每个已编译源的[符号索引](bridge.md#symbol-index)。 |
+| `shader.db` `documents` `preview` + `Shader/Preview/*.png` | 编辑器 → 扩展 | 一次性预览的结果和图像。 |
 | `ws://127.0.0.1:17864` | 双向 | 带轨道控制的流式预览；参见[WebSocket 协议](bridge.md#websocket-server)。 |
 
-<a id="pass-keysjson"></a>
+> [!NOTE]
+> *(DreamSource 布局)* 早于该布局的扩展会读取 `Saved/DreamShader/Bridge/`，并在其中找不到任何新内容；请随插件一起更新它。了解该布局的扩展在 `shader.db` 不存在时会回退到旧文件夹，因此它仍然可以配合旧版插件工作。
 
-### `pass-keys.json`
+<a id="pass-keys"></a>
 
-*（自 2.1.0 起）* [`.dsp`](../language-v2/passes.md) 的词汇表，用于编辑器补全： `<Project>/Saved/DreamShader/Bridge/pass-keys.json`，架构 `DreamShader.PassKeys`，版本 `1`，带 `generatedAt` 时间戳。它使用 `settings.json` 写入——在桥接启动时以及 *Open Dream Shader Workspace* 时——因为它结尾的层名是项目设置。它没有 `bridge.db` 表。
+### `pass-keys`
+
+*(自 2.1.0 起)* [`.dsp`](../language-v2/passes.md) 的词汇表，供编辑器补全使用：`<Project>/Intermediate/DreamSource/shader.db` 的 `pass-keys` 文档（在 DreamSource 布局之前为 `Saved/DreamShader/Bridge/pass-keys.json`）、schema `DreamShader.PassKeys`、版本 `1`，并带有 `generatedAt` 时间戳。它与 `settings` 文档一同写入——在桥接启动时以及执行 *Open Dream Shader Workspace* 时——因为它结尾处的层名是项目设置。它没有行表。
 
 | 键 | 内容 |
 | :-- | :-- |
@@ -231,24 +234,23 @@
 在默认项目上运行 *Tools ▸ DreamShader ▸ Open Dream Shader Workspace (VSCode)* 会触及：
 
 ```text
-<Project>/DShader/DreamShader.code-workspace                    rewritten
-<Project>/Saved/DreamShader/Bridge/material-expressions.json    rewritten
-<Project>/Saved/DreamShader/Bridge/settings.json                rewritten
-<Project>/Saved/DreamShader/Bridge/pass-keys.json               rewritten (since 2.1.0)
-<Project>/Saved/DreamShader/Bridge/substrate-builtins.json      rewritten
-<Project>/Saved/DreamShader/Bridge/bridge.db                    tables replaced
+<Project>/DreamSource/Shader/DreamShader.code-workspace          rewritten
+<Project>/Intermediate/DreamSource/shader.db                     documents material-expressions, settings,
+                                                                 pass-keys (since 2.1.0), substrate-builtins,
+                                                                 preprocessor-defines, builtin-catalog rewritten;
+                                                                 the three row tables replaced
 ```
 
 然后，对于一个 `code.cmd` 候选程序，在 *Open In New Window* 保持默认值的情况下，启动：
 
 ```powershell
-%ComSpec% /C ""C:/Users/<user>/AppData/Local/Programs/Microsoft VS Code/bin/code.cmd"  "C:/Projects/MyGame/DShader/DreamShader.code-workspace""
+%ComSpec% /C ""C:/Users/<user>/AppData/Local/Programs/Microsoft VS Code/bin/code.cmd"  "C:/Projects/MyGame/DreamSource/Shader/DreamShader.code-workspace""
 ```
 
 在关闭 *Open In New Window* 的情况下，同一行会带上额外标志：
 
 ```powershell
-%ComSpec% /C ""C:/Users/<user>/AppData/Local/Programs/Microsoft VS Code/bin/code.cmd" --reuse-window "C:/Projects/MyGame/DShader/DreamShader.code-workspace""
+%ComSpec% /C ""C:/Users/<user>/AppData/Local/Programs/Microsoft VS Code/bin/code.cmd" --reuse-window "C:/Projects/MyGame/DreamSource/Shader/DreamShader.code-workspace""
 ```
 
 <a id="see-also"></a>
@@ -256,12 +258,12 @@
 ## 另见
 
 - [编辑器桥接](bridge.md) — 扩展所驱动的产物、请求文件和 WebSocket 协议
-- [包](packages.md) — `DShader/Packages`，以及扩展拥有包系统的哪一半
+- [包](packages.md) — `<SourceDirectory>/Packages`，以及扩展拥有包系统的哪一半
 - [编辑器集成](editor-integration.md) — 调用此命令的“工具”菜单和工具栏条目
 - [材质内容浏览器](material-browser.md) — 使用文件启动器的*打开源*操作
 - [VirtualFunction 工具](virtual-function-tools.md) — *OpenVirtualFunction* 及其行/列跳转
 - [反编译器](decompiler.md) — *导出*条目及导出后打开
 - [项目设置](../settings/project.md) — `SourceDirectory` 和 `bOpenInNewWindow`
 - [源文件](../language/source-files.md) — `.dsm`、`.dsh` 和 `.dsf` 各自可以包含的内容
-- [自定义 Pass 管线 — `.dsp`](../language-v2/passes.md) — `pass-keys.json` 所描述的语言
+- [自定义 Pass 管线 — `.dsp`](../language-v2/passes.md) — `pass-keys` 文档所描述的语言
 - [发布](../contributing/release.md) — 扩展资源如何附加到插件发布版本

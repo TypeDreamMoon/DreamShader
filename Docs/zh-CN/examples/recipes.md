@@ -9,7 +9,7 @@ description: 可直接编译的完整 DreamShaderLang 材质 —— 动画着色
 | :-- | :-- |
 | 适用于 | DreamShaderLang 1.x（`.dsm`），由 2.0 编译器经 legacy 前端构建（自 2.0.0 起）；`.dss` 写法是 [DreamShaderLang 2.0](../language-v2/index.md) |
 | 引擎 | UE 5.3 – 5.8；Substrate 那个配方需要（自 UE 5.4 起） |
-| 假定源码根目录 | `<Project>/DShader` |
+| 假定源码根目录 | `<Project>/DreamSource/Shader` |
 | 生成产物 | `Graph` backend 的材质每次构建都存盘；`ThinCustom`（默认）材质只在内存里 —— 见[内存材质](../generation/ephemeral.md) |
 
 一个 `.dss` 和同名的 `.dsm` 构建出同一个资产路径，两者留一个。诊断写码，读法见[错误速查](../diagnostics/index.md)。想看这些材质是由哪些语言构件拼出来的，见[常用写法](patterns.md)。
@@ -21,7 +21,7 @@ description: 可直接编译的完整 DreamShaderLang 材质 —— 动画着色
 `UE.Time()` 给出一个标量时钟；`sin` 是[数学内置](../builtins/math.md)之一，所以裸调用、按位置传参。
 
 ```c
-// DShader/Materials/M_Pulse.dsm
+// DreamSource/Shader/Materials/M_Pulse.dsm
 Shader(Name="Materials/M_Pulse")
 {
     Properties = {
@@ -55,7 +55,7 @@ Shader(Name="Materials/M_Pulse")
 ### 写成 `.dss`
 
 ```hlsl
-// DShader/Materials/M_Pulse.dss
+// DreamSource/Shader/Materials/M_Pulse.dss
 #pragma material(Domain = UI, ShadingModel = Unlit)
 
 uniform float3 Tint = float3(1.0, 0.4, 0.1);
@@ -75,7 +75,7 @@ export void M_Pulse(inout material m)
 ## UV 平移
 
 ```c
-// DShader/Materials/M_Panned.dsm
+// DreamSource/Shader/Materials/M_Panned.dsm
 Shader(Name="Materials/M_Panned")
 {
     Properties = {
@@ -112,7 +112,7 @@ Shader(Name="Materials/M_Panned")
 ### 写成 `.dss`
 
 ```hlsl
-// DShader/Materials/M_Panned.dss
+// DreamSource/Shader/Materials/M_Panned.dss
 #pragma material(Domain = UI, ShadingModel = Unlit)
 
 /// @default /Engine/EngineResources/WhiteSquareTexture
@@ -137,7 +137,7 @@ export void M_Panned(inout material m)
 两个分支都会被建进图里，每个被改动的变量一个条件节点 —— `UMaterialExpressionIf`，或者条件是 static bool 时的 `StaticSwitch` —— 在运行时二选一。条件必须带括号，每个分支体必须带花括号。
 
 ```c
-// DShader/Materials/M_Branch.dsm
+// DreamSource/Shader/Materials/M_Branch.dsm
 Shader(Name="Materials/M_Branch")
 {
     Properties = {
@@ -193,7 +193,7 @@ Shader(Name="Materials/M_Branch")
 ### 写成 `.dss`
 
 ```hlsl
-// DShader/Materials/M_Branch.dss
+// DreamSource/Shader/Materials/M_Branch.dss
 #pragma material(Domain = Surface, ShadingModel = Unlit, BlendMode = Opaque)
 
 /// @group Surface
@@ -234,7 +234,7 @@ export void M_Branch(inout material m)
 `StaticSwitchParameter` 不是运行时分支 —— 它产出的是不同的 permutation。在 1.x 里，和 `if` 不同，它写成**调用**。
 
 ```c
-// DShader/Materials/M_Variant.dsm
+// DreamSource/Shader/Materials/M_Variant.dsm
 Shader(Name="Materials/M_Variant")
 {
     Properties = {
@@ -272,7 +272,7 @@ Shader(Name="Materials/M_Variant")
 ### 写成 `.dss`
 
 ```hlsl
-// DShader/Materials/M_Variant.dss
+// DreamSource/Shader/Materials/M_Variant.dss
 #pragma material(Domain = Surface, ShadingModel = DefaultLit, BlendMode = Opaque)
 
 /// @group Surface
@@ -302,7 +302,7 @@ export void M_Variant(inout material m)
 ## 半透明 UI 材质
 
 ```c
-// DShader/Materials/M_UI_Glass.dsm
+// DreamSource/Shader/Materials/M_UI_Glass.dsm
 Shader(Name="Materials/M_UI_Glass")
 {
     Properties = {
@@ -338,7 +338,7 @@ Shader(Name="Materials/M_UI_Glass")
 ### 写成 `.dss`
 
 ```hlsl
-// DShader/Materials/M_UI_Glass.dss
+// DreamSource/Shader/Materials/M_UI_Glass.dss
 #pragma material(Domain = UI, ShadingModel = Unlit, BlendMode = Translucent)
 
 uniform float3 Tint = float3(1.0, 1.0, 1.0);
@@ -357,7 +357,7 @@ export void M_UI_Glass(inout material m)
 ## Surface PBR 骨架
 
 ```c
-// DShader/Materials/M_Surface.dsm
+// DreamSource/Shader/Materials/M_Surface.dsm
 Shader(Name="Materials/M_Surface")
 {
     Properties = {
@@ -399,7 +399,7 @@ Shader(Name="Materials/M_Surface")
 ### 写成 `.dss`
 
 ```hlsl
-// DShader/Materials/M_Surface.dss
+// DreamSource/Shader/Materials/M_Surface.dss
 #pragma material(Domain = Surface, ShadingModel = DefaultLit, BlendMode = Opaque)
 
 /// @group Surface
@@ -424,7 +424,7 @@ export void M_Surface(inout material m)
 绑定 `Base.MaterialAttributes` 会为生成的材质打开 *Use Material Attributes*。`MaterialAttributes Attrs;` 是一个空的属性集 —— 一个 `MakeMaterialAttributes` 节点 —— 它的成员按名字写；在值被使用的地方，这些写入合成一个 `SetMaterialAttributes` 节点（自 2.0.0 起）（1.x 每次写入串一个）。
 
 ```c
-// DShader/Materials/M_Attrs.dsm
+// DreamSource/Shader/Materials/M_Attrs.dsm
 Shader(Name="Materials/M_Attrs")
 {
     Properties = {
@@ -469,7 +469,7 @@ Shader(Name="Materials/M_Attrs")
 ### 写成 `.dss`
 
 ```hlsl
-// DShader/Materials/M_Attrs.dss
+// DreamSource/Shader/Materials/M_Attrs.dss
 #pragma material(Domain = Surface, ShadingModel = DefaultLit, BlendMode = Opaque)
 
 uniform float3 BaseTint = float3(0.6, 0.8, 1.0);
@@ -495,7 +495,7 @@ export void M_Attrs(inout material m)
 `Substrate.*` 构建 Substrate 节点；`Base.FrontMaterial` 是消费它们的绑定。
 
 ```c
-// DShader/Materials/M_Substrate.dsm
+// DreamSource/Shader/Materials/M_Substrate.dsm
 Shader(Name="Materials/M_Substrate")
 {
     Properties = {
@@ -524,7 +524,7 @@ Shader(Name="Materials/M_Substrate")
 ### 写成 `.dss`
 
 ```hlsl
-// DShader/Materials/M_Substrate.dss
+// DreamSource/Shader/Materials/M_Substrate.dss
 uniform float3 Color = float3(0.1, 0.6, 1.0);
 
 export void M_Substrate(inout material m)
@@ -538,7 +538,7 @@ export void M_Substrate(inout material m)
 ## 用参数集合驱动材质
 
 ```c
-// DShader/Materials/M_Wind.dsm
+// DreamSource/Shader/Materials/M_Wind.dsm
 Shader(Name="Materials/M_Wind")
 {
     Properties = {
@@ -575,7 +575,7 @@ Shader(Name="Materials/M_Wind")
 ### 写成 `.dss`
 
 ```hlsl
-// DShader/Materials/M_Wind.dss
+// DreamSource/Shader/Materials/M_Wind.dss
 #pragma material(Domain = Surface, ShadingModel = Unlit)
 
 uniform float3 Tint = float3(0.4, 0.7, 0.3);
@@ -597,7 +597,7 @@ export void M_Wind(inout material m)
 两个及以上 `out` 参数时，用语句调用形式拿到全部结果，尾部的实参就是接收结果的名字。
 
 ```c
-// DShader/Materials/M_Brightness.dsm
+// DreamSource/Shader/Materials/M_Brightness.dsm
 Function SplitBrightness(in vec3 color, out vec3 normalized, out float brightness) {
     brightness = max(max(color.r, color.g), color.b);
     normalized = color / max(brightness, 0.0001);
@@ -635,7 +635,7 @@ Shader(Name="Materials/M_Brightness")
 ### 写成 `.dss`
 
 ```hlsl
-// DShader/Materials/M_Brightness.dss
+// DreamSource/Shader/Materials/M_Brightness.dss
 #pragma material(Domain = UI, ShadingModel = Unlit)
 
 uniform float3 Tint = float3(1.0, 0.5, 0.25);
@@ -663,7 +663,7 @@ export void M_Brightness(inout material m)
 ## Settings 一览：带显式 backend 的玻璃
 
 ```c
-// DShader/Materials/M_Glass.dsm
+// DreamSource/Shader/Materials/M_Glass.dsm
 Shader(Name="Materials/M_Glass")
 {
     Properties = {
@@ -716,7 +716,7 @@ Shader(Name="Materials/M_Glass")
 ### 写成 `.dss`
 
 ```hlsl
-// DShader/Materials/M_Glass.dss
+// DreamSource/Shader/Materials/M_Glass.dss
 #pragma material(Domain = Surface, ShadingModel = DefaultLit, BlendMode = Translucent)
 #pragma material(TwoSided = true, Wireframe = false, Backend = Graph)
 
@@ -739,7 +739,7 @@ export void M_Glass(inout material m)
 RVT 节点没有专门的内置族，也不需要。采样、替换和特性开关节点都是通过 [`UE.<ClassName>`](../builtins/ue-expression.md) 触达的普通表达式；`RuntimeVirtualTextureOutput` 是一个 *custom output*，根本没有输出引脚，因此它永远不会出现在 `Graph` 赋值的右侧——它通过 `Expression( … ).Pin[i]` 在 `Outputs` 中绑定。
 
 ```c
-// DShader/Materials/M_RVTSurface.dsm
+// DreamSource/Shader/Materials/M_RVTSurface.dsm
 Shader(Name="Materials/M_RVTSurface", Root="Game")
 {
     Properties = {
@@ -810,7 +810,7 @@ Shader(Name="Materials/M_RVTSurface", Root="Game")
 ### 写成 `.dss`
 
 ```hlsl
-// DShader/Materials/M_RVTSurface.dss
+// DreamSource/Shader/Materials/M_RVTSurface.dss
 #pragma material(Backend = Graph, Domain = Surface, ShadingModel = DefaultLit, BlendMode = Opaque)
 
 uniform float3 Fallback = float3(0.5, 0.5, 0.5);
@@ -834,14 +834,14 @@ export void M_RVTSurface(inout material m)
 
 ## 运行这些文件
 
-1. 把它们保存在 `<Project>/DShader` 下，或者 `SourceDirectory` 指向的位置。
+1. 把它们保存在 `<Project>/DreamSource/Shader` 下，或者源目录设置指向的任何位置。
 2. 启用 *Auto Compile On Save*（默认启用）时，编辑器会在源文件保存 0.25 秒后编译它（*Save Debounce Seconds*）。每次成功构建后，`Graph` 后端的材质以及每个材质函数、图层和混合都会保存到磁盘。`ThinCustom` 材质 —— 默认后端 —— 以 Ephemeral 形式构建在内存中，直到 cook、显式 *Materialize*、子材质实例或命令行给它一个 package。
 3. 无头编译单个文件：
 
 ```powershell
 & "<Engine>/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" `
   "<Project>/MyProject.uproject" `
-  -run=DreamShader compile -Source="<Project>/DShader/Materials/M_Minimal.dsm" -Force `
+  -run=DreamShader compile -Source="<Project>/DreamSource/Shader/Materials/M_Minimal.dsm" -Force `
   -unattended -nopause -nosplash -stdout -log
 ```
 

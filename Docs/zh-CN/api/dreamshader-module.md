@@ -40,7 +40,27 @@ namespace UE::DreamShader
         bool bIsProjectRoot = false;
         bool bIsProjectPlugin = false; // true when the plugin is one this project generates into
         bool bWritable = false;     // true for the project root only
+        bool bLegacy = false;       // a legacy DShader folder, read because DreamSource/Shader does not exist
     };
+
+    inline constexpr const TCHAR* LegacySourceDirectoryName = TEXT("DShader");
+    inline constexpr const TCHAR* PluginSourceDirectory = TEXT("DreamSource/Shader");
+
+    struct FDreamShaderProjectSourceDirectory
+    {
+        FString Directory;            // the directory in use
+        FString ConfiguredDirectory;  // <Project>/<configured value>
+        FString LegacyDirectory;      // <Project>/DShader
+        bool bUsingLegacy = false;
+        bool bLegacyIgnored = false;
+        bool bFromLegacyKey = false;
+    };
+
+    DREAMSHADER_API FDreamShaderProjectSourceDirectory ResolveProjectSourceDirectory();
+    DREAMSHADER_API FString GetDreamSourceIntermediateDirectory();
+    DREAMSHADER_API FString GetShaderIntermediateDirectory();
+    DREAMSHADER_API FString GetShaderDatabaseFilePath();
+    DREAMSHADER_API void LogDeprecatedSourceDirectoriesOnce();
 
     DREAMSHADER_API const TArray<FDreamShaderSourceRoot>& GetSourceShaderRoots();
     DREAMSHADER_API const FDreamShaderSourceRoot* FindSourceRootForFile(const FString& InPath);
@@ -104,20 +124,44 @@ FString GetGeneratedShaderVirtualDirectory();
 
 | 函数 | 返回值 | 设置未配置时的值 |
 | :-- | :-- | :-- |
-| `GetSourceShaderDirectory()` | 绝对、规范化的**项目**源根目录——即相对于项目目录解析的 `UDreamShaderSettings::SourceDirectory.Path`。所有编辑器端写入的目标；插件根目录位于[源根目录](#source-roots)下 | `<Project>/DShader` |
-| `GetPackageShaderDirectory()` | 项目根目录的 `<source root>/Packages`，始终由 `GetSourceShaderDirectory()` 派生；没有单独的设置项 | `<Project>/DShader/Packages` |
-| `GetGeneratedShaderDirectory()` | 当前为虚拟挂载点 `/DreamShaderGenerated` 注册的真实目录；**仅当不存在此类映射时**，才回退到配置的 `GeneratedShaderDirectory` | `<Project>/Intermediate/DreamShader/GeneratedShaders` |
+| `GetSourceShaderDirectory()` | 绝对、规范化的**项目**源根目录——`ResolveProjectSourceDirectory().Directory`（[下文](#project-source-directory)）。所有编辑器端写入的目标；插件根目录位于[源根目录](#source-roots)下 | `<Project>/DreamSource/Shader`，或当仅有后者存在时的 `<Project>/DShader` |
+| `GetPackageShaderDirectory()` | 项目根目录下的 `<source root>/Packages`，始终由 `GetSourceShaderDirectory()` 派生；没有单独的设置项 | `<Project>/DreamSource/Shader/Packages` |
+| `GetGeneratedShaderDirectory()` | 当前为虚拟挂载点 `/DreamShaderGenerated` 注册的真实目录；**仅当不存在此类映射时**，才回退到配置的 `GeneratedShaderDirectory` | `<Project>/Intermediate/DreamSource/Shader/GeneratedShaders` |
 | `GetGeneratedShaderVirtualDirectory()` | 编译时常量 `TEXT("/DreamShaderGenerated")` | 不适用 |
 
-配置路径的解析顺序：
+配置的生成着色器路径的解析顺序：
 
 | 步骤 | 规则 |
 | :-- | :-- |
-| 1 | 去除配置路径的首尾空白。如果为空，则替换为硬编码的默认值。 |
+| 1 | 去除配置路径的首尾空白。如果为空，或为 DreamSource 之前的默认值 `Intermediate/DreamShader/GeneratedShaders`，则替换为默认值 `Intermediate/DreamSource/Shader/GeneratedShaders`。 |
 | 2 | 如果结果为相对路径，则与 `FPaths::ProjectDir()` 合并。 |
 | 3 | `FPaths::NormalizeFilename`，然后 `FPaths::MakeStandardFilename`。 |
 
-这三个配置路径保存在一个内部缓存中。当缓存尚未初始化**或**设置对象当前可读时——即 `UObjectInitialized() && !GExitPurge && !IsEngineExitRequested()`——会刷新缓存。一旦 UObject 系统启动，此条件始终为真，因此设置会在**每次**调用时重新读取，会话期间在项目设置中的更改会立即生效。在 UObject 存在之前以及退出清理期间，getter 不会访问 `GetDefault<UDreamShaderSettings>()`：它们直接从引擎 ini 中的 `[/Script/DreamShader.DreamShaderSettings]` 读取 `SourceDirectory` 和 `GeneratedShaderDirectory`——即设置对象将要加载的值——并在某个键缺失时回退到默认值。模块在 `PostConfigInit` 启动，早于设置对象可能存在的时机，这正是原因所在。
+这三个配置路径保存在一个内部缓存中。当缓存尚未初始化**或**设置对象当前可读时——即 `UObjectInitialized() && !GExitPurge && !IsEngineExitRequested()`——会刷新缓存。一旦 UObject 系统启动，此条件始终为真，因此设置会在**每次**调用时重新读取，会话期间在项目设置中的更改会立即生效。在 UObject 存在之前以及退出清理期间，getter 不会访问设置对象：它们直接从引擎 ini 中的 `Config/DefaultDreamSource.ini` 读取 `SourceDirectory`，以及从 `[/Script/DreamShader.DreamShaderSettings]` 读取遗留的 `SourceDirectory` 和 `GeneratedShaderDirectory`——即设置对象将要加载的值——并在某个键缺失时回退到默认值。模块在 `PostConfigInit` 启动，早于设置对象可能存在的时机，这正是原因所在。源目录本身仅在其配置值发生变化时才重新决定（[见下文](#project-source-directory)）。
+
+<a id="project-source-directory"></a>
+
+### 项目源目录
+
+*(DreamSource 布局)*
+
+```cpp
+FDreamShaderProjectSourceDirectory ResolveProjectSourceDirectory();
+FString GetDreamSourceIntermediateDirectory();
+FString GetShaderIntermediateDirectory();
+FString GetShaderDatabaseFilePath();
+void LogDeprecatedSourceDirectoriesOnce();
+```
+
+| 函数 | 返回值 |
+| :-- | :-- |
+| `ResolveProjectSourceDirectory()` | 项目的源目录及其选择依据。配置值即 `UDreamShaderSourceSettings::SourceDirectory`，除非它保持为 `DreamSource/Shader`（或为空、或为绝对路径）；此时改用遗留的 `UDreamShaderSettings::SourceDirectory` 键，除非它为空、为绝对路径或为 `DShader`（`bFromLegacyKey`）；否则使用 `DreamSource/Shader`。当配置目录存在时，`Directory` 即为该目录（当 `<Project>/DShader` 也存在时为 `bLegacyIgnored`），否则当 `<Project>/DShader` 存在时为该目录（`bUsingLegacy`），再否则为配置的那个目录。按配置值记忆化，因此会话期间新出现的目录不会移动源文件 |
+| `GetDreamSourceIntermediateDirectory()` | `<Project>/Intermediate/DreamSource`——每个 Dream 插件存放其自行重建的数据的位置 |
+| `GetShaderIntermediateDirectory()` | `<Project>/Intermediate/DreamSource/Shader`——桥接器的请求文件和预览图像 |
+| `GetShaderDatabaseFilePath()` | `<Project>/Intermediate/DreamSource/shader.db`——参见[桥接器](../tools/bridge.md#shaderdb) |
+| `LogDeprecatedSourceDirectoriesOnce()` | 针对遗留键、正在使用或被忽略的遗留 `DShader`，以及从遗留 `DShader` 文件夹读取的每个插件根目录，记录一条 `LogDreamShader` 警告，每个进程和每个目录仅记录一次 |
+
+`LegacySourceDirectoryName`（`DShader`）和 `PluginSourceDirectory`（`DreamSource/Shader`）是两个文件夹名称。面向用户的规则见 [DreamSource 布局](../settings/project.md#dreamsource-layout)。
 
 > [!WARNING]
 > `GetGeneratedShaderDirectory()` 并不简单等同于 *Generated Shader Directory* 设置。 `StartupModule` 仅在 `/DreamShaderGenerated` 映射不存在时注册它，并且从不重新指向它。因此，在会话中途更改该设置会改变 `StartupModule` *本应*挂载的位置，并改变内部缓存值，但 `GetGeneratedShaderDirectory()` 仍会返回启动时挂载的目录。重启编辑器以移动挂载点。参见[生成的 HLSL](../generation/generated-hlsl.md)。
@@ -144,7 +188,7 @@ bool IsPathUnderSourceDirectory(const FString& InPath, const FString& InDirector
 
 | 函数 | 行为 |
 | :-- | :-- |
-| `GetSourceShaderRoots()` | 首先是项目根目录，然后——当 *Scan Plugin Source Directories* 开启时——为每个启用了 `DShader` 文件夹的已启用插件提供一个根目录。与较早的根目录重叠（一个包含另一个）的插件根目录会被丢弃，并发出 `LogDreamShader` 警告。已缓存；在项目源目录或扫描开关更改时重建。该引用会在下次重建时失效，因此请在游戏线程上使用它，并且不要保留它 |
+| `GetSourceShaderRoots()` | 首先是项目根目录，然后——当 *Scan Plugin Source Directories* 开启时——为每个拥有 `DreamSource/Shader` 文件夹的已启用插件提供一个根目录，否则使用旧版 `DShader` 文件夹（`bLegacy`；二者绝不会同时存在）。与较早的根目录重叠（一个包含另一个）的插件根目录会被丢弃，并发出 `LogDreamShader` 警告。已缓存；在项目源目录或扫描开关更改时重建。该引用会在下次重建时失效，因此请在游戏线程上使用它，并且不要保留它 |
 | `FindSourceRootForFile(InPath)` | 包含 `InPath` 的根目录，若其不属于任何根目录则为 `nullptr` |
 | `IsWritableSourceFilePath(InPath)` | 对于插件根目录下的文件返回 `false`；对于项目根目录下的文件**以及**不属于任何根目录的路径（显式命名的临时源文件，例如命令件 `-Source`）返回 `true` |
 | `IsProjectContentPlugin(InPlugin)` | 当插件是项目插件（`EPluginType::Project`）且其基础目录位于 `<Project>/Plugins` 下时返回 `true`——与第 3 关对 `Plugin.<Name>` 根目录所问的相同问题。对于引擎或市场插件返回 `false`，其挂载点不允许任何宿主项目生成到其中 |
@@ -263,8 +307,8 @@ public:
 
 | # | 操作 | 备注 |
 | :-- | :-- | :-- |
-| 1 | 将 `GetSourceShaderDirectory()` 创建为目录树 | 默认为 `<Project>/DShader` |
-| 2 | 将 `GetPackageShaderDirectory()` 创建为目录树 | 默认为 `<Project>/DShader/Packages` |
+| 1 | 将 `GetSourceShaderDirectory()` 创建为目录树 | 默认为 `<Project>/DreamSource/Shader`；使用旧版 `DShader` 时不会新建任何内容 |
+| 2 | 将 `GetPackageShaderDirectory()` 创建为目录树 | 默认为 `<Project>/DreamSource/Shader/Packages` |
 | 3 | 将**配置的**生成着色器目录创建为目录树 | 使用配置的路径，而非 `GetGeneratedShaderDirectory()` |
 | 4 | 如果 `/DreamShaderGenerated` 在 `AllShaderSourceDirectoryMappings()` 中不存在，则将其映射到配置的生成着色器目录 | 绝不重新指向已存在的映射 |
 | 5 | 如果通过 `IPluginManager` 找到 `DreamShader` 插件，且 `/Plugin/DreamShader` 不在映射中，则将其映射到 `<PluginBaseDir>/Shaders` | 绝不重新指向已存在的映射 |
@@ -323,7 +367,7 @@ void CollectProjectSources(TArray<FString>& OutFiles)
 使用默认设置的典型输出：
 
 ```text
-LogDreamShader: Found 3 DreamShader source(s) under I:/Project/DShader
+LogDreamShader: Found 3 DreamShader source(s) under I:/Project/DreamSource/Shader
 ```
 
 编译不写入辅助包含文件 *（自 2.0.0 起）*：HLSL 函数成为自定义节点的代码，其调用的 HLSL 函数嵌入该代码中。`/DreamShaderGenerated` 映射仍在启动时注册，*清理生成的着色器* 仍会清空 `GetGeneratedShaderDirectory()` 中的 `*.ush` 文件。
@@ -340,6 +384,6 @@ LogDreamShader: Found 3 DreamShader source(s) under I:/Project/DShader
 - [`DreamShaderLang`](lang-module.md) — 仅限 Core 的前端。`DreamShaderPreprocessor.h`、 `DreamShaderDefineTable.h` 和 `DreamShaderDiagnostic.h` 在 2.0 中移入其中；include 的写法没有改变。只有 `DreamShaderDefineResolution.h` —— 读取项目设置、引擎版本、插件描述符和命令行的那次层级合并 —— 留在了此模块中
 - [项目设置](../settings/project.md) — 用户侧的两个目录设置
 - [生成的 HLSL](../generation/generated-hlsl.md) — `/DreamShaderGenerated` 接收到的内容
-- [包](../tools/packages.md) — `DShader/Packages` 目录
+- [包](../tools/packages.md) — `<SourceDirectory>/Packages` 目录
 - [源文件](../language/source-files.md) — 三种扩展名可能包含的内容
 - [`DreamShaderBuiltins.ush`](../builtins/hlsl-library.md) — 挂载在 `/Plugin/DreamShader` 的头文件

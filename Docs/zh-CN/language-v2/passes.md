@@ -15,7 +15,7 @@
 | 起始版本 | `2.1.0` |
 
 ```hlsl
-// DShader/Passes/CP_Highlight.dsp — selected objects get an orange outline, also behind walls
+// DreamSource/Shader/Passes/CP_Highlight.dsp — selected objects get an orange outline, also behind walls
 #pragma pipeline(Order = 100)
 
 /// @group Look

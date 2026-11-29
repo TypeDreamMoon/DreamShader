@@ -210,7 +210,7 @@ return <Out0>;                         // only when the body has no top-level re
 ## 示例
 
 ```c
-// DShader/Lib/Motion.dsh
+// DreamSource/Shader/Lib/Motion.dsh
 
 GraphFunction WindPulse(in float2 uv, out float pulse)
 {
@@ -256,12 +256,12 @@ UMaterialExpressionCustom  Description="WindPulse"  OutputType=CMOT_Float1
 
 ```hlsl
 float pulse = (float)0;
-// Begin DreamShader source: DShader/Lib/Motion.dsh
+// Begin DreamShader source: DreamSource/Shader/Lib/Motion.dsh
 // DreamShader custom: WindPulse line 4
 
     float t = _ds_WindPulse_UE0;
     pulse = sin(uv.x * 8.0 + t);
-// End DreamShader source: DShader/Lib/Motion.dsh
+// End DreamShader source: DreamSource/Shader/Lib/Motion.dsh
 return pulse;
 ```
 

@@ -12,7 +12,7 @@ DreamShader 的诊断出现在哪里、如何读懂一条诊断，以及 1.x 生
 | 日志分类 | `LogDreamShader` |
 | 线上格式 | `<file>(<line>,<column>): DSHnnnn: <message>`，无论编辑器是什么语言都是英文 |
 | 严重级别 | `error`、`warning` 或 `info`——一次编译的记录保留各自的级别*（自 2.1.0 起）*；编译不解释的少数记录是 `error` |
-| Bridge 产物 | `<Project>/Saved/DreamShader/Bridge/diagnostics.json`、`.../Bridge/diagnostics/`、`.../Bridge/bridge.db` |
+| Bridge 产物 | `<Project>/Intermediate/DreamSource/shader.db` 的 `diagnostics` 表（在 [DreamSource 布局](../settings/project.md#dreamsource-layout) 之前：`Saved/DreamShader/Bridge/diagnostics.json`、`diagnostics/` 和 `bridge.db`） |
 
 > [!NOTE]
 > **到 1.9.x 为止**大多数消息没有码：1.x parser 给自己的消息编了码，1.x 生成器约 560 个报错点只报裸文本，本页当时也逐字收录那些文本。生成器和 parser 已经删掉，那些字符串一条都不会再报出。如果你在旧日志或搜索结果里见到一条，[1.x 消息及其码](#1x-messages-and-their-codes) 列出了常见的那些。
@@ -25,13 +25,11 @@ DreamShader 的诊断出现在哪里、如何读懂一条诊断，以及 1.x 生
 | :-- | :-- | :-- |
 | **Output Log** | 分类 `LogDreamShader` 下的编译报告：失败时记 `Error`——每条记录一行线上格式，先错误、再警告、再 note——成功时记 `Display`——`Generated …` / `Skipped …` 行，再跟一个 `Warnings:` 块 | 插件 |
 | **[Material Content Browser](../tools/material-browser.md)** | 每个源文件的记录，从 bridge 的内存诊断存储读出；源文件那一行显示第一个错误 | 插件 |
-| **`Bridge/diagnostics.json`** | `{ version, updatedAtUtc, files[] }`，每个文件一项 | 插件 |
-| **`Bridge/diagnostics/`** | 每个文件一个 `<md5-of-normalized-path>.json` 分片，外加 `index.json`；每次写入都会删掉过期分片 | 插件 |
-| **`Bridge/bridge.db`** | SQLite 表 `diagnostics(path, json, updated_at_utc)`，在一个事务里整体替换 | 插件 |
+| **`shader.db` `diagnostics`** | SQLite 表 `diagnostics(path, json, updated_at_utc)`，每个文件一行，在一次事务中整体替换——参见 [Bridge](../tools/bridge.md#diagnostics) | 插件 |
 | **`-DiagnosticsOut=<file>`** | 一次 commandlet 运行的诊断，JSON（schema `dreamshader-diagnostics`）——见 [Commandlet](../tools/commandlet.md) | 插件 |
-| **VSCode / Rider 扩展波浪线** | 由上面三份 bridge 产物渲染 | **扩展侧**，不是插件 |
+| **VSCode / Rider 扩展波浪线** | 由上面的 `diagnostics` 表渲染 | **扩展侧**，不是插件 |
 
-三个 bridge sink 每次诊断更新都一起写，所以它们永远不会互相矛盾。Output Log 是另一条独立路径，也是唯一会显示*成功*行的界面。
+该表在每次诊断更新时重写，并在下一个 bridge 所有者启动时清空；编辑器关闭时保持原样，因此扩展会继续显示最后一次的结论。Output Log 是另一条独立路径，也是唯一会显示*成功*行的界面。
 
 诊断归属于产生它的源文件和产生它的那次**运行**。运行有三种：一个源文件的编译、它生成的某个材质的 shader 编译，以及对一个文件的启动时 VirtualFunction 扫描。
 
@@ -45,7 +43,7 @@ DreamShader 的诊断出现在哪里、如何读懂一条诊断，以及 1.x 生
 同一个文件里，记录按「编译、shader 编译、VirtualFunction 扫描」排序，各自内部按源文件排，所以一个文件的第一个错误是它编译时的错误。见 [Bridge](../tools/bridge.md)。
 
 > [!NOTE]
-> bridge 从不在 commandlet 里运行。`-run=DreamShader`、`-run=Cook` 以及任何其他 commandlet 进程都不写 `diagnostics.json`、不写分片、不写 `bridge.db` 行；消息只存在于日志中（以及一个 `-DiagnosticsOut` 文件中）。bridge 也会被 `-NoDreamShaderEditorBridge` 禁用。见 [Commandlet](../tools/commandlet.md)。
+> bridge 从不在 commandlet 里运行。`-run=DreamShader`、`-run=Cook` 以及任何其他 commandlet 进程都不向 `shader.db` 写入 `diagnostics` 行；这些消息只存在于日志中（以及一个 `-DiagnosticsOut` 文件中）。bridge 也会被 `-NoDreamShaderEditorBridge` 抑制。参见 [Commandlet](../tools/commandlet.md)。
 
 <a id="severity"></a>
 
@@ -62,7 +60,7 @@ DreamShader 的诊断出现在哪里、如何读懂一条诊断，以及 1.x 生
 诊断按 MSVC 风格打印，带着它的码：
 
 ```text
-I:/Project/DShader/Materials/M_Sample.dsm(8,19): DSH4200: 'Tin' is not declared in this scope.
+I:/Project/DreamSource/Shader/Materials/M_Sample.dsm(8,19): DSH4200: 'Tin' is not declared in this scope.
 ```
 
 | 诊断 | 它的位置从哪来 |
@@ -205,7 +203,7 @@ I:/Project/DShader/Materials/M_Sample.dsm(8,19): DSH4200: 'Tin' is not declared 
 | `DreamShader failed to build VirtualFunction call: {Detail}` | 无法生成调用片段 | 看内层消息 | [VirtualFunction 工具](../tools/virtual-function-tools.md) |
 | `DreamShader failed to build VirtualFunction reference: {Detail}` | 无法生成引用片段 | 看内层消息 | [VirtualFunction 工具](../tools/virtual-function-tools.md) |
 | `DreamShader failed to build VirtualFunction: {Detail}` | 无法生成声明文本 | 看内层消息 | [VirtualFunction 工具](../tools/virtual-function-tools.md) |
-| `DreamShader failed to create directory: {Dir}` | 无法创建 `DShader/VirtualFunctions` | 检查权限 | [VirtualFunction 工具](../tools/virtual-function-tools.md) |
+| `DreamShader failed to create directory: {Dir}` | `DreamSource/Shader/VirtualFunctions` 无法创建 | 检查权限 | [VirtualFunction 工具](../tools/virtual-function-tools.md) |
 | `DreamShader failed to update VirtualFunction source file '{File}'.` | 刷新后的声明写不回去；报在第 1 行第 1 列 | 检查文件锁和版本控制 | [VirtualFunction 工具](../tools/virtual-function-tools.md) |
 | `DreamShader failed to write VirtualFunction file: {File}` | 无法写入新的 `.dsh` | 检查权限 | [VirtualFunction 工具](../tools/virtual-function-tools.md) |
 | `Expected exactly one VirtualFunction block.` | 重新解析的声明区域得到零个或多个块 | 每个声明区域只保留一个 `VirtualFunction` | [VirtualFunction](../language/virtual-function.md) |
@@ -230,7 +228,8 @@ I:/Project/DShader/Materials/M_Sample.dsm(8,19): DSH4200: 'Tin' is not declared 
 
 | 消息 | 含义 |
 | :-- | :-- |
-| `Failed to open DreamShader bridge database for diagnostics: {Path}` | `bridge.db` 打不开；JSON sink 仍然会写 |
+| `DreamShader could not open '{Path}': {Error}` | `shader.db` 无法打开；不会向其中写入任何内容 |
+| `DreamShader: '{Path}': {What} failed: {Error}; the diagnostics external editors show are now stale.` | 对 `diagnostics` 表的写入失败并已回滚；内存中的存储、Output Log 和 Material Content Browser 不受影响 |
 | `'{ObjectPath}' exists as a saved asset, so it is rebuilt and saved on disk rather than in memory. Run Tools > DreamShader > Make Ephemeral to make it Ephemeral again.` | 编译落到了一个背后有文件的 ThinCustom 产物上；由存储决定，所以它被重建并存盘 |
 | `Skipping automatic layout for large DreamShader graph ({Count} nodes). Existing generated positions will be used.` | 记在 `Display` 级别；1.x 的 `Classic` 布局跳过了大图 |
 
@@ -243,7 +242,7 @@ commandlet 自己的运行行、用法横幅和退出码在[命令行](../tools/
 ``Graph`` 块里的一个拼写错误，到达各个界面时的样子。
 
 ```c
-// DShader/Materials/M_Sample.dsm
+// DreamSource/Shader/Materials/M_Sample.dsm
 Shader(Name="Materials/M_Sample")
 {
     Properties = { vec3 Tint = vec3(1.0, 0.4, 0.1); }
@@ -258,10 +257,10 @@ Shader(Name="Materials/M_Sample")
 Output Log：
 
 ```text
-LogDreamShader: Error: I:/Project/DShader/Materials/M_Sample.dsm(8,19): DSH4200: 'Tin' is not declared in this scope.
+LogDreamShader: Error: I:/Project/DreamSource/Shader/Materials/M_Sample.dsm(8,19): DSH4200: 'Tin' is not declared in this scope.
 ```
 
-`Saved/DreamShader/Bridge/diagnostics.json`:
+`diagnostics` 表的各行，按 `diagnostics.json` 过去保存它们的方式组装：
 
 ```json
 {
@@ -269,11 +268,11 @@ LogDreamShader: Error: I:/Project/DShader/Materials/M_Sample.dsm(8,19): DSH4200:
   "updatedAtUtc": "2026-10-04T11:04:22Z",
   "files": [
     {
-      "path": "I:/Project/DShader/Materials/M_Sample.dsm",
+      "path": "I:/Project/DreamSource/Shader/Materials/M_Sample.dsm",
       "diagnostics": [
         {
           "message": "'Tin' is not declared in this scope.",
-          "detail": "I:/Project/DShader/Materials/M_Sample.dsm(8,19): DSH4200: 'Tin' is not declared in this scope.",
+          "detail": "I:/Project/DreamSource/Shader/Materials/M_Sample.dsm(8,19): DSH4200: 'Tin' is not declared in this scope.",
           "stage": "bind",
           "code": "DSH4200",
           "line": 8,
@@ -287,7 +286,7 @@ LogDreamShader: Error: I:/Project/DShader/Materials/M_Sample.dsm(8,19): DSH4200:
 }
 ```
 
-同一条记录还会写进 `Bridge/diagnostics/<md5>.json` 和 `Bridge/bridge.db` 的 `diagnostics` 表，并出现在 Material Content Browser 里这个源文件的那一行。`stage` 由码的范围决定：`preprocess`、`parse`、`bind`、`ir`、`generate` 或 `tools`。
+`files[]` 条目是该文件在 `shader.db` 的 `diagnostics` 表中的那一行的 `json`，并且该记录会出现在 Material Content Browser 中该源文件的那一行。`stage` 由码的范围决定：`preprocess`、`parse`、`bind`、`ir`、`generate` 或 `tools`。
 
 <a id="see-also"></a>
 

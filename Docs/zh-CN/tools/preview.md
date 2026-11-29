@@ -10,7 +10,7 @@
 | :-- | :-- |
 | 实现于 | `DreamShaderEditor` 模块 |
 | 接受 | 用于构建材质或材质实例的源：`.dss`、`.dsi` 或 `.dsm` *(`.dss` 和 `.dsi` 自 2.0.0 起)* |
-| 产生 | 通过 WebSocket 流式传输的帧；文件/`png` 路径下的 `<Project>/Saved/DreamShader/Bridge/Preview/` 中的 PNG 文件，外加一个 `preview.json` 清单 |
+| 产生 | 通过 WebSocket 流式传输的帧；在文件/`png` 路径下，`<Project>/Intermediate/DreamSource/Shader/Preview/` 中的 PNG 文件，外加 `shader.db` 中的一个 `preview` 结果文档 |
 | 传输 | 桥接请求文件（一次性）· `127.0.0.1:17864` 上的 WebSocket（一次性或流式） |
 | 流式传输自 | `1.5.0` 起；原始 RGBA8 帧和 Graph 断点自 `1.7.0` 起 |
 
@@ -45,7 +45,7 @@
 | 读回 | 文件/PNG：同步；WebSocket 原始：异步 GPU 读回 | 异步——将 GPU 读回入队，并在之后的 tick 上轮询 |
 | 等待着色器编译 | 是；WebSocket 原始会跨 tick 等待而不阻塞编辑器 | 否 |
 | 摄像机控制 | 请求文件路径：**否**——不读取轨道字段。WebSocket 路径：是 | 是，通过 `previewControl` |
-| 结果 | 文件/PNG：一个 PNG 加 `preview.json`；WebSocket 原始：恰好一帧 RGBA8 | 通过套接字每 tick 一帧原始 RGBA8（`encoding: "raw"`），或旧版 `preview.json` 加带标签的 PNG 对（`encoding: "png"`） |
+| 结果 | 文件/PNG：一个 PNG 加 `preview` 文档；WebSocket 原始：恰好一帧 RGBA8 | 通过套接字每 tick 一帧原始 RGBA8（`encoding: "raw"`），或旧版 `preview` 文档 + 带标签的 PNG 对（`encoding: "png"`） |
 | Tick 速率 | 0.1 秒的桥接 ticker | 每一帧 |
 
 > [!NOTE]
@@ -90,7 +90,7 @@
 | *（任何其他值，或缺省）* | 球体 |
 
 > [!WARNING]
-> 未知的网格体名称会被**静默接受**并渲染一个球体。没有诊断信息。请检查 `preview.json` 或 `previewResult` 回复中回显的 `mesh` 字段，以查看实际使用的内容。
+> 未知的网格体名称会被**静默接受**并渲染一个球体。没有诊断信息。请检查 `preview` 文档或 `previewResult` 回复中回显的 `mesh` 字段，以查看实际使用的内容。
 
 形状和两个轨道角度会在每次渲染前写入**材质资产自身**的场景缩略图信息——正是原生材质编辑器的预览形状按钮和拖拽轨道视口所写入的那些字段。如果材质没有该信息，则会延迟创建一个。
 
@@ -139,12 +139,12 @@ GPU 就绪状态在该帧的复制命令之后于渲染线程上轮询，因此�
 
 | 路径 | 内容 |
 | :-- | :-- |
-| `<Project>/Saved/DreamShader/Bridge/Preview/` | 渲染后的 PNG |
-| `<Project>/Saved/DreamShader/Bridge/preview.json` | 结果清单 |
+| `<Project>/Intermediate/DreamSource/Shader/Preview/` | 渲染后的 PNG |
+| `<Project>/Intermediate/DreamSource/shader.db` 的 `preview` 文档 | 结果清单 —— 在 [DreamSource 布局](../settings/project.md#dreamsource-layout) 之前为 `preview.json`；参见 [Bridge](bridge.md#preview) |
 
 PNG 文件名为 `<sanitized source stem>-<crc32 of the project-relative path>.png`，其中 CRC 打印为八位小写十六进制数字。如果源文件的主干部分清洗后为空，则生成 `DreamShaderPreview-<crc32>.png`。
 
-`preview.json` 字段：
+`preview` 文档字段：
 
 | 字段 | 备注 |
 | :-- | :-- |
@@ -271,12 +271,12 @@ PNG 文件名为 `<sanitized source stem>-<crc32 of the project-relative path>.p
 
 ## 示例
 
-由 bridge 请求文件驱动的一次性渲染。将其放入 `<Project>/Saved/DreamShader/Bridge/Requests/`，可使用任意 `.json` 名称；轮询器会处理它，然后将其删除。
+由 bridge 请求文件驱动的一次性渲染。将其放入 `<Project>/Intermediate/DreamSource/Shader/Bridge/Requests/`，可使用任意 `.json` 名称；轮询器会处理它，然后将其删除。
 
 ```json
 {
   "action": "previewMaterial",
-  "sourceFile": "I:/Project/DShader/Materials/M_Emissive.dsm",
+  "sourceFile": "I:/Project/DreamSource/Shader/Materials/M_Emissive.dsm",
   "mesh": "shaderball",
   "width": 512,
   "height": 512,
@@ -284,16 +284,16 @@ PNG 文件名为 `<sanitized source stem>-<crc32 of the project-relative path>.p
 }
 ```
 
-生成的 `<Project>/Saved/DreamShader/Bridge/preview.json`：
+生成的 `<Project>/Intermediate/DreamSource/shader.db` 的 `preview` 文档：
 
 ```json
 {
   "version": 1,
   "requestId": "preview-1",
   "status": "ready",
-  "sourceFile": "I:/Project/DShader/Materials/M_Emissive.dsm",
+  "sourceFile": "I:/Project/DreamSource/Shader/Materials/M_Emissive.dsm",
   "assetPath": "/Game/Materials/M_Emissive.M_Emissive",
-  "imagePath": "I:/Project/Saved/DreamShader/Bridge/Preview/M_Emissive-1a2b3c4d.png",
+  "imagePath": "I:/Project/Intermediate/DreamSource/Shader/Preview/M_Emissive-1a2b3c4d.png",
   "mesh": "shaderball",
   "message": "Rendered preview for /Game/Materials/M_Emissive.M_Emissive.",
   "updatedAtUtc": "2026-08-02T09:14:07Z"

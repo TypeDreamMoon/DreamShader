@@ -3,7 +3,7 @@ title: VSCode 与 Rider
 description: 语言扩展、生成的 DreamShader.code-workspace，以及两侧交换的 bridge 产物。
 ---
 
-DreamShaderLang 是**两个相互独立的产品**：Unreal 插件，和你编辑器里的语言扩展。它们从不互相直接调用 —— 交换发生在 `<Project>/Saved/DreamShader/Bridge/` 下的文件和一条回环 WebSocket 上。出问题时，先分清哪边负责什么能省很多时间。
+DreamShaderLang 是**两个相互独立的产品**：Unreal 插件，和你编辑器里的语言扩展。它们从不互相直接调用 —— 它们交换 SQLite 数据库 `<Project>/Intermediate/DreamSource/shader.db`、`<Project>/Intermediate/DreamSource/Shader/Bridge/` 下的文件和一条回环 WebSocket。出问题时，弄清哪边负责什么能省很多时间。
 
 | 一侧 | 负责 |
 | :-- | :-- |
@@ -24,7 +24,7 @@ DreamShaderLang 是**两个相互独立的产品**：Unreal 插件，和你编�
 | `.dsm` / `.dsh` / `.dsf` 与 `.dss` / `.dsi` / `.dsp` 的高亮、补全、Hover | **扩展** | 数据来自插件导出的 manifest、符号索引和内建目录 |
 | `DreamShader.code-workspace` | 插件 | 每次 *Open Dream Shader Workspace* 都重写 |
 | `dreamshader.package.json`、`dreamshader.lock.json`、安装/更新命令 | **扩展** | **插件里没有任何 C++ 读这两个文件** —— [Package](packages.md) |
-| `DShader/Packages` 创建、import 解析、自动编译排除 | 插件 | [Package](packages.md) |
+| `<SourceDirectory>/Packages` 创建、import 解析、自动编译排除 | 插件 | [Packages](packages.md) |
 
 <a id="the-extensions"></a>
 
@@ -61,7 +61,7 @@ DreamShaderLang 是**两个相互独立的产品**：Unreal 插件，和你编�
 
 | 项目 | 值 |
 | :-- | :-- |
-| 路径 | `<SourceDirectory>/DreamShader.code-workspace` —— 默认 `<Project>/DShader/` |
+| 路径 | `<SourceDirectory>/DreamShader.code-workspace` —— 默认 `<Project>/DreamSource/Shader/`，或当仅存在旧版 `<Project>/DShader/` 时使用旧路径（[DreamSource 布局](../settings/project.md#dreamsource-layout)） |
 | 编码 | UTF-8 无 BOM，由 Unreal 的 JSON writer 美化输出（tab 缩进） |
 | 平台 | **仅 Windows** —— 自动探测使用 Windows 环境变量、以 `;` 分隔的 `PATH`、`cmd.exe` 和 `notepad.exe` |
 
@@ -76,7 +76,7 @@ DreamShaderLang 是**两个相互独立的产品**：Unreal 插件，和你编�
 		},
 		{
 			"name": "Plugin: MoonToon",
-			"path": "../Plugins/MoonToon/DShader"
+			"path": "../../Plugins/MoonToon/DreamSource/Shader"
 		}
 	],
 	"settings": {
@@ -92,7 +92,7 @@ DreamShaderLang 是**两个相互独立的产品**：Unreal 插件，和你编�
 }
 ```
 
-每个源码根一个 `folders` 条目：工程根永远在第一个、永远是 `"."`（workspace 文件就在里面），然后每个带 `DShader` 文件夹的插件一个，名为 `Plugin: <Name>`，路径相对 workspace 文件（没有相对形式时 —— 比如另一个盘上的引擎插件 —— 写绝对路径）。 writer 会写出的所有键如下，没有别的键；变化的只有 `folders` 条目的个数。
+每个源码根对应一个 `folders` 条目：工程根始终在第一位，并且始终为 `"."`（工作区文件就位于其中），然后每个附带 `DreamSource/Shader`（或旧版 `DShader`）文件夹的插件各对应一个条目，名称为 `Plugin: <Name>`，并指向相对于工作区文件的路径（没有相对形式时使用绝对路径 —— 例如另一个盘上的引擎插件）。writer 写出的所有键如下；没有其他键，只有 `folders` 条目的数量会变化。
 
 | 键 | 值 | 用途 |
 | :-- | :-- | :-- |
@@ -118,13 +118,13 @@ DreamShaderLang 是**两个相互独立的产品**：Unreal 插件，和你编�
 
 | 步骤 | 动作 | 失败时 |
 | :-- | :-- | :-- |
-| 1 | 重新导出 `material-expressions.json` | 记日志，命令继续 |
-| 2 | 重新导出 `settings.json`，紧接着导出 `pass-keys.json`（自 2.1.0 起） | 记日志，命令继续 |
-| 3 | 重新导出 `substrate-builtins.json` | 记日志，命令继续 |
+| 1 | 重写 `shader.db` 的 `material-expressions` 文档 | 记录日志，命令继续 |
+| 2 | 重写 `settings` 文档，并紧接着重写 `pass-keys`（自 2.1.0 起） | 记录日志，命令继续 |
+| 3 | 重写 `substrate-builtins`、`preprocessor-defines` 和 `builtin-catalog` 文档 | 记录日志，命令继续 |
 | 4 | 写 `DreamShader.code-workspace` | toast + warning，命令**中止** |
 | 5 | 用编辑器打开该 workspace 文件 | toast + warning |
 
-第 1–3 步重写的就是 bridge 在编辑器启动时写的那三份 manifest，所以刚装好的扩展不用重启编辑器就能拿到当前数据。见 [Bridge 产物](bridge.md)。
+第 1–3 步重写的就是 bridge 在编辑器启动时写入的相同文档，因此一分钟前刚安装的扩展无需重启编辑器即可看到当前数据。参见 [Bridge 产物](bridge.md#documents)。
 
 <a id="launch-fallback-chain"></a>
 
@@ -208,29 +208,31 @@ toast 文本和日志文本不同，两者都列出。运行期替换写作 `{Pl
 
 ## 扩展消费什么
 
-扩展读写的每个产物都在 `<Project>/Saved/DreamShader/Bridge/` 下，加上那个回环 WebSocket 端点。
+扩展会读取 `<Project>/Intermediate/DreamSource/shader.db`，读取并写入 `<Project>/Intermediate/DreamSource/Shader/Bridge/` 下的文件，并与回环 WebSocket 端点通信。完整的 schema 参见 [Editor bridge](bridge.md)。
 
 | 产物 | 方向 | 内容 |
 | :-- | :-- | :-- |
-| `Requests/*.json` | 扩展 → 编辑器 | 重编译、清理、单次预览和 `reveal-node` 命令 |
-| `diagnostics.json` | 编辑器 → 扩展 | 当前全部诊断，按源文件分组 |
-| `diagnostics/index.json` + `diagnostics/<md5>.json` | 编辑器 → 扩展 | 同一份数据按文件分片，便于增量读取 |
-| `bridge.db` | 编辑器 → 扩展 | 诊断和三份 manifest 的 SQLite 镜像 |
-| `material-expressions.json` | 编辑器 → 扩展 | 反射得到的 `UMaterialExpression` 目录，用于 [`UE.Expression`](../builtins/ue-expression.md) 补全（自 1.2.10 起） |
-| `settings.json` | 编辑器 → 扩展 | `ShadingModel` / `BlendMode` / `MaterialDomain` 别名表 |
-| `substrate-builtins.json` | 编辑器 → 扩展 | 带 snippet 的 [`Substrate.*`](../builtins/substrate.md) 目录；UE 5.4 以下 `supported: false` |
-| `pass-keys.json`（自 2.1.0 起） | 编辑器 → 扩展 | `.dsp` 能写什么，供补全：注入点、管线 / buffer / pass 的键、各种取值、工程的 pass 层名；UE 5.8 以下 `supported: false`。没有 `bridge.db` 表 |
-| `dreamshader-builtin-catalog.json`（自 2.0.0 起） | 编辑器 → 扩展 | 绑定器自己的节点目录 —— `UE.` / `Substrate.` 补全的来源；`dsc export-catalog` 也写它 |
-| `../Index/<root>/<source>.index.json`（自 2.0.0 起） | 编辑器 → 扩展 | 每个源文件的符号索引，每次编译（失败的也算）之后刷新 |
-| `preview.json` + `Preview/*.png` | 编辑器 → 扩展 | 单次预览的结果清单和图片 |
-| `status.json` | 编辑器 → 扩展 | 心跳与身份 —— **文件缺失就是「编辑器没在运行」**（自 1.6.0 起） |
-| `Responses/<requestId>.json` | 编辑器 → 扩展 | 带 `requestId` 的请求的回复（自 1.6.0 起） |
-| `owner.lock` | 编辑器内部 | 哪个编辑器持有本工程的 bridge（自 1.8.0 起） |
+| `Bridge/Requests/*.json` | 扩展 → 编辑器 | 重新编译、清理、单次预览和 `reveal-node` 命令 |
+| `shader.db` 中的 `diagnostics` 表 | 编辑器 → 扩展 | 当前全部诊断，每个源文件一行 —— [diagnostics](bridge.md#diagnostics) |
+| `shader.db` 的 `material-expressions` 文档 | 编辑器 → 扩展 | 反射得到的 `UMaterialExpression` 目录，用于 [`UE.Expression`](../builtins/ue-expression.md) 补全（自 1.2.10 起）；也可在 `material_expressions` 中逐行查看 |
+| `shader.db` 的 `settings` 文档 | 编辑器 → 扩展 | `ShadingModel` / `BlendMode` / `MaterialDomain` 别名表；也可在 `settings_mappings` 中逐行查看 |
+| `shader.db` 的 `substrate-builtins` 文档 | 编辑器 → 扩展 | 带代码片段的 [`Substrate.*`](../builtins/substrate.md) 目录；在 UE 5.4 以下为 `supported: false`；也可在 `substrate_builtins` 中逐行查看 |
+| `shader.db` 的 `pass-keys` 文档（自 2.1.0 起） | 编辑器 → 扩展 | `.dsp` 可写的内容，用于补全：注入点、pipeline / buffer / pass 键、值拼写、项目的 pass 层名称；在 UE 5.8 以下为 `supported: false`。没有对应的行表 |
+| `shader.db` 的 `preprocessor-defines` 文档 | 编辑器 → 扩展 | `#if` 所读取的 define 表 |
+| `shader.db` 文档 `builtin-catalog`（自 2.0.0 起） | 编辑器 → 扩展 | 绑定器自己的节点目录 —— `UE.` / `Substrate.` 补全的来源；`dsc export-catalog` 也会写入它 |
+| `shader.db` 表 `source_index`（自 2.0.0 起） | 编辑器 → 扩展 | 每个源文件的[符号索引](bridge.md#symbol-index)，每次编译后刷新，失败的编译也算 |
+| `shader.db` 文档 `preview` + `Shader/Preview/*.png` | 编辑器 → 扩展 | 单次预览的结果和图片 |
+| `Bridge/status.json` | 编辑器 → 扩展 | 心跳与身份 —— **文件缺失意味着「编辑器没在运行」**（自 1.6.0 起） |
+| `Bridge/Responses/<requestId>.json` | 编辑器 → 扩展 | 对携带 `requestId` 的请求的回复（自 1.6.0 起） |
+| `Bridge/owner.lock` | 编辑器内部 | 本工程的 bridge 归哪个编辑器所有（自 1.8.0 起） |
 | `ws://127.0.0.1:17864` | 双向 | 带轨道控制和断点的流式预览 |
 
 **警告：**
 
-`bridge.db` 从插件这一侧看是 **只写** 的，而且不是持久状态：bridge 启动时 *和* 关闭时都会删掉它，每个写入者都在事务里整表替换。插件里没有任何东西读回过一行。把它当作 JSON 的一个便于查询的镜像，只在编辑器运行期间有效 —— 绝不要拿它存客户端状态。
+`shader.db` **由插件写入、由客户端读取**；插件中没有任何代码会把 diagnostics 或 document 行读回来。bridge 所有者启动时，`diagnostics` 表和 `preview` 文档会被**清空**；关闭时则保留它们，因此编辑器关闭后仍能看到最后一次诊断。文件本身从不被删除，所以语言服务器可能一直持有它。每个写入者都在一个事务内替换自己的行。请把它当作编辑器的输出，绝不要当作存放客户端状态的地方。
+
+> [!NOTE]
+> 在 DreamSource 布局之前，这些是 `Saved/DreamShader/Bridge/` 下的 JSON 文件（`diagnostics.json`、`diagnostics/`、`material-expressions.json`、`settings.json`、`substrate-builtins.json`、`pass-keys.json`、`dreamshader-builtin-catalog.json`、`preview.json`）、`bridge.db` 镜像和 `Saved/DreamShader/Index/`。插件不再写入其中任何一个；知道该布局的扩展只在 `shader.db` 不存在时才回退到它们。
 
 <a id="is-the-editor-alive"></a>
 
@@ -238,7 +240,7 @@ toast 文本和日志文本不同，两者都列出。运行期替换写作 `{Pl
 
 （自 1.6.0 起）
 
-在此之前，客户端想知道有没有编辑器在跑，唯一的办法是找 `bridge.db` 然后祈祷。现在 bridge 每 2 秒重写一次 `status.json`，并在 **退出时删除** 它 —— 所以文件缺失确定地意味着「没在运行」，客户端可以立刻回退，而不必等一个存活窗口过期。
+在此之前，客户端想知道有没有编辑器在跑，唯一的办法是找旧的 `bridge.db` 然后祈祷。现在 bridge 每 2 秒重写一次 `status.json`，并在**退出时删除**它 —— 所以文件缺失确定地意味着「没在运行」，客户端可以立刻回退，而不必等一个存活窗口过期。
 
 | 字段 | 说明 |
 | :-- | :-- |
@@ -262,7 +264,7 @@ toast 文本和日志文本不同，两者都列出。运行期替换写作 `{Pl
 
 | 项目 | 值 |
 | :-- | :-- |
-| 目录 | `<Project>/Saved/DreamShader/Bridge/Requests/` |
+| 目录 | `<Project>/Intermediate/DreamSource/Shader/Bridge/Requests/` |
 | 发现方式 | `*.json`，只看文件，**不递归** |
 | 轮询间隔 | `0.1 s` |
 | 消费方式 | 每个发现的文件都在该轮循环结束时**被删除** |
@@ -275,7 +277,7 @@ toast 文本和日志文本不同，两者都列出。运行期替换写作 `{Pl
 | `recompile` | `scope: "all"` | 重建依赖图，把每个源码根的每个源文件 —— `.dsm`、`.dsf`、`.dss`、`.dsi`、`.dsp`，某源码根 `Packages` 下的 `.dsm` 除外 —— 强制排入队列 | 立即，作为 *queued* |
 | `recompile` | `scope: "file"`、`sourceFile` | 把一个文件强制排进防抖队列 | **那次编译完成时** |
 | `cleanGeneratedShaders` | —— | 删掉生成的 `*.ush` include，然后把一次全量重扫排入队列 | 立即 |
-| `previewMaterial` | `sourceFile` | 同步渲染一次预览并写 `preview.json`；`sourceFile` 是 `.dss`、`.dsi` 或 `.dsm` | 立即，带渲染结果 |
+| `previewMaterial` | `sourceFile` | 同步渲染一次预览并写入 `shader.db` 的 `preview` 文档；`sourceFile` 是 `.dss`、`.dsi` 或 `.dsm` | 立即，带渲染结果 |
 | `reveal-node` （自 2.0.0 起） | `file`、`line` | 找到那一行生成的节点，打开它所属资产的材质编辑器并选中它 | 立即，带资产路径和表达式 GUID |
 
 带 `requestId` 的请求会在 `Responses/<requestId>.json` 里被回答 （自 1.6.0 起），字段是 `protocol`、`requestId`、`ok`、`durationMs`、`message` 和 `diagnostics`。写入是原子的 —— 先写在目标旁边，再改名 —— 所以「出现」和「完整」是同一个事件；上个会话遗留的回复在启动时被删掉。
@@ -305,7 +307,7 @@ plugin so the two match.
 
 ### 扩展读到的诊断
 
-`diagnostics.json` 的形状是 `{ "version": 1, "updatedAtUtc": "…", "files": [ { "path": "…", "diagnostics": [ … ] } ] }`。可选字段为空时整条省略。
+`shader.db` 的 `diagnostics` 表中每一行存放一个文件的条目，即 `{ "path": "…", "diagnostics": [ … ] }`；这些行合起来构成 `diagnostics.json` 过去具有的形状，即 `{ "version": 1, "updatedAtUtc": "…", "files": [ … ] }`。可选字段为空时整条省略。
 
 | 字段 | 出现时机 | 值 |
 | :-- | :-- | :-- |
@@ -389,14 +391,14 @@ plugin so the two match.
 
 ## DreamShader 2.0 源文件
 
-（自 2.0.0 起） `.dss` 与 `.dsi` 文件以语言 **DreamShader 2.0**（language id `dreamshader-dss`，扩展 2.0.0）打开，有自己的语法高亮、代码片段、`#pragma region` 与 `#if` 的折叠，以及回车后自动续写的 `///`。`.dsp` 文件以 `dreamshader-dsp` 打开（扩展 2.1.0）（自 2.1.0 起），补全来自 `pass-keys.json`，它的符号索引多一个 `pipeline` 段 —— 语言本身见 [Custom Pass（.dsp）](../language-v2/passes.md)。
+（自 2.0.0 起）`.dss` 与 `.dsi` 文件以语言 **DreamShader 2.0**（language id `dreamshader-dss`，扩展 2.0.0）打开，有自己的语法、代码片段、对 `#pragma region` 与 `#if` 的折叠，以及按 Enter 后自动续写的 `///`。`.dsp` 文件以 `dreamshader-dsp` 打开（扩展 2.1.0）（自 2.1.0 起），补全来自 `pass-keys` 文档，其符号索引中多一个 `pipeline` 段 —— 语言本身见 [Custom Pass (.dsp)](../language-v2/passes.md)。
 
 扩展不自己去理解 2.0 的文本。2.0 有重载、隐式转换，还有一个认识引擎节点类的绑定器；用 JavaScript 再实现一遍，恰恰会在要紧的地方出错。所以编辑器去问编译器：
 
 | 功能 | 答案来自 |
 | :-- | :-- |
-| 转到定义 · 查找引用 · 悬停 · 大纲 · 签名帮助 · 重命名 | 插件每次编译后写出的**符号索引**：`Saved/DreamShader/Index/<root>/<file>.index.json` |
-| `UE.` 与 `Substrate.` 的补全和悬停 —— 节点名、引脚、属性、Substrate 语法糖实参 | 编辑器加载完成后导出的**内建目录**：`Saved/DreamShader/Bridge/dreamshader-builtin-catalog.json` |
+| 转到定义 · 查找引用 · 悬停 · 大纲 · 签名帮助 · 重命名 | 插件在每次编译后写出的**符号索引**：`Intermediate/DreamSource/shader.db` 中的 `source_index` 表 |
+| `UE.` 与 `Substrate.` 的补全和悬停 —— 节点名、引脚、属性、Substrate 语法糖实参 | 插件在编辑器加载完成后导出的**内置目录**：`shader.db` 中的 `builtin-catalog` 文档 |
 | `#include "` 路径；`BL::` 和其他头文件命名空间；被包含的头文件声明的函数，在一个尚未编译的文件里也能悬停、转到定义和签名帮助（扩展 2.2.0） | **头文件文本**，1.x 和 2.0 一视同仁；索引有答案时由索引先回答 |
 | 诊断 | 与 1.x 一样，走 bridge |
 
@@ -438,7 +440,7 @@ DreamShaderLang: Create DreamShader Noise Material
 
 ## VSCode 设置
 
-这些由扩展声明，以扩展仓库为准。把 workspace 指向 Unreal 项目根目录 —— 或者设置 `dreamshader.projectRoot` —— 这样扩展才能解析 `DShader`、`DShader/Packages` 和 `Saved/DreamShader/Bridge`。
+这些由扩展声明，以扩展仓库为准。让 workspace 指向 Unreal 项目根目录 —— 或者设置 `dreamshader.projectRoot` —— 这样扩展才能解析源码目录（`DreamSource/Shader`，或旧版的 `DShader`）、它的 `Packages` 以及 `Intermediate/DreamSource`。
 
 | 设置 | 默认值 | 用途 |
 | :-- | :-- | :-- |
@@ -474,25 +476,24 @@ DreamShaderLang: Create DreamShader Noise Material
 在一个默认项目上执行 *Tools ▸ DreamShader ▸ Open Dream Shader Workspace (VSCode)* 会动到：
 
 ```text
-<Project>/DShader/DreamShader.code-workspace                    rewritten
-<Project>/Saved/DreamShader/Bridge/material-expressions.json    rewritten
-<Project>/Saved/DreamShader/Bridge/settings.json                rewritten
-<Project>/Saved/DreamShader/Bridge/pass-keys.json               rewritten (since 2.1.0)
-<Project>/Saved/DreamShader/Bridge/substrate-builtins.json      rewritten
-<Project>/Saved/DreamShader/Bridge/bridge.db                    tables replaced
+<Project>/DreamSource/Shader/DreamShader.code-workspace          rewritten
+<Project>/Intermediate/DreamSource/shader.db                     documents material-expressions, settings,
+                                                                 pass-keys (since 2.1.0), substrate-builtins,
+                                                                 preprocessor-defines, builtin-catalog rewritten;
+                                                                 the three row tables replaced
 ```
 
 然后，对一个 `code.cmd` 候选、*Open In New Window* 保持默认时，启动的是：
 
 ```powershell
-%ComSpec% /C ""C:/Users/<user>/AppData/Local/Programs/Microsoft VS Code/bin/code.cmd"  "C:/Projects/MyGame/DShader/DreamShader.code-workspace""
+%ComSpec% /C ""C:/Users/<user>/AppData/Local/Programs/Microsoft VS Code/bin/code.cmd"  "C:/Projects/MyGame/DreamSource/Shader/DreamShader.code-workspace""
 ```
 
 不通过 VSCode，直接让运行中的编辑器重编一个文件：
 
 ```powershell
-$req = @{ action = "recompile"; scope = "file"; sourceFile = "C:/Projects/MyGame/DShader/Materials/M_Sample.dsm" }
-$dir = "C:\Projects\MyGame\Saved\DreamShader\Bridge\Requests"
+$req = @{ action = "recompile"; scope = "file"; sourceFile = "C:/Projects/MyGame/DreamSource/Shader/Materials/M_Sample.dsm" }
+$dir = "C:\Projects\MyGame\Intermediate\DreamSource\Shader\Bridge\Requests"
 $tmp = Join-Path $env:TEMP ("ds-" + [guid]::NewGuid() + ".json")
 $req | ConvertTo-Json | Set-Content -Path $tmp -Encoding utf8
 Move-Item $tmp (Join-Path $dir ([IO.Path]::GetFileName($tmp)))

@@ -8,8 +8,8 @@
 
 | | |
 | :-- | :-- |
-| 永远提交 | 每一个 `.dss`、`.dsi`、`.dsp`、`.dsh`、`.dsm` 和 `.dsf` —— 源码才是材质本身 —— 以及当 `.dsp` 有 HLSL pass 时的 `DShader/.dreampass/` |
-| 永远不提交 | `Intermediate/DreamShader/`、`Saved/DreamShader/` |
+| 永远提交 | 每一个 `.dss`、`.dsi`、`.dsp`、`.dsh`、`.dsm` 和 `.dsf` —— 源码才是材质本身 —— 以及当 `.dsp` 有 HLSL pass 时的 `DreamSource/Shader/.dreampass/` |
+| 永远不提交 | `Intermediate/DreamSource/`（连同 `shader.db`）、`Saved/DreamShader/`，以及 DreamSource 之前的 `Intermediate/DreamShader/` |
 | 由你决定 | 生成出来的 `.uasset` 文件 —— 这一页讲的就是这个决定 |
 | 工具 | [`dsc list-generated`](../tools/commandlet.md#list-generated) —— 不构建任何东西，列出源码会构建的全部资产 |
 | 起始版本 | `2.0.0` |
@@ -173,9 +173,10 @@ git status --porcelain -- Content   # must print nothing
 
 ## 说明
 
-- **`DShader/.dreampass/` 在两种做法下都是源码。** 它装着 `.usf` 文件的快照 —— `.dsp` 管线的 HLSL pass 用的就是这些文件 —— 以及全局 shader 据以构建的 slot 注册表（[HLSL pass](../runtime/hlsl.md#how-the-hlsl-gets-into-the-engine)）。那些 shader 是从快照而不是从正在编辑的文件编译的，所以队友的编辑器和 cook 跑的就是快照：一份缺少这些快照的检出会让每个 slot 都跑到空桩上，直到它的 `.dsp` 文件被重新编译。请把这个文件夹和产生它的 `.dsp` 和 `.usf` 改动一起提交；它里面的冲突靠任取一边、再重新编译 `.dsp` 文件解决，永远不要手改。
-- **`Intermediate/DreamShader/GeneratedShaders/*.ush`** 是 1.x 为 `Function` 块写的东西；2.0.0 起没有编译再往那里写（[生成的 HLSL](generated-hlsl.md#location)）。永远不要提交它； Unreal 自带的忽略规则已经覆盖 `Intermediate/`。
-- **`Saved/DreamShader/`** 装着 dump、索引、迁移源文件的备份和 bridge 的状态。自带的忽略规则也覆盖 `Saved/`；清理之前值得看一眼的只有 `Saved/DreamShader/Migrated/`，因为 [`dsc migrate`](../tools/migrate.md) 把 1.x 原件挪到那里。
+- **`DreamSource/Shader/.dreampass/` 在两种做法下都是源码。** 它装着 `.dsp` 管线的 HLSL pass 所用 `.usf` 文件的快照，以及全局 shader 据以构建的 slot 注册表（[HLSL pass](../runtime/hlsl.md#how-the-hlsl-gets-into-the-engine)）。那些 shader 是从快照而不是从正在编辑的文件编译的，所以队友的编辑器和 cook 跑的就是快照：一份缺少这些快照的检出会让每个 slot 都跑到空桩上，直到它的 `.dsp` 文件被重新编译。请把这个文件夹和产生它的 `.dsp` 和 `.usf` 改动一起提交；它里面的冲突靠任取一边、再重新编译 `.dsp` 文件解决，永远不要手改。
+- **`Intermediate/DreamSource/Shader/GeneratedShaders/*.ush`**（在 [DreamSource 布局](../settings/project.md#dreamsource-layout) 之前是 `Intermediate/DreamShader/GeneratedShaders/`）是 1.x 写入 `Function` 块的位置；自 2.0.0 起没有编译再往那里写（[生成的 HLSL](generated-hlsl.md#location)）。永远不要提交它；Unreal 自带的忽略规则已经覆盖 `Intermediate/`。
+- **`Intermediate/DreamSource/shader.db`** 是编辑器为编辑器扩展写下的诊断信息、清单和符号索引（[Bridge](../tools/bridge.md#shaderdb)）；每个编辑器都会重建它。
+- **`Saved/DreamShader/`** 装着 dump 和迁移源文件的备份（在 DreamSource 布局之前，还有 bridge 的状态和符号索引）。自带的忽略规则也覆盖 `Saved/`；清理之前值得看一眼的只有 `Saved/DreamShader/Migrated/`，因为 [`dsc migrate`](../tools/migrate.md) 把 1.x 原件挪到那里。
 - **自带 DreamShader 源文件的插件**对自己的 `Content/` 面临同样的选择。发布生成资产（做法 B）能让工程在不编译插件的情况下使用它；`-All` 也覆盖插件源码根，所以一份清单两边都够用。
 - **给源文件改名会挪动它的资产。** 在做法 B 下，把改名、新资产和旧资产的删除放进同一个提交；[资产改名同步](../tools/asset-rename-sync.md)会让引用指向新路径。
 - **`list-generated` 列的是源码会构建的东西，不是磁盘上躺着的东西。** 源文件被删掉的生成资产是孤儿，不在清单里；Material Content Browser 会显示它们。

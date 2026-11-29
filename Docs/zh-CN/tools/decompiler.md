@@ -47,13 +47,13 @@
 | `UMaterialFunctionMaterialLayer` | `<SourceDirectory>/Decompiled/Layers/` | `.dsf` |
 | `UMaterialFunctionMaterialLayerBlend` | `<SourceDirectory>/Decompiled/LayerBlends/` | `.dsf` |
 
-`<SourceDirectory>` 是 *Source Directory* 项目设置，默认 `DShader`。layer 和 layer blend 的目录与 `Functions` 是分开的，而且类判定是 blend 优先，所以 layer blend 永远不会落进 `Layers`。
+`<SourceDirectory>` 是项目的源目录，默认为 `DreamSource/Shader`（参见 [DreamSource layout](../settings/project.md#dreamsource-layout)）。layer 和 layer blend 的目录与 `Functions` 是分开的，而且类判定是 blend 优先，所以 layer blend 永远不会落进 `Layers`。
 
 在分类目录内部，资产的 **package path** 变成相对文件路径，每个 package 段一层目录：
 
 ```text
 /Game/Materials/Metal/M_Steel
-  →  <Project>/DShader/Decompiled/Materials/Game/Materials/Metal/M_Steel.dsm
+  →  <Project>/DreamSource/Shader/Decompiled/Materials/Game/Materials/Metal/M_Steel.dsm
 ```
 
 | 规则 | 细节 |
@@ -360,7 +360,7 @@
 
 ```text
 DreamShader decompiled '/Game/Materials/M_Steel.M_Steel' to
-'I:/Project/DShader/Decompiled/Materials/Game/Materials/M_Steel.dsm' (legacy).
+'I:/Project/DreamSource/Shader/Decompiled/Materials/Game/Materials/M_Steel.dsm' (legacy).
 ```
 
 写出的文件：
@@ -407,9 +407,9 @@ Shader(Name="Decompiled/Materials/Game/Materials/M_Steel")
 ## 2.0 反编译器
 
 ```powershell
-./dsc.ps1 decompile /Game/Materials/M_Steel                  # writes DShader/Decompiled/.../M_Steel.dss
+./dsc.ps1 decompile /Game/Materials/M_Steel                  # writes DreamSource/Shader/Decompiled/.../M_Steel.dss
 ./dsc.ps1 decompile /Game/Materials/MI_Steel_Worn            # a material instance: MI_Steel_Worn.dsi
-./dsc.ps1 decompile -SourceFile DShader/Functions/Lib.dss    # every asset that source builds, in one file
+./dsc.ps1 decompile -SourceFile DreamSource/Shader/Functions/Lib.dss    # every asset that source builds, in one file
 ./dsc.ps1 decompile /Game/Materials/M_Steel -Format Legacy   # the 1.x text described above
 ```
 
@@ -441,8 +441,8 @@ Substrate 节点按源码使用的名字写出 —— `Substrate.Slab(...)`，�
 *（自 2.1.0 起）* `UDreamPassPipeline` 没有图可导入。它的字段被读回成 [`.dsp`](../language-v2/passes.md) 所绑定的那个 payload —— 即发射器所应用的映射反过来跑 —— 然后打印器把那个 payload 写成 `.dsp`：`#pragma pipeline`、uniform、buffer 和 pass，按资产的顺序，并省略每一个会读回成默认值的键。
 
 ```powershell
-./dsc.ps1 decompile /Game/Passes/CP_Highlight                # DShader/Decompiled/Pipelines/Game/Passes/CP_Highlight.dsp
-./dsc.ps1 decompile -SourceFile DShader/Passes/CP_Highlight.dsp
+./dsc.ps1 decompile /Game/Passes/CP_Highlight                # DreamSource/Shader/Decompiled/Pipelines/Game/Passes/CP_Highlight.dsp
+./dsc.ps1 decompile -SourceFile DreamSource/Shader/Passes/CP_Highlight.dsp
 ./dsc.ps1 decompile /Game/Passes/CP_Highlight -Out Work/CP_Highlight.dsp
 ```
 

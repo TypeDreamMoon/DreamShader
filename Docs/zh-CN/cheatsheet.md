@@ -18,14 +18,14 @@
 | `.dsh` | 共享辅助函数，通过 `#include "Path/File.dsh"` 引入 | 其自身不构建任何内容 |
 | `.dsm` / `.dsf` | 1.x 语言；仍可构建，新源码请写为 `.dss` | 与 1.x 相同 |
 
-`DShader/Props/M_Crate.dss` 配合 `export void M_Crate(…)` 构建出 `/Game/Props/M_Crate`：`DShader/` 下的文件夹，加上 `export` 的名称。`/// @name Other` 可重命名该资产。
+`DreamSource/Shader/Props/M_Crate.dss` 配合 `export void M_Crate(…)` 构建出 `/Game/Props/M_Crate`：`DreamSource/Shader/` 下的文件夹，加上 `export` 的名称。`/// @name Other` 可重命名该资产。
 
 <a id="a-material"></a>
 
 ## 一个材质
 
 ```hlsl
-// DShader/CheatSheet/M_CheatSheetSurface.dss -- a lit, textured surface with an optional pulsing edge glow
+// DreamSource/Shader/CheatSheet/M_CheatSheetSurface.dss -- a lit, textured surface with an optional pulsing edge glow
 #pragma material(Domain = Surface, BlendMode = Opaque, ShadingModel = DefaultLit)
 
 /// @group Surface   @sort 10   @default /Engine/EngineResources/WhiteSquareTexture
@@ -76,7 +76,7 @@ export void M_CheatSheetSurface(inout material m)   // the entry: this signature
 ## 一个 UI 材质
 
 ```hlsl
-// DShader/CheatSheet/M_CheatSheetPanel.dss -- a translucent UI panel: a soft vertical gradient and a scrolling band
+// DreamSource/Shader/CheatSheet/M_CheatSheetPanel.dss -- a translucent UI panel: a soft vertical gradient and a scrolling band
 #pragma material(Domain = UI, BlendMode = Translucent, ShadingModel = Unlit)
 
 /// @group Panel   @sort 10   @desc Base colour; alpha scales the opacity
@@ -154,7 +154,7 @@ static const <Type> <Name> = <value>;     // a constant, folded where it is used
 ## 材质函数
 
 ```hlsl
-// DShader/CheatSheet/MF_CheatSheetTiling.dss -- a material function: tiled UV plus the cell index
+// DreamSource/Shader/CheatSheet/MF_CheatSheetTiling.dss -- a material function: tiled UV plus the cell index
 /// @library CheatSheet|UV
 /// @param UV       The coordinates to tile.
 /// @param Scale    Tiles per UV unit.
@@ -182,7 +182,7 @@ export float2 MF_CheatSheetTiling(float2 UV, float Scale = 4.0, out float2 Cell)
 ## 实例 — `.dsi`
 
 ```hlsl
-// DShader/CheatSheet/MI_CheatSheetSurface_Red.dsi
+// DreamSource/Shader/CheatSheet/MI_CheatSheetSurface_Red.dsi
 #pragma instance(Parent = "M_CheatSheetSurface")
 
 uniform float4 Tint = float4(0.9, 0.2, 0.15, 1.0);
@@ -196,7 +196,7 @@ uniform bool UseGlow = false;
 ## Custom Pass 管线 — `.dsp`（UE 5.8+）
 
 ```hlsl
-// DShader/Passes/CP_Highlight.dsp
+// DreamSource/Shader/Passes/CP_Highlight.dsp
 #pragma pipeline(Order = 100)
 
 /// @group Look

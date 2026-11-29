@@ -1,13 +1,15 @@
 ---
 title: 项目结构
-description: DShader/ 如何组织、六种源文件各存放什么、插件如何贡献自己的源码根、插件拥有哪些目录，以及决定哪些内容会被编译的 Package 规则。
+description: DreamSource/Shader/ 如何组织、六种源文件类型各存放什么、插件如何贡献自己的源码根、插件拥有哪些目录，以及决定哪些内容会被编译的 Package 规则。
 ---
 
-DreamShaderLang 源文件位于项目根目录下的一个目录中——默认是 `DShader`，由 *Project Settings ▸ DreamPlugin ▸ Dream Shader ▸ Paths ▸ Source Directory* 设置。相对路径会相对于项目目录解析。
+DreamShaderLang 源文件位于项目根目录下的一个目录中——默认是 `DreamSource/Shader`，由 *Project Settings ▸ Dream Source ▸ Shader ▸ Source Directory* 设置（`Config/DefaultDreamSource.ini`）。相对路径会相对于项目目录解析。每个 Dream 插件都将自己的源文件并排放在 `DreamSource/` 下。
+
+采用 DreamSource 布局之前的项目会将其源文件保留在 `DShader/` 中，在 `DreamSource/Shader/` 不存在时仍会读取该目录；编辑器会提示将其移动——见 [DreamSource 布局](../settings/project.md#dreamsource-layout)。
 
 源目录、其 `Packages` 子文件夹以及生成的 shader 目录由插件在模块启动时创建——也就是编辑器首次启动时，无论你是否编写过任何源文件。
 
-（自 1.6.0 起）它不再是唯一的根：**每个启用了 `DShader` 文件夹的插件都会贡献一个自己的源根**——见下方的[插件源码根](#plugin-source-roots)。
+（自 1.6.0 起）它不再是唯一的根：**每个启用了 `DreamSource/Shader` 文件夹（或旧式 `DShader` 文件夹）的插件都会贡献一个自己的源根**——见下方的[插件源码根](#plugin-source-roots)。
 
 <a id="six-kinds-of-source-file"></a>
 
@@ -32,38 +34,43 @@ DreamShaderLang 源文件位于项目根目录下的一个目录中——默认�
 
 ```text
 MyProject/
-├─ DShader/
-│  ├─ Materials/
-│  │  ├─ M_Sample.dss
-│  │  └─ M_Legacy.dsm
-│  ├─ Functions/
-│  │  ├─ F_Tint.dss
-│  │  └─ F_Old.dsf
-│  ├─ Instances/
-│  │  └─ MI_Sample_Red.dsi
-│  ├─ Passes/
-│  │  ├─ P_Outline.dsp
-│  │  └─ M_OutlineComposite.dss
-│  ├─ Shared/
-│  │  ├─ Common.dsh
-│  │  └─ Color.dsh
-│  ├─ VirtualFunctions/
-│  │  └─ Engine.dsh
-│  ├─ Decompiled/
-│  │  ├─ Materials/
-│  │  └─ Functions/
-│  ├─ Packages/
-│  │  └─ @typedreammoon/
-│  │     └─ dream-noise/
-│  │        ├─ dreamshader.package.json
-│  │        └─ Library/
-│  │           └─ Noise.dsh
-│  ├─ .dreampass/
-│  ├─ DreamShader.code-workspace
-│  └─ dreamshader.lock.json
+├─ DreamSource/
+│  └─ Shader/
+│     ├─ Materials/
+│     │  ├─ M_Sample.dss
+│     │  └─ M_Legacy.dsm
+│     ├─ Functions/
+│     │  ├─ F_Tint.dss
+│     │  └─ F_Old.dsf
+│     ├─ Instances/
+│     │  └─ MI_Sample_Red.dsi
+│     ├─ Passes/
+│     │  ├─ P_Outline.dsp
+│     │  └─ M_OutlineComposite.dss
+│     ├─ Shared/
+│     │  ├─ Common.dsh
+│     │  └─ Color.dsh
+│     ├─ VirtualFunctions/
+│     │  └─ Engine.dsh
+│     ├─ Decompiled/
+│     │  ├─ Materials/
+│     │  └─ Functions/
+│     ├─ Packages/
+│     │  └─ @typedreammoon/
+│     │     └─ dream-noise/
+│     │        ├─ dreamshader.package.json
+│     │        └─ Library/
+│     │           └─ Noise.dsh
+│     ├─ .dreampass/
+│     ├─ DreamShader.code-workspace
+│     └─ dreamshader.lock.json
 ├─ Intermediate/
-│  └─ DreamShader/
-│     └─ GeneratedShaders/
+│  └─ DreamSource/
+│     ├─ shader.db
+│     └─ Shader/
+│        ├─ Bridge/
+│        ├─ Preview/
+│        └─ GeneratedShaders/
 └─ Plugins/
    └─ DreamShader/
 ```
@@ -79,18 +86,19 @@ MyProject/
 ```text
 Plugins/
 └─ MoonToon/
-   ├─ DShader/
-   │  ├─ Materials/
-   │  │  └─ M_Toon.dss
-   │  ├─ Shared/
-   │  │  └─ Toon.dsh
-   │  └─ Packages/
+   ├─ DreamSource/
+   │  └─ Shader/
+   │     ├─ Materials/
+   │     │  └─ M_Toon.dss
+   │     ├─ Shared/
+   │     │  └─ Toon.dsh
+   │     └─ Packages/
    └─ MoonToon.uplugin
 ```
 
 | 行为 | 规则 |
 | :-- | :-- |
-| 发现 | 无需配置。开关是 *Project Settings ▸ … ▸ Paths ▸ **Scan Plugin Source Directories***（默认开启） |
+| 发现 | 无需配置：`<Plugin>/DreamSource/Shader`，否则使用旧式 `<Plugin>/DShader`（会记录为已弃用；绝不会同时使用两者）。开关是 *Project Settings ▸ … ▸ Paths ▸ **Scan Plugin Source Directories***（默认开启） |
 | 默认资产目标 | 插件根下的文件会生成到**其自身插件的挂载点**——`/MoonToon`，而不是 `/Game`。在 1.x 文件中，只有缺失或全为空白字符的 `Root` 才会被默认化，因此 `Root="/"` 会重新选择回到 `/Game` |
 | 导入 | **相对路径永不跨越根。** 文件只会相对于其自身所在的根以及该根的 `Packages` 解析；要使用另一个根中的 header，请写入以 `/` 开头的路径（先找自己的根，再找其他根）、复制它，或将其作为 Package 交付——见[导入](../language/import.md#crossing-a-root-deliberately) |
 | 可写性 | **只有项目根可写。** VirtualFunction 同步会跳过插件根下的文件，并且对于插件随附的源文件，*Adopt* 会被禁用：插件按其作者撰写的样子交付其定义 |
@@ -101,11 +109,11 @@ Plugins/
 
 **警告：**
 
-与现有根**重叠**的插件 `DShader` 文件夹会被忽略并给出警告，而不是让一个文件有两个所有者。当 *Source Directory* 指向某个插件文件夹，或指向包含某个插件文件夹的位置时，就会发生这种情况。
+与现有根**重叠**的插件源码文件夹会被忽略并给出警告，而不是让一个文件有两个所有者。当 *Source Directory* 指向某个插件文件夹，或指向包含某个插件文件夹的位置时，就会发生这种情况。
 
 **注意：**
 
-根列表会被缓存，仅在 *Source Directory* 或扫描开关发生变化时，或在 Material Content Browser 中刷新时才会重建——这也是拾取你刚创建的 `DShader` 文件夹或会话中途挂载的插件的方式。但**监视器只在启动时注册一次**，因此对于会话中途出现的根，其 *Auto Compile On Save* 要等到下次编辑器启动才会开始工作。
+根列表会被缓存，仅在 *Source Directory* 或扫描开关发生变化时，或在 Material Content Browser 中刷新时才会重建——这也是拾取你刚创建的插件源码文件夹或会话中途挂载的插件的方式。但**监视器只在启动时注册一次**，因此对于会话中途出现的根，其 *Auto Compile On Save* 要等到下次编辑器启动才会开始工作。
 
 <a id="directory-roles"></a>
 
@@ -113,22 +121,24 @@ Plugins/
 
 | 目录 | 归属 | 内容 |
 | --- | --- | --- |
-| `DShader/` | 你 | 源根。按你喜欢的任何方式组织；此处的布局是约定，而非规则。 |
-| `DShader/Materials/` | 你 | 材质源文件，`.dss` 或 `.dsm`，通常一个文件一个材质。 |
-| `DShader/Functions/` | 你 | 材质函数：带导出函数的 `.dss`，或 1.x 的 `.dsf`。 |
-| `DShader/Instances/` | 你 | `.dsi` 材质实例。 |
-| `DShader/Shared/` | 你 | 项目内部的 `.dsh` header。 |
-| `DShader/VirtualFunctions/` | 编辑器 | *CreateVirtualFunction* 为现有 `UMaterialFunction` 写入声明的位置。 |
-| `DShader/Decompiled/` | 编辑器 | *Export .dss* / *Export .dsi* / *Export Legacy .dsm / .dsf* 的输出，分为 `Materials`、`Functions`、`Layers`、`LayerBlends`。 |
-| `DShader/Packages/` | 扩展 | 已安装的共享库。始终是源根下那个字面量子文件夹 `Packages`；不能单独配置。 |
-| `DShader/.dreampass/`（自 2.1.0 起） | 插件 | Custom Pass HLSL 的快照；只有通过预检查的才会进入全局 shader 槽位。随源文件一起提交。 |
-| `DShader/DreamShader.code-workspace` | 插件 | 每次 *Open Dream Shader Workspace* 时整体重写。 |
-| `DShader/dreamshader.lock.json` | 扩展 | 记录已安装的 Package 版本。插件既不读取也不写入它。 |
-| `Intermediate/DreamShader/GeneratedShaders/` | 插件 | 映射到 `/DreamShaderGenerated`。（自 2.0.0 起）`Function` 的 HLSL 会写入其 Custom 节点，因此编译不会写入此处；在此发现的 `.ush` 是 1.x 构建遗留的，*Clean Generated Shaders* 会将其删除。 |
+| `DreamSource/Shader/` | 你 | 源根。按你喜欢的任何方式组织；此处的布局是约定，而非规则。 |
+| `DreamSource/Shader/Materials/` | 你 | 材质源文件，`.dss` 或 `.dsm`，通常一个文件一个材质。 |
+| `DreamSource/Shader/Functions/` | 你 | 材质函数：带导出函数的 `.dss`，或 1.x 的 `.dsf`。 |
+| `DreamSource/Shader/Instances/` | 你 | `.dsi` 材质实例。 |
+| `DreamSource/Shader/Shared/` | 你 | 项目内部的 `.dsh` 头文件。 |
+| `DreamSource/Shader/VirtualFunctions/` | 编辑器 | *CreateVirtualFunction* 为现有 `UMaterialFunction` 写入声明的位置。 |
+| `DreamSource/Shader/Decompiled/` | 编辑器 | *Export .dss* / *Export .dsi* / *Export Legacy .dsm / .dsf* 的输出，分为 `Materials`、`Functions`、`Layers`、`LayerBlends`。 |
+| `DreamSource/Shader/Packages/` | 扩展 | 已安装的共享库。始终是源根下那个字面量子文件夹 `Packages`；不能单独配置。 |
+| `DreamSource/Shader/.dreampass/`（自 2.1.0 起） | 插件 | Custom Pass HLSL 的快照；只有通过预检查的才会进入全局 shader 槽位。随源文件一起提交。 |
+| `DreamSource/Shader/DreamShader.code-workspace` | 插件 | 每次 *Open Dream Shader Workspace* 时整体重写。 |
+| `DreamSource/Shader/dreamshader.lock.json` | 扩展 | 记录已安装的 Package 版本。插件既不读取也不写入它。 |
+| `Intermediate/DreamSource/Shader/GeneratedShaders/` | 插件 | 映射到 `/DreamShaderGenerated`。（自 2.0.0 起）`Function` 的 HLSL 会写入其 Custom 节点，因此编译不会写入此处；在此发现的 `.ush` 是 1.x 构建遗留的，*Clean Generated Shaders* 会将其删除。 |
+| `Intermediate/DreamSource/shader.db` | 插件 | 诊断信息、补全清单以及供编辑器扩展使用的符号索引；由编辑器重建 —— 参见 [Bridge](../tools/bridge.md#shaderdb)。 |
+| `Intermediate/DreamSource/Shader/Bridge/`, `…/Preview/` | 插件 | Bridge 的请求与响应文件、`status.json`、`owner.lock`；以及一次性预览图像。 |
 
 **警告：**
 
-`DreamShader.code-workspace` 在每次调用时都从固定对象序列化而来——从不读取、合并或保留。手动添加的 `launch`、`tasks`、`extensions` 或额外的 `settings` 都会被销毁。请将个人配置保存在 `DShader/.vscode/settings.json` 中，该命令永远不会触碰它。
+`DreamShader.code-workspace` 在每次调用时都从固定对象序列化而来 —— 从不读取、合并或保留。手动添加的 `launch`、`tasks`、`extensions` 或额外的 `settings` 都会被销毁。请将个人配置保存在 `DreamSource/Shader/.vscode/settings.json` 中，该命令永远不会触碰它。
 
 <a id="naming-conventions"></a>
 
@@ -180,7 +190,7 @@ import "@typedreammoon/dream-noise/Library/Noise.dsh";
 | 请求材质函数的包头 —— `/// @generate`、`#pragma generate`、1.x `Generate =` | 那些材质函数 |
 | 包中的其他任何内容 —— `Examples/`、`Assets` 之外的 `.dss` 或 `.dsf` | 什么都不会构建，在任何路径上 |
 
-要以示例为例，把它从 `DShader/Packages` 复制到 `DShader/` 下的某处。直到 2.1.2，包中 `Assets` 之外的 `.dsf`、`.dss`、`.dsi` 或 `.dsp` 会被文件监视器和 *Recompile DSM* 编译，但不会被 `compile -All`、cook 和 Material Content Browser 编译；请把这类源文件移到 `Assets` 下。见[包 ▸ 包资产](../tools/packages.md#package-assets)。
+要使用示例，请把它从 `DreamSource/Shader/Packages` 复制到 `DreamSource/Shader/` 下的某处。直到 2.1.2，包中 `Assets` 之外的 `.dsf`、`.dss`、`.dsi` 或 `.dsp` 会被文件监视器和 *Recompile DSM* 编译，但不会被 `compile -All`、cook 和 Material Content Browser 编译；请把这类源文件移到 `Assets` 下。参见 [Packages ▸ Package assets](../tools/packages.md#package-assets)。
 
 **注意：**
 
@@ -195,14 +205,14 @@ import "@typedreammoon/dream-noise/Library/Noise.dsh";
 | 内容 | 是否提交？ |
 | --- | --- |
 | 每个源文件 —— `.dss`、`.dsi`、`.dsp`、`.dsh`、`.dsm`、`.dsf` | 提交 —— 这就是材质逻辑 |
-| `DShader/.dreampass/` | 提交，当你使用 Custom Pass 时 —— HLSL pass 的快照 |
+| `DreamSource/Shader/.dreampass/` | 提交，当你使用 Custom Pass 时 —— HLSL pass 的快照 |
 | `dreamshader.lock.json` | 提交，如果团队会安装包 |
-| `Config/DefaultEngine.ini` | 提交 —— 项目设置存在这里并共享 |
-| `DShader/Packages/` | 团队自定：提交它，或按锁定文件重新安装 |
+| `Config/DefaultEngine.ini`, `Config/DefaultDreamSource.ini` | 提交 —— 项目设置存在这里并共享 |
+| `DreamSource/Shader/Packages/` | 团队自定：提交它，或按锁定文件重新安装 |
 | 生成的 `.uasset` | 两种做法都行 —— 只提交源文件并在 CI 中重新生成，或者把生成资产也提交；见[版本控制](../generation/source-control.md) |
-| `Intermediate/DreamShader/` | 不提交 |
+| `Intermediate/DreamSource/`（以及遗留的 `Intermediate/DreamShader/`） | 不提交 |
 
-团队内统一一个 *Source Directory*，这样导入在每台机器上的解析结果才一致。构建键按项目相对路径记录源文件（自 2.1.1 起），所以另一份检出不会把每个资产都重建一遍。插件的 `DShader` 文件夹随插件一起提交 —— 它和插件的 `Content/` 属于同一份交付物。
+团队内统一一个 *Source Directory*，这样导入在每台机器上的解析结果才一致。构建键按项目相对路径记录源文件（自 2.1.1 起），所以另一份检出不会把每个资产都重建一遍。插件的 `DreamSource/Shader` 文件夹随插件一起提交 —— 它和插件的 `Content/` 属于同一份交付物。
 
 <a id="next"></a>
 

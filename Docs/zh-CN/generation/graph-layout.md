@@ -82,7 +82,7 @@ will be used.
 选择之前先看看——这会为一个源代码绘制每种 IR 样式，不构建任何东西，只需一秒钟：
 
 ```powershell
-./dsc.ps1 dump-layout DShader/Materials/M_Foo.dss        # …/Saved/DreamShader/Layout/**.svg, one per product and style
+./dsc.ps1 dump-layout DreamSource/Shader/Materials/M_Foo.dss        # …/Saved/DreamShader/Layout/**.svg, one per product and style
 ./dsc.ps1 dump-layout -All -Style Blocks -Json
 ```
 

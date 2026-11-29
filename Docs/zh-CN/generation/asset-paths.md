@@ -72,14 +72,14 @@ ShaderFunction(Name = "<name-path>" [, Root = "<root>"]) { … }
 
 #### 插件源码根的默认值
 
-上表是 **工程根** 的答案。住在插件源码根 —— `<Plugin>/DShader`，见[源代码文件](../language/source-files.md#source-roots) —— 下的源文件，则默认落到那个插件的挂载点，就像它写了 `Root="Plugin.<PluginName>"` 一样。
+上表是**工程根**的答案。位于插件源码根 —— `<Plugin>/DreamSource/Shader`，参见[源代码文件](../language/source-files.md#source-roots) —— 下的源文件，则默认落到该插件的挂载点，就像它写了 `Root="Plugin.<PluginName>"` 一样。
 
 | 源文件 | `Root` | `Name` | Package |
 | :-- | :-- | :-- | :-- |
-| `<Project>/DShader/M.dsm` | *（省略）* | `M_Flat` | `/Game/M_Flat` |
-| `Plugins/MoonToon/DShader/M.dsm` | *（省略）* | `M_Flat` | `/MoonToon/M_Flat` |
-| `Plugins/MoonToon/DShader/M.dsm` | `"/"` | `M_Flat` | `/Game/M_Flat` |
-| `Plugins/MoonToon/DShader/M.dsm` | `Game/Legacy` | `M_Flat` | `/Game/Legacy/M_Flat` |
+| `<Project>/DreamSource/Shader/M.dsm` | *（省略）* | `M_Flat` | `/Game/M_Flat` |
+| `Plugins/MoonToon/DreamSource/Shader/M.dsm` | *（省略）* | `M_Flat` | `/MoonToon/M_Flat` |
+| `Plugins/MoonToon/DreamSource/Shader/M.dsm` | `"/"` | `M_Flat` | `/Game/M_Flat` |
+| `Plugins/MoonToon/DreamSource/Shader/M.dsm` | `Game/Legacy` | `M_Flat` | `/Game/Legacy/M_Flat` |
 
 只有 **省略或全是空白** 的 `Root` 才取默认值，所以 `Root="/"`（或任何显式写法）就是插件根里的文件退回 `/Game` 的办法。默认值按块应用：一个文件可以让它的 `Shader` 块取默认，同时把某个 `ShaderFunction` 钉在 `/Game`。
 
@@ -94,10 +94,10 @@ ShaderFunction(Name = "<name-path>" [, Root = "<root>"]) { … }
 
 | 源文件 | `Root` | `Name` / export | Package |
 | :-- | :-- | :-- | :-- |
-| `DShader/Packages/@scope/lib/Assets/MF_A.dss` | *（省略）* | `MF_A` | `/Game/DreamShaderPackages/scope/lib/MF_A` |
-| `DShader/Packages/@scope/lib/Assets/Noise/MF_B.dss` | *（省略）* | `MF_B` | `/Game/DreamShaderPackages/scope/lib/Noise/MF_B` |
-| `DShader/Packages/lib/Assets/MF_C.dsf` | *（省略）* | `MF_C` | `/Game/DreamShaderPackages/lib/MF_C` |
-| `Plugins/MoonToon/DShader/Packages/lib/Assets/MF_D.dss` | *（省略）* | `MF_D` | `/MoonToon/DreamShaderPackages/lib/MF_D` |
+| `DreamSource/Shader/Packages/@scope/lib/Assets/MF_A.dss` | *（省略）* | `MF_A` | `/Game/DreamShaderPackages/scope/lib/MF_A` |
+| `DreamSource/Shader/Packages/@scope/lib/Assets/Noise/MF_B.dss` | *（省略）* | `MF_B` | `/Game/DreamShaderPackages/scope/lib/Noise/MF_B` |
+| `DreamSource/Shader/Packages/lib/Assets/MF_C.dsf` | *（省略）* | `MF_C` | `/Game/DreamShaderPackages/lib/MF_C` |
+| `Plugins/MoonToon/DreamSource/Shader/Packages/lib/Assets/MF_D.dss` | *（省略）* | `MF_D` | `/MoonToon/DreamShaderPackages/lib/MF_D` |
 
 2.0 的源把它的文件夹加在 `Assets` 下，就像工程源把它的文件夹加在源码根下一样； 1.x 的 `Name=` 则说出它想要的每一个文件夹。显式的 `Root` 仍然优先。见 [Packages ▸ package 资产](../tools/packages.md#package-assets)。
 
@@ -227,9 +227,9 @@ ShaderFunction(Name = "<name-path>" [, Root = "<root>"]) { … }
 
 | 源文件 | 管线 | 导出 buffer 的 render target `Mask` |
 | :-- | :-- | :-- |
-| `<Project>/DShader/Passes/CP_Highlight.dsp` | `/Game/Passes/CP_Highlight` | `/Game/Passes/CP_Highlight_Mask` |
-| `<Project>/DShader/CP_Wind.dsp` | `/Game/CP_Wind` | `/Game/CP_Wind_Mask` |
-| `Plugins/MoonToon/DShader/Passes/CP_Toon.dsp` | `/MoonToon/Passes/CP_Toon` | `/MoonToon/Passes/CP_Toon_Mask` |
+| `<Project>/DreamSource/Shader/Passes/CP_Highlight.dsp` | `/Game/Passes/CP_Highlight` | `/Game/Passes/CP_Highlight_Mask` |
+| `<Project>/DreamSource/Shader/CP_Wind.dsp` | `/Game/CP_Wind` | `/Game/CP_Wind_Mask` |
+| `Plugins/MoonToon/DreamSource/Shader/Passes/CP_Toon.dsp` | `/MoonToon/Passes/CP_Toon` | `/MoonToon/Passes/CP_Toon_Mask` |
 
 | 在该路径上 | 拒绝条件 |
 | :-- | :-- |

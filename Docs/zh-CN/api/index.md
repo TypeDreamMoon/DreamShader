@@ -186,12 +186,12 @@ FDreamShaderModule& Module = FModuleManager::LoadModuleChecked<FDreamShaderModul
 
 ## 插件依赖
 
-`DreamShader.uplugin` 恰好启用了两个其他插件。二者仅由 `DreamShaderEditor` 使用。
+`DreamShader.uplugin` 恰好启用了两个其他插件。二者仅由编辑器模块使用：`DreamShaderEditor` 使用 `WebSocketNetworking`，`DreamShaderEditor` 和 `DreamShaderCompiler` 使用 `SQLiteCore`。
 
 | 插件 | 已启用 | 实际使用位置 |
 | :-- | :-- | :-- |
 | `WebSocketNetworking` | 是 | 仅一处：实时预览 WebSocket 服务器。编辑器桥接按名称加载 `IWebSocketNetworkingModule`，在端口 **17864** 上启动服务器，并将预览帧作为原始二进制 WebSocket 帧流式传输，这些帧携带 `[4-byte length][1-byte type tag][payload]` 信封。见 [编辑器桥接](../tools/bridge.md)。 |
-| `SQLiteCore` | 是 | 两个翻译单元，一个文件：`<Project>/Saved/DreamShader/Bridge/bridge.db`。工作区服务创建架构并写入设置别名、材质表达式和 Substrate 内置表；诊断存储写入 `diagnostics` 表。该数据库是 **VSCode 和 Rider 语言扩展的缓存** —— 插件中没有任何内容会读回它。见 [工作区](../tools/workspace.md)。 |
+| `SQLiteCore` | 是 | 一个文件：`<Project>/Intermediate/DreamSource/shader.db`，通过 `DreamShaderCompiler` 中的 `FDreamShaderDatabase`（它也链接 `SQLiteCore`）。工作区服务写入设置别名、材质表达式和 Substrate 内置表以及清单文档；诊断存储写入 `diagnostics` 表；编译器服务和 `dsc index` 写入 `source_index`。该数据库是 **VSCode 和 Rider 语言扩展的输出** —— 插件中没有任何内容会为了自身工作需要而读回任何一行。见 [Bridge](../tools/bridge.md#shaderdb)。 |
 
 <a id="pages"></a>
 
@@ -291,5 +291,5 @@ void InspectSource(const FString& InPath)
 - [生成](../generation/index.md) —— 发出的资产是什么样子
 - [Commandlet](../tools/commandlet.md) —— `-run=DreamShader`，无头入口点
 - [编辑器桥接](../tools/bridge.md) —— WebSocket 服务器和请求文件协议
-- [工作区](../tools/workspace.md) —— `bridge.db` 缓存和导出的清单
+- [工作区](../tools/workspace.md) —— 它导出的 `shader.db` 文档
 - [贡献](../contributing/index.md) —— 从源码构建插件

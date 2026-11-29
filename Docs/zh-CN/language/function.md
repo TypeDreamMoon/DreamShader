@@ -359,7 +359,7 @@ return <Out0>;                                       // only when the body has n
 ## 示例
 
 ```c
-// DShader/Lib/Color.dsh
+// DreamSource/Shader/Lib/Color.dsh
 
 Function float Luma(in vec3 color)
 {
@@ -414,24 +414,24 @@ Shader(Name="Materials/M_Tinted")
 每次调用都是一个自定义节点。`Luma` 节点的代码——注意函数体自身的 `return`：
 
 ```hlsl
-// Begin DreamShader source: DShader/Lib/Color.dsh
+// Begin DreamShader source: DreamSource/Shader/Lib/Color.dsh
 // DreamShader custom: Luma line 4
 
     return dot(color, float3(0.299, 0.587, 0.114));
-// End DreamShader source: DShader/Lib/Color.dsh
+// End DreamShader source: DreamSource/Shader/Lib/Color.dsh
 ```
 
 `SampleTinted` 节点：引脚 `tex`、`uv`、`tint`；输出 `rgb`（`Float3`）以及附加输出 `alpha`（`Float1`）。其代码声明并返回第一个 `out`，并读取引擎在 `tex` 旁声明的采样器：
 
 ```hlsl
 float3 rgb = (float3)0;
-// Begin DreamShader source: DShader/Lib/Color.dsh
+// Begin DreamShader source: DreamSource/Shader/Lib/Color.dsh
 // DreamShader custom: SampleTinted line 14
 
     float4 texel = Texture2DSample(tex, texSampler, uv);
     rgb   = texel.rgb * tint;
     alpha = texel.a;
-// End DreamShader source: DShader/Lib/Color.dsh
+// End DreamShader source: DreamSource/Shader/Lib/Color.dsh
 return rgb;
 ```
 

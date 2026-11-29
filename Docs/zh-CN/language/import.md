@@ -90,7 +90,7 @@ import '<path>' [;]          // in a .dsm, .dsf or .dsh
 
 | 目录 | 默认值 | 项目设置 |
 | :-- | :-- | :-- |
-| 源目录 | `<Project>/DShader` | *Source Directory* |
+| 源码 | `<Project>/DreamSource/Shader` | *Source Directory* |
 | Packages | `<Source>/Packages` | 推导得到；不能单独配置 |
 
 包含比较在所有平台上都忽略大小写。至于候选最终能不能被找到，仍然走普通的文件存在性检查，遵循文件系统自身的大小写行为。
@@ -101,7 +101,7 @@ import '<path>' [;]          // in a .dsm, .dsf or .dsh
 
 ### 源码根
 
-候选 2 和 3 属于导入文件的**所属根**——该文件所在的源码根。相对 specifier 永不离开它：`Plugins/MoonToon/DShader` 下的 `.dsm` 不能通过写 `Shared/Common.dsh` 够到 `<Project>/DShader`，反过来也一样。
+候选 2 和 3 属于导入文件的**所属根**——该文件所在的源码根。相对 specifier 永不离开它：`Plugins/MoonToon/DreamSource/Shader` 下的 `.dsm` 不能通过写 `Shared/Common.dsh` 够到 `<Project>/DreamSource/Shader`，反过来也一样。
 
 这条规则的存在是为了让添加一个插件不能改变既有 import 的含义。如果项目根是全局兜底，两个都带 `Shared/Common.dsh` 的插件就会按扫描顺序解析，而禁用一个插件会静默改变另一个根的 import 指向。
 
@@ -120,18 +120,18 @@ import '<path>' [;]          // in a .dsm, .dsf or .dsh
 
 包含检查正是阻止相对 specifier 爬出目录树的机制。`..` 段会在检查之前被解析掉，因此：
 
-- 对于直接位于 `DShader` 下的文件，`import "../Secret.dsh"` 解析到源目录之上，因此候选 1 被跳过；候选 2 和 3 会塌缩同样的 `..` 并落在各自的根之外，因此被同样的检查跳过；
-- 对于位于 `DShader/Packages/@scope/pkg/` 下的文件，`..` 可以在 `DShader/Packages` 内任意穿行，因为那才是为它选定的包含根；
+- 对于直接位于 `DreamSource/Shader` 下的文件，`import "../Secret.dsh"` 解析到源目录之上，候选 1 被跳过；候选 2 和 3 会塌缩同样的 `..` 并落在各自的根之外，因此会被同样的检查跳过；
+- 对于位于 `DreamSource/Shader/Packages/@scope/pkg/` 下的文件，`..` 可以在 `DreamSource/Shader/Packages` 内任意穿行，因为那才是为它选定的包含根；
 - 对于不属于任何根的源目录或 packages 目录的源文件，包含根就是它自己的目录，因此没有任何 `..` specifier 能通过候选 1 解析。
 
 <a id="package-style-paths"></a>
 
 ### Package 风格路径
 
-`@scope/name/…` **不是**一种独立的路径语法。`@` 只是普通的目录名字符，像 `"@typedreammoon/dream-noise/Library/Noise.dsh"` 这样的 specifier 能通过候选 3 解析，纯粹是因为磁盘上存在 `DShader/Packages/@typedreammoon/dream-noise/Library/Noise.dsh`。没有 scope 注册表，没有版本解析，也没有被特殊处理的根。
+`@scope/name/…` **不是**一种独立的路径语法。`@` 只是普通的目录名字符，像 `"@typedreammoon/dream-noise/Library/Noise.dsh"` 这样的 specifier 能通过候选 3 解析，纯粹是因为磁盘上存在 `DreamSource/Shader/Packages/@typedreammoon/dream-noise/Library/Noise.dsh`。没有 scope 注册表，没有版本解析，也没有被特殊处理的根。
 
 > [!NOTE]
-> 候选 1 和 2 仍然会先被尝试。放在导入方文件旁边、或者放在 `DShader` 下的同名 `@typedreammoon/dream-noise/Library/Noise.dsh` 文件，会遮蔽 package 里的那一份。
+> 候选 1 和 2 仍然会先被尝试。放在导入方文件旁边、或者放在 `DreamSource/Shader` 下的名为 `@typedreammoon/dream-noise/Library/Noise.dsh` 的文件，会遮蔽 package 里的那一份。
 
 这套约定假定的目录布局见 [Package](../tools/packages.md)。
 
@@ -182,7 +182,7 @@ import '<path>' [;]          // in a .dsm, .dsf or .dsh
 ## 示例
 
 ```text
-<Project>/DShader/
+<Project>/DreamSource/Shader/
 ├── Materials/
 │   └── M_Water.dsm
 ├── Shared/
@@ -195,7 +195,7 @@ import '<path>' [;]          // in a .dsm, .dsf or .dsh
 ```
 
 ```c
-// DShader/Shared/Common.dsh
+// DreamSource/Shader/Shared/Common.dsh
 Namespace(Name="Common")
 {
     Function ApplyTint(in vec3 color, in vec3 tint, out vec3 result) {
@@ -205,9 +205,9 @@ Namespace(Name="Common")
 ```
 
 ```c
-// DShader/Materials/M_Water.dsm
-import "Shared/Common";                                   // -> DShader/Shared/Common.dsh
-import '@typedreammoon/dream-noise/Library/Noise.dsh';    // -> DShader/Packages/@typedreammoon/...
+// DreamSource/Shader/Materials/M_Water.dsm
+import "Shared/Common";                                   // -> DreamSource/Shader/Shared/Common.dsh
+import '@typedreammoon/dream-noise/Library/Noise.dsh';    // -> DreamSource/Shader/Packages/@typedreammoon/...
 
 Shader(Name="Materials/M_Water")
 {
@@ -223,9 +223,9 @@ Shader(Name="Materials/M_Water")
 }
 ```
 
-第一条路径没有扩展名，所以会追加 `.dsh`；`M_Water.dsm` 旁边不存在候选 1，所以候选 2 在 `DShader` 下找到了它。第二条只有候选 3 能找到。两条指令都随意省略或包含 `;`。
+第一条路径没有扩展名，所以会追加 `.dsh`；`M_Water.dsm` 旁边不存在候选 1，所以候选 2 在 `DreamSource/Shader` 下找到了它。第二条只有候选 3 能找到。两条指令都随意省略或包含 `;`。
 
-每个 header 都单独预处理、单独解析；`Common::ApplyTint` 以及 `Noise.dsh` 声明的任何东西随后都是 `M_Water.dsm` 的名字，`Common.dsh` 里的诊断报在 `DShader/Shared/Common.dsh(<line>,<column>)`。
+每个 header 都单独预处理、单独解析；`Common::ApplyTint` 以及 `Noise.dsh` 声明的任何东西随后都是 `M_Water.dsm` 的名字，`Common.dsh` 里的诊断报在 `DreamSource/Shader/Shared/Common.dsh(<line>,<column>)`。
 
 同样两行的 `.dss` 写法：
 
@@ -242,8 +242,8 @@ Shader(Name="Materials/M_Water")
 - [词法元素](lexical.md) — 字符串与注释
 - [命名空间](namespace.md) — 导入 header 的常见理由
 - [Function](function.md) · [GraphFunction](graph-function.md) — `.dsh` 可以声明什么
-- [VirtualFunction](virtual-function.md) — 写到 `DShader/VirtualFunctions` 的声明
-- [Package](../tools/packages.md) — `DShader/Packages` 与 `@scope/name` 布局
+- [VirtualFunction](virtual-function.md) —— 写到 `DreamSource/Shader/VirtualFunctions` 的声明
+- [Packages](../tools/packages.md) —— `DreamSource/Shader/Packages` 与 `@scope/name` 布局
 - [预处理器](preprocessor.md) — `#if`，它在每个文件被解析之前运行
 - [项目设置](../settings/project.md) — *Source Directory*，它会移动全部三个搜索根
 - [诊断](../diagnostics/README.md) — 每一个码

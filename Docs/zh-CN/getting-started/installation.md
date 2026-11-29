@@ -50,7 +50,7 @@ release 压缩包里有什么：
 
 ### 启用并重启
 
-在 *Edit ▸ Plugins* 中启用 **DreamShader**，然后重启编辑器。插件描述文件会自动启用 `WebSocketNetworking` 和 `SQLiteCore` —— 前者用于实时预览的 WebSocket 服务，后者支撑编辑器桥接的 `bridge.db`。两者都只被 `DreamShaderEditor` 使用。
+在 *Edit ▸ Plugins* 中启用 **DreamShader**，然后重启编辑器。插件描述符会自动启用 `WebSocketNetworking` 和 `SQLiteCore` —— 前者为实时预览的 WebSocket 提供服务，后者支撑 `Intermediate/DreamSource/shader.db`，编辑器桥接会为编辑器扩展写入该文件。只有编辑器模块会用到这两者。
 
 共五个模块：`DreamShaderLang`、`DreamShader` 和 `DreamShaderPass`（Runtime，`PostConfigInit` 阶段加载），以及 `DreamShaderCompiler` 和 `DreamShaderEditor`（Editor，`Default` 阶段）。只有两个 Editor 模块会生成资产； `DreamShaderPass` 是 Custom Pass 的运行时，在每个引擎上都能编译，pass 只在 5.8 上运行。见[关于 DreamShader](about.md#the-five-modules)。
 
@@ -75,12 +75,12 @@ Project Settings ▸ DreamPlugin ▸ Dream Shader
 在编辑器首次启动时，运行时模块会创建工作目录，无论你是否已经编写了任何源文件：
 
 ```text
-<Project>/DShader/                                        source root
-<Project>/DShader/Packages/                               installed shared libraries
-<Project>/Intermediate/DreamShader/GeneratedShaders/      mapped to /DreamShaderGenerated
+<Project>/DreamSource/Shader/                                    source root
+<Project>/DreamSource/Shader/Packages/                           installed shared libraries
+<Project>/Intermediate/DreamSource/Shader/GeneratedShaders/      mapped to /DreamShaderGenerated
 ```
 
-`DShader` 来自 *Source Directory* 设置；`Packages` 始终是它下面的字面量子文件夹 `Packages`，无法单独配置。`GeneratedShaders` 仍会被创建并映射，但（自 2.0.0 起）没有编译会写入那里 —— `Function` 的 HLSL 会直接进入其 Custom 节点。在 UE 5.8 上，`DreamShaderPass` 还会在源根目录下保留 `.dreampass/` —— 即 Custom Pass HLSL 的快照，这些快照应与源文件一起纳入版本控制。
+`DreamSource/Shader` 来自 *Source Directory* 设置（*Project Settings ▸ Dream Source ▸ Shader*）；仍有 `DreamSource/Shader/` 文件夹的项目会继续使用它，直到它被移动 —— 参见 [DreamSource layout](../settings/project.md#dreamsource-layout)。`Packages` 始终是它下面的字面量子文件夹 `Packages`，无法单独配置。`GeneratedShaders` 仍会被创建并映射，但（自 2.0.0 起）没有编译会写入那里 —— `Function` 的 HLSL 会直接进入其 Custom 节点。在 UE 5.8 上，`DreamShaderPass` 还会在源根目录下保留 `.dreampass/` —— 即 Custom Pass HLSL 的快照，这些快照应与源文件一起纳入版本控制。
 
 <a id="write-a-source-file-and-save-it"></a>
 
@@ -89,7 +89,7 @@ Project Settings ▸ DreamPlugin ▸ Dream Shader
 将新源文件编写为 `.dss`：
 
 ```hlsl
-// <Project>/DShader/Materials/M_InstallCheck.dss
+// <Project>/DreamSource/Shader/Materials/M_InstallCheck.dss
 #pragma material(Domain = UI, ShadingModel = Unlit)
 
 export void M_InstallCheck(inout material m)
@@ -101,7 +101,7 @@ export void M_InstallCheck(inout material m)
 或者使用 1.x 语法，它会构建相同的资产 —— 保留这两个文件中的一个：
 
 ```c
-// <Project>/DShader/Materials/M_InstallCheck.dsm
+// <Project>/DreamSource/Shader/Materials/M_InstallCheck.dsm
 Shader(Name="Materials/M_InstallCheck")
 {
     Settings = {
@@ -135,10 +135,10 @@ Generated Material /Game/Materials/M_InstallCheck from .../M_InstallCheck.dss.
 | 检查 | 预期 |
 | --- | --- |
 | 插件已加载 | *Project Settings ▸ DreamPlugin ▸ Dream Shader* 存在 |
-| 目录已存在 | 项目根目录下的 `DShader/` 和 `DShader/Packages/` |
+| 目录已存在 | 项目根目录下的 `DreamSource/Shader/` 和 `DreamSource/Shader/Packages/` |
 | 源文件可编译 | Output Log 输出 `Generated Material /Game/Materials/M_InstallCheck from …` |
 | 材质确实存在 | 在 *Tools ▸ DreamShader ▸ Material Content Browser* 的 Sources 模式下，该行显示 **up to date** |
-| 编辑器扩展已接通 | `Saved/DreamShader/Bridge/` 包含 `status.json`、`diagnostics.json`、`material-expressions.json`、`dreamshader-builtin-catalog.json` 等 |
+| 编辑器扩展已接通 | `Intermediate/DreamSource/shader.db` 存在，且 `Intermediate/DreamSource/Shader/Bridge/` 中包含 `status.json` |
 | 中文界面（可选） | 在编辑器语言设置为简体中文时，DreamShader 的菜单和面板已翻译 —— 需要压缩包中的 `Content/` |
 
 **警告：**
@@ -153,8 +153,8 @@ Generated Material /Game/Materials/M_InstallCheck from .../M_InstallCheck.dss.
 
 | 界面名称 | 配置属性 | 默认值 | 作用 |
 | --- | --- | --- | --- |
-| Source Directory | `SourceDirectory` | `DShader` | 扫描源文件的根目录。相对路径相对项目目录解析。 |
-| Generated Shader Directory | `GeneratedShaderDirectory` | `Intermediate/DreamShader/GeneratedShaders` | 虚拟目录 `/DreamShaderGenerated` 映射到哪里。自 2.0 起编译不再写 `.ush`；这里的文件是 1.x 构建留下的。 |
+| Source Directory *(Dream Source ▸ Shader)* | `DefaultDreamSource.ini` 中的 `SourceDirectory` | `DreamSource/Shader` | 扫描源文件的根目录。相对路径相对项目目录解析。重启编辑器后生效。 |
+| Generated Shader Directory | `GeneratedShaderDirectory` | `Intermediate/DreamSource/Shader/GeneratedShaders` | 虚拟目录 `/DreamShaderGenerated` 映射到的位置。自 2.0 起没有编译会写入 `.ush`；那里的文件是 1.x 构建留下的。 |
 | Default Compiler Backend | `DefaultBackend` | `ThinCustom` | 没写 backend 的源文件使用的 backend。 |
 | Show Ephemeral Materials | `bShowEphemeralMaterials` | `false` | 让 Ephemeral 材质像未保存资产一样在 Content Browser 和资产选择器里可见。 |
 | Auto Compile On Save | `bAutoCompileOnSave` | `true` | 关闭后，源目录监视器完全忽略文件变化。 |
@@ -170,7 +170,7 @@ Generated Material /Game/Materials/M_InstallCheck from .../M_InstallCheck.dss.
 
 ## 资产生成在哪里
 
-一个 `.dss` 资产落在 `/Game` 下、文件相对源码根所在的文件夹里，名字取自它的 `export` 函数：`DShader/Materials/M_Minimal.dss` 构建 `/Game/Materials/M_Minimal`。入口上方的 `/// @name` 可以另起名字。
+`.dss` 资产落在 `/Game` 下、文件相对源根所在的文件夹中，名字取自它的 `export` 函数：`DreamSource/Shader/Materials/M_Minimal.dss` 构建 `/Game/Materials/M_Minimal`。入口上方的 `/// @name` 可以另起名字。
 
 1.x 写法由块头决定：`Shader(Name="Materials/M_Minimal")` 解析成 `/Game/Materials/M_Minimal`。 `Name` 是相对根路径的 package path，本身不要写 `/Game` 前缀。`Root` 可选，默认是 `Game`：
 
@@ -224,13 +224,13 @@ DreamShader `2.2.0` 基于 Unreal Engine `5.8` 开发，并在 Win64 上用单�
 | VSCode | [TypeDreamMoon/dreamshader-language-support](https://github.com/TypeDreamMoon/dreamshader-language-support) —— 当前 2.1.0，支持 `.dss`、`.dsi`、`.dsp` 和 1.x 源文件 |
 | JetBrains Rider | [tsdaer/dreamshader-language-support](https://github.com/tsdaer/dreamshader-language-support) |
 
-*Tools ▸ DreamShader ▸ Open Dream Shader Workspace (VSCode)* 会写出 `DShader/DreamShader.code-workspace`、刷新桥接 manifest，并用 VSCode 打开它。见 [VSCode 与 Rider](../tools/vscode.md)。
+*Tools ▸ DreamShader ▸ Open Dream Shader Workspace (VSCode)* 会写出 `DreamSource/Shader/DreamShader.code-workspace`，刷新 `shader.db` 中的桥接文档，并用 VSCode 打开它。参见 [VSCode 与 Rider](../tools/vscode.md)。
 
 <a id="next"></a>
 
 ## 下一步
 
 - [你的第一个材质](first-material.md) —— 写一个，然后找到它
-- [项目结构](project-layout.md) —— `DShader/` 怎么组织
+- [项目结构](project-layout.md) —— `DreamSource/Shader/` 是如何组织的
 - [日常工作流](workflow.md) —— 保存、防抖、生成这个循环
 - [关于 DreamShader](about.md) —— 这个插件由什么组成

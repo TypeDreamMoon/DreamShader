@@ -32,7 +32,7 @@ Unreal 材质图一旦变大，就很难 review、diff、复用和迁移。Dream
 | 1.x 源文件要升级 | `dsc migrate` 改写成 `.dss`，写盘之前先证明构建出同一张图（自 2.0.0 起） |
 | 生成的资产追溯不到来源 | `DreamShader.SourceFile` 和 `DreamShader.SourceHash` 写进 package 元数据 |
 | 一次重建把手改的资产悄悄覆盖了 | 输出指纹 `DreamShader.OutputDigest` 拦下这次重建，并给出 Revert / Adopt / Detach（自 1.8.0 起） |
-| 插件想自带自己的材质源码 | 每个带 `DShader` 目录的已启用插件贡献一个源码根（自 1.6.0 起） |
+| 插件想自带自己的材质源码 | 每个带 `DreamSource/Shader` 目录的已启用插件贡献一个源码根（自 1.6.0 起） |
 | 图里想写真正的表达式和控制流 | `.dss`：带声明的 HLSL，一个 `export` 一个资产（自 2.0.0 起） |
 | 材质实例只能在面板里一项项勾 | `.dsi`：父材质和覆盖项写成文本（自 2.0.0 起） |
 | 想要引擎没有的渲染 pass —— 描边遮罩、模糊、屏幕空间效果、写数据纹理的 compute | `.dsp` Custom Pass 管线，不改引擎（自 2.1.0 起），在（自 UE 5.8 起） |
@@ -81,7 +81,7 @@ Unreal 材质图一旦变大，就很难 review、diff、复用和迁移。Dream
 
 ## 各部分由谁实现
 
-DreamShader 实际上是两个独立产品，通过 `<Project>/Saved/DreamShader/Bridge/` 下的文件和一个本地回环 WebSocket 通信。
+DreamShader 实际上是两个独立产品，通过 `<Project>/Intermediate/DreamSource/shader.db`、`<Project>/Intermediate/DreamSource/Shader/Bridge/` 下的文件和一个本地回环 WebSocket 通信。
 
 | 能力 | 由谁实现 |
 | --- | --- |
@@ -89,12 +89,12 @@ DreamShader 实际上是两个独立产品，通过 `<Project>/Saved/DreamShader
 | 菜单、工具栏、右键菜单、Material Content Browser 标签页 | Unreal 插件 |
 | 预览渲染和 PNG 帧 | Unreal 插件 |
 | Custom Pass 运行时 | Unreal 插件（`DreamShaderPass`） |
-| 创建 `DShader/Packages`、`import` / `#include` 解析、编译排除 | Unreal 插件 |
+| 创建 `DreamSource/Shader/Packages`、`import` / `#include` 解析、编译排除 | Unreal 插件 |
 | 高亮、补全、Hover、跳转、本地诊断 | 编辑器扩展 |
 | 预览的相机控制与帧确认 | 编辑器扩展 |
 | `dreamshader.package.json`、`dreamshader.lock.json`、安装 / 更新 / 商店 | 编辑器扩展 |
 
-插件的 C++ 从不读取这两个 Package 文件。一个 Package 之所以能被解析，仅仅因为它的文件在 `DShader/Packages` 下。
+插件的 C++ 从不读取这两个 Package 文件。一个 Package 之所以能被解析，仅仅因为它的文件在 `DreamSource/Shader/Packages` 下。
 
 <a id="repositories"></a>
 

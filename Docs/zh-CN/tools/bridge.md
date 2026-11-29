@@ -4,12 +4,13 @@
 
 > [DreamShader](../index.md) » [工具](index.md) » **编辑器桥接**
 
-编辑器侧的服务，它通过两种传输方式将 DreamShader 暴露给外部编辑器——轮询的请求文件目录和回环 WebSocket 服务器——并在 `Saved/DreamShader/Bridge/` 下生成一组产物。
+编辑器侧的服务，它通过两种传输方式将 DreamShader 暴露给外部编辑器——轮询的请求文件目录和回环 WebSocket 服务器——以及一个存放生成产物的 SQLite 数据库，`Intermediate/DreamSource/shader.db`。
 
 | | |
 | :-- | :-- |
 | 类型 | 编辑器服务 — `FDreamShaderEditorBridge`，由 `DreamShaderEditor` 模块拥有 |
-| 根目录 | `<Project>/Saved/DreamShader/Bridge/` |
+| 根目录 | `<Project>/Intermediate/DreamSource/Shader/Bridge/` — 请求文件、响应、状态、锁 *（DreamSource 布局之前：`Saved/DreamShader/Bridge/`）* |
+| 数据库 | `<Project>/Intermediate/DreamSource/shader.db` — 诊断、清单、符号索引、预览结果 |
 | 传输 A | 请求文件 — `Bridge/Requests/*.json`，每 `0.1 s` 轮询一次，在分发前删除，应答写入 `Bridge/Responses/<requestId>.json` |
 | 传输 B | WebSocket — `ws://127.0.0.1:17864`，仅限回环 |
 | 存活状态 | `Bridge/status.json`，空闲时每 `2 s` 重写一次，**关闭时删除** |
@@ -22,41 +23,39 @@
 ## 概要
 
 ```text
-<Project>/Saved/DreamShader/Bridge/
-├─ Requests/                   inbound  *.json, consumed and deleted
-├─ Responses/                  outbound <requestId>.json, one per request that carried an id
-├─ status.json                 outbound liveness heartbeat; absent means "not running"
-├─ diagnostics.json            outbound aggregated diagnostics
-├─ diagnostics/                outbound sharded diagnostics
-│  ├─ index.json
-│  └─ <md5-of-source-path>.json
-├─ bridge.db                   outbound SQLite (+ bridge.db-wal, bridge.db-shm)
-├─ material-expressions.json   outbound reflected UMaterialExpression catalogue
-├─ settings.json               outbound enum alias tables
-├─ substrate-builtins.json     outbound Substrate builtin catalogue
-├─ pass-keys.json              outbound the .dsp vocabulary, for completion (since 2.1.0)
-├─ dreamshader-builtin-catalog.json  outbound the 2.0 binder's node catalog (since 2.0.0)
-├─ preview.json                outbound one-shot preview result
-└─ Preview/                    outbound rendered PNGs
-   └─ <stem>-<crc32>.png
+<Project>/Intermediate/DreamSource/
+├─ shader.db                   outbound SQLite (+ shader.db-wal, shader.db-shm while a writer has it open)
+│                              diagnostics, manifests (documents), symbol index (source_index)
+└─ Shader/
+   ├─ Bridge/
+   │  ├─ Requests/             inbound  *.json, consumed and deleted
+   │  ├─ Responses/            outbound <requestId>.json, one per request that carried an id
+   │  ├─ status.json           outbound liveness heartbeat; absent means "not running"
+   │  └─ owner.lock            internal which editor serves this project
+   ├─ Preview/                 outbound rendered PNGs
+   │  └─ <stem>-<crc32>.png
+   └─ GeneratedShaders/        the generated .ush files (GeneratedShaderDirectory's default)
 ```
+
+> [!NOTE]
+> *（DreamSource 布局）* 在此之前，所有这些内容都位于 `Saved/DreamShader/Bridge/` 下，每个产物一个 JSON 文件（`diagnostics.json`、`diagnostics/`、`material-expressions.json`、`settings.json`、`substrate-builtins.json`、`pass-keys.json`、`preprocessor-defines.json`、`dreamshader-builtin-catalog.json`、`preview.json`），旁边还有一个镜像其中部分内容的 `bridge.db`，符号索引则位于 `Saved/DreamShader/Index/` 下。这些现在都不再写入：每一个都是 `shader.db` 中的一张表或一行 [`documents`](#documents)，JSON 文本相同。旧文件夹会保持原样，直到 [migration](../settings/project.md#dreamsource-layout) 将它们删除。
 
 <a id="lifecycle"></a>
 
 ## 生命周期
 
-启动，按顺序进行。首先创建 `Bridge`、`Bridge/Requests` 和 `Bridge/Preview`。
+启动按顺序进行。首先创建 `Bridge/`、`Bridge/Requests/` 和 `Preview/`。
 
 | 步骤 | 操作 |
 | :-- | :-- |
-| 1 | 创建 `Bridge/`、`Bridge/Requests/`、`Bridge/Responses/`、`Bridge/Preview/` |
+| 1 | 创建 `Bridge/`、`Bridge/Requests/`、`Bridge/Responses/`、`Preview/` |
 | 1a | 删除所有过期的 `Responses/*.json`，记录开始监听时间，发布 `status.json` |
-| 2 | 删除 `bridge.db`、`bridge.db-wal`、`bridge.db-shm` 以及整个 `diagnostics/` 目录 |
-| 3 | 导出 `material-expressions.json`、`settings.json`、`substrate-builtins.json`（及其 SQLite 表） |
+| 2 | 清空上一会话在 `shader.db` 中的 `diagnostics` 表和 `preview` 文档（该文件永远不会被删除：语言服务器可能正持有它） |
+| 3 | 写入 `material-expressions`、`settings`（连同 `pass-keys`）、`substrate-builtins` 和 `preprocessor-defines` 文档及其表 |
 | 4 | 扫描并刷新 `VirtualFunction` 声明 |
-| 5 | 注册一个引擎初始化后处理器，在内存中生成每个源文件，然后导出 `dreamshader-builtin-catalog.json` *（自 2.0.0 起）* — 在扫描之后执行，因为目录是对每个已加载表达式类的反射，只有此时所有模块才已加载 |
+| 5 | 注册一个引擎初始化后处理器，在内存中生成每个源文件，然后写入 `builtin-catalog` 文档 *（自 2.0.0 起）*——在扫描之后执行，因为目录是对每个已加载表达式类的反射，只有到那时所有模块才已加载 |
 | 6 | 注册项目设置属性监视器 |
-| 7 | 将完整重新扫描排队并写入 `diagnostics.json` |
+| 7 | 将完整重新扫描排队，并写入 `diagnostics` 表 |
 | 8 | 在端口 `17864` 上启动预览 WebSocket 服务器 |
 | 9 | 在 `<SourceDirectory>` 上注册目录监视器（包括目录更改） |
 | 10 | 挂钩 `UMaterial::OnMaterialCompilationFinished` |
@@ -66,7 +65,7 @@
 
 计时器 B 单独注册，间隔为零秒，因为共享计时器 A 会将每个预览流限制在 10 FPS，而无论客户端请求的帧率是多少。
 
-关闭时**首先删除 `status.json`**，然后移除每个句柄、关闭 WebSocket 服务器、清除待处理文件映射和诊断存储、再次删除桥接数据库，并注销工具菜单，除非引擎已在退出。
+关闭时**首先删除 `status.json`**，然后移除每个句柄、关闭 WebSocket 服务器、清除待处理文件映射和内存中的诊断存储，并注销工具菜单，除非引擎已在退出。它**不会触碰 `shader.db`**：最后一次诊断会保留下来，因此外部编辑器在编辑器关闭后仍会显示最后的判定结果，与使用 `diagnostics.json` 时一样。只有下一个拥有者启动时（步骤 2）才会清空它们。
 
 <a id="one-editor-owns-the-bridge"></a>
 
@@ -78,7 +77,7 @@
 
 | | |
 | :-- | :-- |
-| 文件 | `<Project>/Saved/DreamShader/Bridge/owner.lock` |
+| 文件 | `<Project>/Intermediate/DreamSource/Shader/Bridge/owner.lock` |
 | 内容 | `pid` 和 ISO-8601 格式的 `heartbeat`，在普通心跳时刷新 |
 | 可信条件 | 拥有进程仍在运行**且**其心跳不超过 30 秒 |
 | 释放 | 在编辑器关闭时释放，因此下一个编辑器会在其下一个心跳时接管，而不是在过期窗口之后 |
@@ -94,7 +93,7 @@ writes generated assets to disk.
 
 命令小工具不受影响：它没有桥接、没有锁文件，也没有第二个进程需要协商，而写入这些资源正是它的全部工作。
 
-只有拥有者会发布或清理共享响应、状态、诊断、`bridge.db` 和清单。非拥有者会保留其本地诊断和浏览器通知。当它后来获得所有权时，它会启动新的监听会话并发布自己的清单和当前诊断；关闭非拥有者会保持正在运行的拥有者的文件不变。
+只有拥有者会发布或清理 `shader.db` 中的共享响应、状态、诊断和清单。非拥有者会保留其本地诊断和浏览器通知。当它后来获得所有权时，它会启动新的监听会话，并发布自己的清单和当前诊断；关闭非拥有者不会影响正在运行的拥有者的文件。
 
 保存、添加或移除所包含的 `.dss` 会将其直接和传递消费者排队，就像 `.dsh` include 一样。监视器会为删除批次保留先前的依赖边，因此移除一个 include 仍会导致其消费者报告缺失文件。
 
@@ -104,7 +103,7 @@ writes generated assets to disk.
 
 | | |
 | :-- | :-- |
-| 目录 | `<Project>/Saved/DreamShader/Bridge/Requests/` |
+| 目录 | `<Project>/Intermediate/DreamSource/Shader/Bridge/Requests/` |
 | 发现 | `*.json`，仅文件，**非递归**——从不扫描子目录 |
 | 轮询间隔 | `0.1 s` |
 | 消费 | 每个发现的文件都在其循环迭代结束时**被删除** |
@@ -133,7 +132,7 @@ writes generated assets to disk.
 | `recompile` | `scope: "all"` | 重建依赖图并将每个根节点的每个源文件——`.dsm`、`.dsf`、`.dss`、`.dsi`、`.dsp`，根节点 `Packages` 下的 `.dsm` 除外——加入编译队列，**强制**跳过构建键检查 | 立即，状态为 **已排队**——见下文 |
 | `recompile` | `scope: "file"`、`sourceFile` | 将一个文件加入防抖队列，**强制**跳过源哈希检查 | **该次编译完成时** |
 | `cleanGeneratedShaders` | — | 删除生成的 `*.ush` 包含文件，然后排队执行一次完整重新扫描 | 立即 |
-| `previewMaterial` | `sourceFile` | 同步渲染一个预览并写入 `preview.json` | 立即，附带渲染结果 |
+| `previewMaterial` | `sourceFile` | 同步渲染一个预览并写入 `preview` 文档 | 立即，附带渲染结果 |
 | `reveal-node` | `file`、`line` | 查找由该行生成的节点，打开其材质编辑器并选中它 *（自 2.0.0 起）* | 立即，附带资产路径和表达式 GUID |
 
 > [!IMPORTANT]
@@ -227,12 +226,12 @@ directory. Point DreamShaderSettings.GeneratedShaderDirectory back under Interme
 | `mesh` | string | `""` → `sphere` | 参见 [网格体](#meshes) |
 | `width` | number | `512` | 取整，限制在 `[64, 2048]` 范围内 |
 | `height` | number | `512` | 取整，限制在 `[64, 2048]` 范围内 |
-| `requestId` | string | *（不存在）* | 非空时回显到 `preview.json` |
+| `requestId` | string | *（不存在）* | 非空时回显到 `preview` 文档 |
 
 > [!NOTE]
 > 请求文件变体**不会**读取 `orbitYaw`、`orbitPitch`、`stream` 或 `frameRate`。这些字段仅存在于 WebSocket 传输上。文件请求始终以默认相机角度渲染一帧。
 
-结果会写入 `preview.json`，状态为 `ready` 或 `error`，并在成功时以 `Display` 记录 `DreamShader preview: {Message}`，失败时记录 `Error`。
+结果会写入 `preview` 文档，状态为 `ready` 或 `error`，并在成功时以 `Display` 级别记录 `DreamShader preview: {Message}`，失败时以 `Error` 级别记录。
 
 <a id="reveal-node"></a>
 
@@ -267,14 +266,15 @@ directory. Point DreamShaderSettings.GeneratedShaderDirectory back under Interme
 *(自 2.0.0 起)* 每次编译只要进行到绑定了模块——**失败的**编译也算，因为导航在一个无法构建的文件中最为重要——都会刷新
 
 ```text
-<Project>/Saved/DreamShader/Index/<root>/<source path relative to that root>.index.json
+shader.db  source_index(root, path, json, updated_utc)
+           root = Project | <plugin name> | External,  path = the source path relative to that root
 ```
 
-（schema `dreamshader-symbol-index`，版本 `1`）：源文件及其包含的每个头文件的声明——种类、名称、签名、类型、文档、位置——每个名称的提及作为一个跨度、解析后的包含路径，以及参数 schema。`<root>` 是 `Project` 或插件的名称，以此将各自持有 `Materials/M_Foo.dss` 的两个源根区分开来。`dsc index` 按相同规则写入同一文件，因此语言服务无论由谁最后编译都只读取一处；文本不会变化的文件不会被重写，因此未发生变化的编译不会唤醒任何监视器。
+（schema `dreamshader-symbol-index`，版本 `1`）：源文件及其包含的每个头文件的声明——种类、名称、签名、类型、文档、位置——每个名称的每次提及作为一个跨度、解析后的包含路径，以及参数 schema。`<root>` 是 `Project` 或插件的名称，以此将各自持有 `Materials/M_Foo.dss` 的两个源根区分开来。`dsc index` 按相同规则写入同一行，因此语言服务无论由谁最后编译都只读取一处；文本不会变化的行不会被重写，因此未发生变化的编译不会唤醒任何监视器。与数据库的其余部分不同，任何进程都可以写入它——包括 commandlet——因为源文件的索引无论由谁计算都是相同的；自动化运行则不会。`dsc index -Out=<dir>` 则改为写入 `<dir>/<root>/<relative path>.index.json` 文件，供人或 CI 使用。*（在 DreamSource 布局之前：`Saved/DreamShader/Index/<root>/<relative path>.index.json`。）*
 
-VS Code 扩展从这些文件中为 `.dss` 源提供转到定义、查找引用、悬停、大纲、签名帮助和重命名，并从 `dreamshader-builtin-catalog.json` 补全 `UE.` / `Substrate.`——即绑定器自己的节点类、引脚、属性、别名和位置顺序表。
+VS Code 扩展从这些行中为 `.dss` 源提供转到定义、查找引用、悬停、大纲、签名帮助和重命名，并从 `builtin-catalog` 文档补全 `UE.` / `Substrate.`——即绑定器自己的节点类、引脚、属性、别名和位置顺序表。
 
-`.dsp` *(自 2.1.0 起)* 的索引也有一个 `pipeline` 部分：绑定时的 `#pragma pipeline` 值、uniform、缓冲区和通道及其绑定与跨度，以及注入点和格式拼写。`.dsp` 词汇表的其余部分见 [`pass-keys.json`](workspace.md#pass-keysjson)。
+`.dsp` *(自 2.1.0 起)* 的索引也有一个 `pipeline` 部分：绑定时的 `#pragma pipeline` 值、uniform、缓冲区以及通道及其绑定与跨度，以及注入点和格式拼写。`.dsp` 词汇表的其余部分见 [`pass-keys`](workspace.md#pass-keys) 文档。
 
 <a id="custom-pass-shader-files"></a>
 
@@ -297,7 +297,7 @@ VS Code 扩展从这些文件中为 `.dss` 源提供转到定义、查找引用�
 | 步骤 | |
 | :-- | :-- |
 | 1 | **预检查。** 该 pass 的槽位使用新快照在内存中编译，针对活动功能级别的着色器格式以及项目活动目标平台所面向的每种格式。错误会在导致该错误的 `.usf` 行处报告为 `DSH8322`，像任何其他编译错误一样归档；**不写入任何内容**，该 pass 的先前版本继续运行 |
-| 2 | **快照。** 将该文件及其通过相对路径包含的一切复制到 `<DShader>/.dreampass/Slots/<C\|P><NN>/` 中，并重写 `Registry.json` 和该表的注册文件 |
+| 2 | **快照。** 将该文件及其通过相对路径包含的一切复制到 `<SourceDirectory>/.dreampass/Slots/<C\|P><NN>/` 中，并重写 `Registry.json` 和该表的注册文件 |
 | 3 | **热重载。** 更新管线资产，针对每个活动功能级别同步重新编译槽位着色器类型 `FDreamPassCS` / `FDreamPassPS`——下一帧即运行新代码——并保存该资产 |
 
 被删除的 `.dsp` 会像任何源文件一样记录 `DreamShader source removed, existing generated assets were left untouched: {Path}`。其槽位会留在注册表中，直到 [`dsc pass-registry -Gc`](commandlet.md#pass-registry) 将它们收集起来。
@@ -443,7 +443,7 @@ tag-`3` 载荷是一个 24 字节的小端序头部，后跟 `width × height ×
 | `encoding` | string | `"png"` | `"raw"` 表示 tag-`3` RGBA8 帧；`"png"` 表示旧式 JSON+PNG 对 |
 | `force` | bool | `false` | `true` 即使源哈希未变也会重新生成材质（显式的 **Refresh** 操作）；`false` 复用上次生成，因此因相机/网格变化或桥接已捕获的保存而重新请求不会产生重新生成开销 |
 
-成功后，编辑器会瞬态解析并编译该材质，发送 `previewResult`，发送 `probeState`，并安装一个每连接会话，从下一 tick 开始流式发送帧。`png` 编码还会在 `Bridge/Preview/` 下保存第一帧 PNG，写入 `preview.json`，并立即发送该 PNG；`raw` 编码会像其他所有帧一样从 tick 循环流式发送其第一帧。使用 `stream: false` 或 `frameRate <= 0` 时，raw 会在着色器编译完成后恰好发送一帧，而不启用流式传输。失败时，该连接的会话会被移除。
+成功后，编辑器会瞬态解析并编译该材质，发送 `previewResult`，发送 `probeState`，并安装一个每连接会话，从下一 tick 开始流式发送帧。`png` 编码还会在 `Shader/Preview/` 下保存第一帧 PNG，写入 `preview` 文档，并立即发送该 PNG；`raw` 编码会像其他所有帧一样从 tick 循环流式发送其第一帧。使用 `stream: false` 或 `frameRate <= 0` 时，raw 会在着色器编译完成后恰好发送一帧，而不启用流式传输。失败时，该连接的会话会被移除。
 
 帧元数据描述捕获时的控件状态。在回读期间收到的更改会请求新的关键帧；它们不会重新标记待处理像素。新的 `previewMaterial` 请求会取代前一次请求的任何待处理帧，即使渲染上下文被复用也是如此。
 
@@ -591,34 +591,84 @@ tag-`3` 载荷是一个 24 字节的小端序头部，后跟 `width × height ×
 
 ## 产物
 
-桥接写入的所有内容，以及由谁读取。
+桥接写入的所有内容，以及由谁读取。路径相对于 `<Project>/Intermediate/DreamSource/`。
 
 | 路径 | 方向 | 插件是否回读？ |
 | :-- | :-- | :-- |
-| `Requests/*.json` | 入站 | 被消费并删除 |
-| `Responses/<requestId>.json` | 出站 | 否 — 客户端会删除自己的 |
-| `status.json` | 出站 | 否 |
-| `owner.lock` | 内部 | 是 — 每个编辑器都会读取它，以判断自己是否是为该项目提供服务的那一个 |
-| `diagnostics.json` | 出站 | 否 — [材质内容浏览器](material-browser.md) 从桥接内存中的诊断存储读取相同的记录，因此它永远不会等待文件写入 |
-| `diagnostics/index.json`、`diagnostics/<md5>.json` | 出站 | 否 |
-| `bridge.db` | 出站 | **否** |
-| `material-expressions.json` | 出站 | 否 |
-| `settings.json` | 出站 | 否 |
-| `substrate-builtins.json` | 出站 | 否 |
-| `pass-keys.json` *(自 2.1.0 起)* | 出站 | 否 — 见 [工作区](workspace.md#pass-keysjson) |
-| `dreamshader-builtin-catalog.json` | 出站 | 否 — 也由 `dsc export-catalog` 写入，并在 *打开 DreamShader 工作区* 时写入 |
-| `preview.json` | 出站 | 否 |
-| `../Index/<root>/<source>.index.json` | 出站 | 否 — 某个源文件的[符号索引](#symbol-index)，位于桥接目录旁边而非其中 |
-| `Preview/<stem>-<crc32>.png` | 出站 | 否 |
+| `Shader/Bridge/Requests/*.json` | 入站 | 被消费并删除 |
+| `Shader/Bridge/Responses/<requestId>.json` | 出站 | 否——客户端会删除自己的 |
+| `Shader/Bridge/status.json` | 出站 | 否 |
+| `Shader/Bridge/owner.lock` | 内部 | 是——每个编辑器都会读取它，以判断自己是否是为该项目提供服务的那一个 |
+| `shader.db` `diagnostics` | 出站 | 否 — [材质内容浏览器](material-browser.md) 从桥接内存中的诊断存储读取相同的记录，因此它永远不会等待数据库写入 |
+| `shader.db` `documents` | 出站 | 否 — 清单、内置目录和预览结果，参见 [`documents`](#documents) |
+| `shader.db` `settings_mappings`, `material_expressions`, `substrate_builtins` | 出站 | 否 — 三个清单的逐条目行副本，用于查找 |
+| `shader.db` `source_index` | 出站 | 否 — [符号索引](#symbol-index) |
+| `Shader/Preview/<stem>-<crc32>.png` | 出站 | 否 |
 | `<SourceDirectory>/DreamShader.code-workspace` | 出站 | 否 — 见 [工作区](workspace.md) |
 
-<a id="diagnosticsjson"></a>
+<a id="shaderdb"></a>
 
-### `diagnostics.json`
+### `shader.db`
+
+SQLite，以 `PRAGMA busy_timeout=5000`、`PRAGMA journal_mode=WAL` 和 `PRAGMA synchronous=NORMAL` 读写创建模式打开。写入方为一次事务打开它，随后再次关闭，因此 `shader.db-wal` 和 `shader.db-shm` 仅在写入进行期间存在——关闭最后一个连接会把 WAL 折回文件。读取方应通过真正的 SQLite 以只读方式打开它（VS Code 扩展使用 `node:sqlite`）；整体复制文件的读取方可能遗漏仍留在 WAL 中的提交。
+
+```sql
+CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);
+
+CREATE TABLE settings_mappings(
+    kind TEXT NOT NULL, alias TEXT NOT NULL, normalized_alias TEXT NOT NULL,
+    value INTEGER NOT NULL, name TEXT, display_name TEXT, source TEXT NOT NULL,
+    PRIMARY KEY(kind, normalized_alias));
+CREATE INDEX idx_settings_mappings_kind_alias ON settings_mappings(kind, alias);
+
+CREATE TABLE material_expressions(
+    name TEXT PRIMARY KEY, class_name TEXT NOT NULL, path_name TEXT NOT NULL,
+    default_output_type TEXT NOT NULL, json TEXT NOT NULL);
+
+CREATE TABLE substrate_builtins(
+    name TEXT PRIMARY KEY, qualified_name TEXT NOT NULL, class_name TEXT NOT NULL,
+    output_type TEXT NOT NULL, is_substrate_output INTEGER NOT NULL,
+    detail TEXT, example TEXT, snippet TEXT, json TEXT NOT NULL);
+
+CREATE TABLE diagnostics(
+    path TEXT PRIMARY KEY, json TEXT NOT NULL, updated_at_utc TEXT NOT NULL);
+
+CREATE TABLE documents(
+    name TEXT PRIMARY KEY, json TEXT NOT NULL, updated_utc TEXT NOT NULL);
+
+CREATE TABLE source_index(
+    root TEXT NOT NULL, path TEXT NOT NULL, json TEXT NOT NULL, updated_utc TEXT NOT NULL,
+    PRIMARY KEY(root, path)) WITHOUT ROWID;
+```
+
+| 表 | 内容 |
+| :-- | :-- |
+| `meta` | `schema`（`1`）、`producer`（`DreamShader@<version>`）、`revision`，以及每个部分的 `<part>_revision` 和 `<part>_updated_utc` |
+| `settings_mappings` | 每个 `ShadingModel` / `BlendMode` / `MaterialDomain` 别名，含其枚举值，以及它来自项目设置还是内置表 |
+| `material_expressions` | 每个反射的 `UMaterialExpression` 一行，完整清单条目位于 `json` 中 |
+| `substrate_builtins` | 每个 `Substrate.*` 内置项一行，完整清单条目位于 `json` 中 |
+| `diagnostics` | 每个源文件一行：`json` 是该文件的 `{ path, diagnostics[] }` 对象 |
+| `documents` | 每个清单一行，JSON 文本原样保留——参见 [`documents`](#documents) |
+| `source_index` | 每个源文件一行：[符号索引](#symbol-index) |
+
+这些部分是 `settings_mappings`、`material_expressions`、`substrate_builtins`、`diagnostics`、`documents` 和 `index`。每次提交都会给 `revision` 以及它更改内容的 `<part>_revision` 加一，并写入 `<part>_updated_utc`；读取方比较这些值来决定重新加载什么。如果某个数据库的 `schema` 是本构建不认识的，则其表会被就地删除并重建。
+
+> [!WARNING]
+> 该数据库**从插件一侧是只写的**——除了跳过不会发生变化的符号索引——并且不是持久状态：当下一个桥接所有者启动时，诊断和预览结果会被清空（在此之前，它们的生命周期长于写入它们的编辑器），而清单会在一个事务内整体重写。不要在其中存储客户端状态。
+
+写入失败只是警告，`DreamShader: '<path>': <what> failed: <SQLite error>; external tools now read stale data.`（或 `...the diagnostics external editors show are now stale.`），并且事务会回滚；当文件完全无法打开时为 `DreamShader could not open '<path>': <error>`。
+
+<a id="diagnostics"></a>
+
+### `diagnostics`
+
+每个有诊断的源文件一行。`json` 是该文件的对象：
 
 ```json
-{ "version": 1, "updatedAtUtc": "<ISO-8601>", "files": [ { "path": "…", "diagnostics": [ … ] } ] }
+{ "path": "…", "diagnostics": [ … ] }
 ```
+
+每次更改时，该表都在一个事务中被替换，因此读取方永远不会看到一半的内容。想要旧 `diagnostics.json` 信封的读取方可以从行中构建它：`{ "version": 1, "updatedAtUtc": <meta diagnostics_updated_utc>, "files": [ <every row's json> ] }`。
 
 诊断对象字段。可选字段为空时会完全省略。
 
@@ -655,103 +705,48 @@ tag-`3` 载荷是一个 24 字节的小端序头部，后跟 `width × height ×
 > [!NOTE]
 > 自 UE 5.7 起，`shaderPlatform` 字段携带一个着色器格式名称，例如 `PCD3D_SM6`，因为该枚举会遍历每个着色器平台。在 UE 5.7 以下，它携带的是功能级名称，例如 `SM6`。
 
-<a id="diagnostics"></a>
+<a id="documents"></a>
 
-### `diagnostics/`
+### `documents`
 
-同一份数据按每个源文件分片，以便客户端仅重新读取发生变化的内容。
+以前各自是一个 JSON 文件，文本保持不变。知道该文件的读取方改为读取对应的行。
 
-`index.json`:
-
-```json
-{ "version": 1, "updatedAtUtc": "<ISO-8601>", "files": [ { "path": "…", "file": "<md5>.json", "count": 2 } ] }
-```
-
-| 字段 | 类型 | 备注 |
+| `name` | 原文件 | 写入时机 |
 | :-- | :-- | :-- |
-| `path` | 字符串 | 规范化后的源文件路径 |
-| `file` | 字符串 | 同级文件名——规范化路径的 MD5 加上 `.json` |
-| `count` | 数字 | 该分片中的诊断数量 |
+| `settings` | `settings.json` | 桥接启动、工作区打开 |
+| `pass-keys` *（自 2.1.0 起）* | `pass-keys.json` | 随 `settings` 一同写入 |
+| `material-expressions` | `material-expressions.json` | 桥接启动、工作区打开 |
+| `substrate-builtins` | `substrate-builtins.json` | 桥接启动、工作区打开 |
+| `preprocessor-defines` | `preprocessor-defines.json` | 桥接启动、工作区打开、编辑 define |
+| `builtin-catalog` | `dreamshader-builtin-catalog.json` | 引擎初始化后、工作区打开、不带 `-Out` 的 `dsc export-catalog` |
+| `preview` | `preview.json` | 每次一次性预览 |
 
-每个 `<md5>.json` 都保存与 `diagnostics.json` 相同的 `files[]` 条目结构。过期的分片——任何名称不再是活动键的 `*.json`（`index.json` 除外）——会在每次写入时被删除。所有三个接收端（`diagnostics.json`、`diagnostics/`、数据库）会一同重写。
+每个清单都带有一个 `generatedAt` ISO-8601 UTC 时间戳。
 
-<a id="bridgedb"></a>
-
-### `bridge.db`
-
-SQLite，以 `PRAGMA journal_mode=WAL` 和 `PRAGMA synchronous=NORMAL` 以读写创建模式打开，因此 `bridge.db-wal` 和 `bridge.db-shm` 会出现在它旁边。
-
-```sql
-CREATE TABLE IF NOT EXISTS meta(
-    key TEXT PRIMARY KEY,
-    value TEXT NOT NULL);
-
-CREATE TABLE IF NOT EXISTS settings_mappings(
-    kind TEXT NOT NULL, alias TEXT NOT NULL, normalized_alias TEXT NOT NULL,
-    value INTEGER NOT NULL, name TEXT, display_name TEXT, source TEXT NOT NULL,
-    PRIMARY KEY(kind, normalized_alias));
-
-CREATE TABLE IF NOT EXISTS material_expressions(
-    name TEXT PRIMARY KEY, class_name TEXT NOT NULL, path_name TEXT NOT NULL,
-    default_output_type TEXT NOT NULL, json TEXT NOT NULL);
-
-CREATE TABLE IF NOT EXISTS substrate_builtins(
-    name TEXT PRIMARY KEY, qualified_name TEXT NOT NULL, class_name TEXT NOT NULL,
-    output_type TEXT NOT NULL, is_substrate_output INTEGER NOT NULL,
-    detail TEXT, example TEXT, snippet TEXT, json TEXT NOT NULL);
-
-CREATE TABLE IF NOT EXISTS diagnostics(
-    path TEXT PRIMARY KEY, json TEXT NOT NULL, updated_at_utc TEXT NOT NULL);
-
-CREATE INDEX IF NOT EXISTS idx_settings_mappings_kind_alias
-    ON settings_mappings(kind, alias);
-```
-
-| 表 | 内容 |
-| :-- | :-- |
-| `meta` | 生成时间戳，每个生产者一行 |
-| `settings_mappings` | 每个 `ShadingModel` / `BlendMode` / `MaterialDomain` 别名，及其枚举值以及它来自项目设置还是内置表 |
-| `material_expressions` | 每个反射的 `UMaterialExpression` 一行，完整清单条目在 `json` 中 |
-| `substrate_builtins` | 每个 `Substrate.*` 内置项一行，完整清单条目在 `json` 中 |
-| `diagnostics` | 每个源文件一行，该文件的诊断数组在 `json` 中 |
-
-`meta` 键：`settings.generatedAt`、`materialExpressions.generatedAt`、 `substrateBuiltins.generatedAt`、`diagnostics.updatedAt`。
-
-> [!WARNING]
-> 该数据库**从插件一侧看是只写的**，且不是持久状态。它会在桥接启动*和*关闭时被删除，并且每个写入者都会在一个事务内替换其整张表（先 `DELETE FROM` 再插入）而不是更新行。插件中没有任何东西会读回行。不要在其中存储客户端状态；把它视为 JSON 产物的一种便于查询的镜像，仅在编辑器运行时有效。
-
-打开数据库失败只是一个警告——`Failed to open DreamShader bridge database: {Path}`，或 `Failed to open DreamShader bridge database for diagnostics: {Path}`——并且 JSON 接收端仍会被写入。替换的是数据库路径，而不是原因。
-
-<a id="manifests"></a>
-
-### 清单
-
-这三个文件都会在桥接启动时写入，并在每次打开工作区时再次写入。每个文件都带有一个 `generatedAt` ISO-8601 UTC 时间戳。
-
-| 文件 | `schema` | `version` | 载荷 |
+| 文档 | `schema` | `version` | 载荷 |
 | :-- | :-- | :-- | :-- |
-| `settings.json` | `DreamShader.Settings` | `1` | `mappings: { ShadingModel[], BlendMode[], MaterialDomain[] }` |
-| `material-expressions.json` | `DreamShader.MaterialExpressions` | `1` | `expressions[]` |
-| `substrate-builtins.json` | `DreamShader.SubstrateBuiltins` | `1` | 不支持时为 `builtins[]`、`supported` 和 `unsupportedReason` |
+| `settings` | `DreamShader.Settings` | `1` | `mappings: { ShadingModel[], BlendMode[], MaterialDomain[] }` |
+| `material-expressions` | `DreamShader.MaterialExpressions` | `1` | `expressions[]` |
+| `substrate-builtins` | `DreamShader.SubstrateBuiltins` | `1` | `builtins[]`、`supported`，以及不受支持时的 `unsupportedReason` |
 
-| 清单 | 条目字段 |
+| 文档 | 条目字段 |
 | :-- | :-- |
-| `settings.json` | `alias`、`value`（数字）、`name`、`displayName`、`source`（`user` 或 `builtin`） |
-| `material-expressions.json` | `name`, `className`, `pathName`, `defaultOutputType`, `properties[]` (`name`, `type`, `isInput`), `inputs[]`, `outputs[]` (`index`, `name`, `componentCount`, `outputType`) |
-| `substrate-builtins.json` | `name`、`qualifiedName`、`className`、`outputType`、`isSubstrateOutput`、`detail`、`example`、`snippet`、`parameters[]`（`qualifier` —— 始终为 `in` ——、`type`、`name`、可选的 `placeholder`） |
+| `settings` | `alias`、`value`（数字）、`name`、`displayName`、`source`（`user` 或 `builtin`） |
+| `material-expressions` | `name`, `className`, `pathName`, `defaultOutputType`, `properties[]` (`name`, `type`, `isInput`), `inputs[]`, `outputs[]` (`index`, `name`, `componentCount`, `outputType`) |
+| `substrate-builtins` | `name`、`qualifiedName`、`className`、`outputType`、`isSubstrateOutput`、`detail`、`example`、`snippet`、`parameters[]`（`qualifier`——始终为 `in`——，`type`、`name`、可选的 `placeholder`） |
 
 用户定义的别名条目会先于内置别名条目输出，归一化形式已被用户别名占用的内置别名会被丢弃。别名在每种类型内部分别排序。材质表达式按 `name` 排序。
 
-`pass-keys.json` *（自 2.1.0 起）* 紧跟在 `settings.json` 之后写入，写入时机相同，因为它列出的 pass 层也是项目设置。Schema `DreamShader.PassKeys`，版本 `1`；它没有 `bridge.db` 表。其内容位于 [工作区](workspace.md#pass-keysjson)。
+`pass-keys`紧跟在`settings`之后写入，写入时机相同，因为它列出的 pass 层也是项目设置。Schema `DreamShader.PassKeys`，版本 `1`；它没有行表。其内容位于 [工作区](workspace.md#pass-keys)。
 
 > [!NOTE]
-> 在 UE 5.4 以下，`substrate-builtins.json` 带有一个空的 `builtins` 数组、`"supported": false` 和 `"unsupportedReason": "Substrate builtins require Unreal Engine 5.4 or newer."`，并且 `MSM_Strata` 着色模型被排除在 `settings.json` 之外。
+> 在 UE 5.4 以下，`substrate-builtins`带有一个空的`builtins`数组、`"supported": false`和`"unsupportedReason": "Substrate builtins require Unreal Engine 5.4 or newer."`，并且`MSM_Strata`着色模型被排除在`settings`之外。
 
-日志记录：`Wrote DreamShader MaterialExpression manifest: {Path}` / `Failed to write DreamShader MaterialExpression manifest: {Path}`、 `Wrote DreamShader settings manifest: {Path}` / `Failed to write DreamShader settings manifest: {Path}`，以及 `Wrote DreamShader Substrate builtin manifest: {Path}` / `Failed to write DreamShader Substrate builtin manifest: {Path}`。无法读取的设置会产生 `Failed to read DreamShader settings for Bridge manifest.` 并且不生成文件。
+日志记录：`Wrote DreamShader MaterialExpression manifest: {Path}` / `Failed to write DreamShader MaterialExpression manifest: {Path}`、`Wrote DreamShader settings manifest: {Path}` / `Failed to write DreamShader settings manifest: {Path}`，以及`Wrote DreamShader Substrate builtin manifest: {Path}` / `Failed to write DreamShader Substrate builtin manifest: {Path}`——`{Path}`是数据库。无法读取的设置会产生`Failed to read DreamShader settings for Bridge manifest.`，并且不生成文件。
 
-<a id="previewjson"></a>
+<a id="preview"></a>
 
-### `preview.json`
+#### `preview`
 
 由每次一次性预览重写，无论请求来自哪种传输方式。
 
@@ -767,7 +762,7 @@ CREATE INDEX IF NOT EXISTS idx_settings_mappings_kind_alias
 | `message` | 字符串 | 成功或错误文本 |
 | `updatedAtUtc` | 字符串 | ISO-8601 UTC |
 
-PNG 名称是 `<sanitized source stem>-<crc32 of the project-relative path, 8 hex digits>.png`，位于 `Bridge/Preview/` 下；如果某个源的主干名净化后为空，则变为 `DreamShaderPreview`。因此同一个源始终映射到同一个文件名，并且每次渲染都会覆盖它。
+PNG 名称是`<sanitized source stem>-<crc32 of the project-relative path, 8 hex digits>.png`，位于`Intermediate/DreamSource/Shader/Preview/`下；如果某个源的主干名净化后为空，则变为`DreamShaderPreview`。因此同一个源始终映射到同一个文件名，并且每次渲染都会覆盖它。
 
 <a id="kill-switch"></a>
 
@@ -780,7 +775,7 @@ PNG 名称是 `<sanitized source stem>-<crc32 of the project-relative path, 8 he
 
 | 效果 | 详情 |
 | :-- | :-- |
-| 桥接 | 不创建——不轮询请求、没有 WebSocket 服务器、没有目录监视器、没有诊断写入器、没有清单、没有 `bridge.db` |
+| 桥接 | 不创建——不轮询请求、没有 WebSocket 服务器、没有目录监视器、没有诊断写入器、`shader.db`中没有清单 |
 | 启动时临时生成 | 不运行 |
 | 材质内容浏览器 | 不注册标签页和菜单项 |
 | 工具菜单、工具栏、上下文菜单 | 不注册 |
@@ -796,8 +791,8 @@ PNG 名称是 `<sanitized source stem>-<crc32 of the project-relative path, 8 he
 从 PowerShell 请求正在运行的编辑器重新编译一个文件，并以原子方式写入请求：
 
 ```powershell
-$req = @{ action = "recompile"; scope = "file"; sourceFile = "C:/Projects/MyGame/DShader/Materials/M_Sample.dsm" }
-$dir = "C:\Projects\MyGame\Saved\DreamShader\Bridge\Requests"
+$req = @{ action = "recompile"; scope = "file"; sourceFile = "C:/Projects/MyGame/DreamSource/Shader/Materials/M_Sample.dsm" }
+$dir = "C:\Projects\MyGame\Intermediate\DreamSource\Shader\Bridge\Requests"
 $tmp = Join-Path $env:TEMP ("ds-" + [guid]::NewGuid() + ".json")
 $req | ConvertTo-Json | Set-Content -Path $tmp -Encoding utf8
 Move-Item $tmp (Join-Path $dir ([IO.Path]::GetFileName($tmp)))
@@ -808,7 +803,7 @@ Move-Item $tmp (Join-Path $dir ([IO.Path]::GetFileName($tmp)))
 ```json
 {
   "action": "previewMaterial",
-  "sourceFile": "C:/Projects/MyGame/DShader/Materials/M_Sample.dsm",
+  "sourceFile": "C:/Projects/MyGame/DreamSource/Shader/Materials/M_Sample.dsm",
   "mesh": "cube",
   "width": 512,
   "height": 512,
@@ -816,16 +811,16 @@ Move-Item $tmp (Join-Path $dir ([IO.Path]::GetFileName($tmp)))
 }
 ```
 
-之后 `Saved/DreamShader/Bridge/preview.json`：
+之后`Intermediate/DreamSource/shader.db`的`preview`文档：
 
 ```json
 {
   "version": 1,
   "requestId": "8f3c1b",
   "status": "ready",
-  "sourceFile": "C:/Projects/MyGame/DShader/Materials/M_Sample.dsm",
+  "sourceFile": "C:/Projects/MyGame/DreamSource/Shader/Materials/M_Sample.dsm",
   "assetPath": "/Game/Materials/M_Sample.M_Sample",
-  "imagePath": "C:/Projects/MyGame/Saved/DreamShader/Bridge/Preview/M_Sample-3fa91c07.png",
+  "imagePath": "C:/Projects/MyGame/Intermediate/DreamSource/Shader/Preview/M_Sample-3fa91c07.png",
   "mesh": "cube",
   "message": "Rendered preview for /Game/Materials/M_Sample.M_Sample.",
   "updatedAtUtc": "2026-08-02T09:14:22Z"
@@ -862,7 +857,7 @@ Move-Item $tmp (Join-Path $dir ([IO.Path]::GetFileName($tmp)))
 - [HLSL pass](../runtime/hlsl.md) —— `.usf` 保存所经过的预检查、快照和槽位
 - [Commandlet](commandlet.md#pass-registry) —— `pass-registry`，用于已删除 `.dsp` 的槽位
 - [项目设置](../settings/project.md) —— `SaveDebounceSeconds`、`bAutoCompileOnSave`、`GeneratedShaderDirectory`
-- [材质枚举](../settings/material-enums.md) —— 导出到 `settings.json` 的别名表
-- [Substrate 内置项](../builtins/substrate.md) —— 导出到 `substrate-builtins.json` 的目录
-- [UE.Expression](../builtins/ue-expression.md) —— `material-expressions.json` 所描述的反射接口
+- [材质枚举](../settings/material-enums.md)——导出到`settings`文档的别名表
+- [Substrate 内置项](../builtins/substrate.md)——导出到`substrate-builtins`文档的目录
+- [UE.Expression](../builtins/ue-expression.md)——`material-expressions`文档所描述的反射接口
 - [诊断](../diagnostics/index.md) —— 诊断信息出现的位置以及如何阅读它们；[每个代码](../diagnostics/README.md)

@@ -152,8 +152,8 @@ private:
 `UDreamShaderSettings::UDreamShaderSettings()` 恰好设置两个成员：
 
 ```cpp
-SourceDirectory.Path          = TEXT("DShader");
-GeneratedShaderDirectory.Path = TEXT("Intermediate/DreamShader/GeneratedShaders");
+SourceDirectory.Path          = FString();  // deprecated key; empty means "not set"
+GeneratedShaderDirectory.Path = GetDefaultGeneratedShaderDirectory();  // Intermediate/DreamSource/Shader/GeneratedShaders
 ```
 
 > [!NOTE]
@@ -170,8 +170,8 @@ GeneratedShaderDirectory.Path = TEXT("Intermediate/DreamShader/GeneratedShaders"
 | `ShadingModelMappings` | `TMap<FString, TEnumAsByte<EMaterialShadingModel>>` | `Mappings` | *空* | — |
 | `BlendModeMappings` | `TMap<FString, TEnumAsByte<EBlendMode>>` | `Mappings` | *空* | — |
 | `MaterialDomainMappings` | `TMap<FString, TEnumAsByte<EMaterialDomain>>` | `Mappings` | *空* | — |
-| `SourceDirectory` | `FDirectoryPath` | `Paths` | `DShader` | `RelativeToGameDir` |
-| `GeneratedShaderDirectory` | `FDirectoryPath` | `Paths` | `Intermediate/DreamShader/GeneratedShaders` | `RelativeToGameDir` |
+| `SourceDirectory` | `FDirectoryPath` | `Paths` | *空* | `RelativeToGameDir`、`DisplayName="Source Directory (Deprecated)"`、`ToolTip`。**已弃用** —— 参见 [`UDreamShaderSourceSettings`](#udreamshadersourcesettings) |
+| `GeneratedShaderDirectory` | `FDirectoryPath` | `Paths` | `Intermediate/DreamSource/Shader/GeneratedShaders` | `RelativeToGameDir`、`ToolTip`。DreamSource 之前的默认值 `Intermediate/DreamShader/GeneratedShaders` 会按新的默认值读取 |
 | `bScanPluginSourceDirectories` | `bool` | `Paths` | `true` | `DisplayName="Scan Plugin Source Directories"`, `ToolTip` |
 | `DefaultBackend` | `EDreamShaderDefaultBackend` | `Compiler` | `ThinCustom` | `DisplayName="Default Compiler Backend"`, `ToolTip` |
 | `bShowEphemeralMaterials` | `bool` | `Compiler` | `false` | `DisplayName="Show Ephemeral Materials"`, `ToolTip` |
@@ -189,6 +189,36 @@ GeneratedShaderDirectory.Path = TEXT("Intermediate/DreamShader/GeneratedShaders"
 
 > [!NOTE]
 > 这里刻意**没有持久化开/关切换**。头文件中记录了原因：`ThinCustom` 产品在编辑器中默认是 Ephemeral 的——源文件才是创作界面——并且在显式操作、cook 或创建子实例时才会实体化。`Graph` 材质和材质函数完全没有 Ephemeral 状态。`DefaultBackend` 是唯一的编译器开关。参见 [Ephemeral 材质](../generation/ephemeral.md)。
+
+<a id="udreamshadersourcesettings"></a>
+
+## `UDreamShaderSourceSettings`
+
+*（DreamSource 布局）* 声明在其自己的头文件 `DreamShaderSourceSettings.h` 中，位于同一模块内。
+
+```cpp
+UCLASS(Config=DreamSource, DefaultConfig, meta=(DisplayName="Shader"))
+class DREAMSHADER_API UDreamShaderSourceSettings : public UDeveloperSettings
+{
+public:
+    UPROPERTY(Config, EditAnywhere, Category="Source", meta=(RelativeToGameDir))
+    FDirectoryPath SourceDirectory;   // default "DreamSource/Shader"
+
+    static const TCHAR* GetDefaultSourceDirectory();
+
+    virtual FName GetContainerName() const override { return TEXT("Project"); }
+    virtual FName GetCategoryName() const override { return TEXT("Dream Source"); }
+    virtual FName GetSectionName() const override { return TEXT("Shader"); }
+};
+```
+
+| | |
+| :-- | :-- |
+| 面板 | **Project Settings ▸ Dream Source ▸ Shader** |
+| 文件 | `Config/DefaultDreamSource.ini`，节 `[/Script/DreamShader.DreamShaderSourceSettings]`，键 `SourceDirectory` —— 例如 `SourceDirectory=(Path="DreamSource/Shader")` |
+| 生效时机 | 在编辑器重启后 —— Custom Pass 着色器目录映射和源监视器在启动时创建 |
+
+每个 Dream 插件都在 `Config/DefaultDreamSource.ini` 中保存自己的源目录，各占一个节，因此 Project Settings 会在 *Dream Source* 下将它们一并显示，编辑器扩展也只需读取一个文件；节和键是与 DreamShader 语言扩展之间的约定。不要直接读取该属性：[`ResolveProjectSourceDirectory`](dreamshader-module.md#project-source-directory) 会应用规则的其余部分 —— 已弃用的 `UDreamShaderSettings::SourceDirectory` 键，以及旧版的 `DShader/` 目录。该规则在 [DreamSource layout](../settings/project.md#dreamsource-layout) 中有说明。
 
 <a id="normalizemappingkey"></a>
 
@@ -437,4 +467,4 @@ UDreamShaderSettings::BuildDefaultBlendModeMappings(Aliases);   // 12 entries: 8
 - [`DreamShaderMaterialInstance.h`](material-instance.md) — 其 `IsAsset()` 读取 `bShowEphemeralMaterials` 的类
 - [`DreamShaderVersionCompat.h`](version-compat.md) — `DREAMSHADER_WITH_SUBSTRATE_BUILTINS`，即 `Strata` 门控
 - [着色器设置](../settings/material.md) — 这些解析器所服务的 `Settings` 键
-- [工作区](../tools/workspace.md) — 导出的别名清单和 `bridge.db`
+- [工作区](../tools/workspace.md) — 导出的别名文档及其 `shader.db` 表

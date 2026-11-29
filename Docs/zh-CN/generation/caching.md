@@ -43,6 +43,7 @@ source path    ->  project-relative, forward slashes  ->  DreamShader.SourceFile
 | 编辑被 `M_Foo.dsm` 和 `M_Bar.dsm` 导入的 `Common.dsh` | `M_Foo.dsm` 和 `M_Bar.dsm` 两者 |
 | 将项目移动到另一个目录，或在别处检出 | 无——这些块通过文件相对于项目目录的路径来命名每个文件，正如 `DreamShader.SourceFile` 所做的那样 *(2.0.0 – 2.1.0 通过其绝对路径命名，于是每个源都会重建)*。项目目录之外的源相对于包含它的 DreamShader 根目录命名，或以其文件名命名 *(2.2.0 之后；之前则通过其绝对路径)* |
 | 重命名源文件 | 存储的路径不再匹配，因此不会跳过任何内容 |
+| 将项目的源文件从 `DShader/` 移动到 `DreamSource/Shader/`（[迁移](../settings/project.md#dreamsource-layout)） | 项目目录内的**每个**源文件：其相对于项目目录的路径已改变，因此每个都会重建一次。项目中移动其自身 `DShader/` 的插件会以相同方式重建其资产；通过根（`Plugin.X:` 或 `Game:`）拼写的源文件会保持其拼写 |
 | 重新格式化空白或编辑注释 | 哈希——文本按字节逐一比较，而非按语义比较 |
 | 更改 **Default Compiler Backend** | **每个**源 *(自 1.8.0 起)* |
 | 更改着色模型 / 混合模式 / 域**映射** | **每个**源 *(自 1.8.0 起)* |
@@ -213,12 +214,12 @@ ThinCustom 实例还会将源路径和哈希作为只读 `UPROPERTY` 携带—�
 ## 示例
 
 ```c
-// DShader/Common.dsh
+// DreamSource/Shader/Common.dsh
 Function float Remap01(in float value) { return saturate(value * 0.5 + 0.5); }
 ```
 
 ```c
-// DShader/M_Ramp.dsm
+// DreamSource/Shader/M_Ramp.dsm
 import "Common.dsh";
 
 Shader(Name="Materials/M_Ramp")
@@ -242,7 +243,7 @@ save Common.dsh      (the header builds nothing; it queues M_Ramp.dsm, whose key
 生成实例上的元数据：
 
 ```text
-DreamShader.SourceFile   DShader/M_Ramp.dsm
+DreamShader.SourceFile   DreamSource/Shader/M_Ramp.dsm
 DreamShader.SourceHash   9f2c41ab
 ```
 

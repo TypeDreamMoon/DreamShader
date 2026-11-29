@@ -985,7 +985,7 @@ rebuilding '%s' from '%s' dropped %d parameter override(s) the rebuilt material 
 '{0}' does not resolve to a valid asset path. {1}
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1289`、`Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:1336`
+**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1289`、`Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:1337`
 <!-- generated:end DSH8200 -->
 
 **原因。** 产品的资产名称，或 `/// @name /Game/...` 路径覆盖，无法解析为 Unreal 可接受的包路径。引用的 1.x 消息会说明违反了哪条规则：清理后叶节点为空、某个文件夹段清理后为空、`Root` 指定了未启用或无法承载内容的插件，或路径被 Unreal 本身拒绝。
@@ -2005,7 +2005,7 @@ The material parameter collection '{0}' has no parameter called '{1}'.
 The parent source '{0}' failed to compile, so this instance has no parent to build against. {1}
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:1126`、`Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:534`、`Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:561`、`Source/DreamShaderCompiler/Private/Sources/DreamShaderProductIndex.cpp:591`、`Source/DreamShaderCompiler/Private/Sources/DreamShaderProductIndex.cpp:620`
+**触发位置** `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:1127`、`Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:535`、`Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:562`、`Source/DreamShaderCompiler/Private/Sources/DreamShaderProductIndex.cpp:591`、`Source/DreamShaderCompiler/Private/Sources/DreamShaderProductIndex.cpp:620`
 <!-- generated:end DSH8260 -->
 
 **原因。** 一个 `.dsi` 的父项无法使用。它由一个无法编译的 DreamShader 源构建，所以没有参数列表可用于检查覆写，也没有资产可用于构建；或者 `Parent` 未解析到资产路径；又或者它什么都不指向：那里不存在资产，源根下也没有源构建它。
@@ -2065,7 +2065,7 @@ No material or instance named '{0}' is built by a source under '{1}'; write the 
 '{0}' is its own ancestor: following Parent from it comes back to it ({1}).
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:486`、`Source/DreamShaderCompiler/Private/Sources/DreamShaderProductIndex.cpp:602`、`Source/DreamShaderCompiler/Private/Sources/DreamShaderProductIndex.cpp:650`
+**触发位置** `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:487`、`Source/DreamShaderCompiler/Private/Sources/DreamShaderProductIndex.cpp:602`、`Source/DreamShaderCompiler/Private/Sources/DreamShaderProductIndex.cpp:650`
 <!-- generated:end DSH8263 -->
 
 **原因。** 实例是它自己的祖先：`Parent` 通过路径或名称指向实例自身，或者从它出发跟随 `Parent` 会回到它自身（消息会列出该链）。
@@ -2085,7 +2085,7 @@ No material or instance named '{0}' is built by a source under '{1}'; write the 
 '{0}' was missing or older than its source, so '{1}' was compiled first.
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:596`
+**触发位置** `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:597`
 <!-- generated:end DSH8264 -->
 
 **原因。** 在编译实例时，父项的资产缺失或早于其源，所以父项被优先编译。
@@ -2105,7 +2105,7 @@ No material or instance named '{0}' is built by a source under '{1}'; write the 
 The Parent chain above '{0}' is more than {1} instances deep; a chain that long is almost always a mistake in a Parent key.
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:494`
+**触发位置** `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:495`
 <!-- generated:end DSH8265 -->
 
 **原因。** 此实例之上的 `Parent` 键链比编译器所能跟随的更深。真实的实例链只有几层深。
@@ -2245,7 +2245,7 @@ The default texture reference '{0}' of parameter '{1}' does not resolve to an as
 '{0}' was left alone: '{1}' marks it NoGeneration, and only a compile that names the file builds it.
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:1186`
+**触发位置** `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:1187`
 <!-- generated:end DSH8277 -->
 
 **原因。** 不是问题：未指定源的编译会让 [NoGeneration](../generation/no-generation.md) 资产保持其在磁盘上的原样，即使源自其构建以来已发生变化。其结果行会显示 `Skipped`。
@@ -2265,7 +2265,7 @@ The default texture reference '{0}' of parameter '{1}' does not resolve to an as
 '{0}' has never been built: '{1}' marks it NoGeneration, so only a compile that names the file builds it, and none has. Compile '{1}' by name once: Compile in the Material Content Browser, or `compile -Source`.
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:1194`
+**触发位置** `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:1195`
 <!-- generated:end DSH8278 -->
 
 **原因。** 一个 [NoGeneration](../generation/no-generation.md) 资产从未被构建：只有命名其源文件的编译才会构建它，而这样的编译尚未发生。没有为它写入任何内容；在它存在之前，任何使用它的东西都会失败（[`DSH8279`](#dsh8279)）。
@@ -2285,7 +2285,7 @@ The default texture reference '{0}' of parameter '{1}' does not resolve to an as
 The parent '{0}' comes from '{1}', which marks it NoGeneration, and it has never been built, so there is nothing to build this instance against. Compile '{1}' by name once: Compile in the Material Content Browser, or `compile -Source`.
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:1216`、`Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:575`、`Source/DreamShaderCompiler/Private/Pipeline/DreamShaderPipelineReferences.cpp:473`
+**触发位置** `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:1217`、`Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:576`、`Source/DreamShaderCompiler/Private/Pipeline/DreamShaderPipelineReferences.cpp:473`
 <!-- generated:end DSH8279 -->
 
 **原因。** 某物需要 [NoGeneration](../generation/no-generation.md) 源所构建的资产，而该资产不存在：同一文件的导出调用它，某个 `.dsi` 将其命名为其 `Parent`，某个 `.dsp` pass 将其命名为其 `Material`，或者某个 `.dss` 读取该管线的缓冲区。NoGeneration 源绝不会替任何人先被编译。
@@ -2305,10 +2305,10 @@ The parent '{0}' comes from '{1}', which marks it NoGeneration, and it has never
 '{0}' could not be read.
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:702`
+**触发位置** `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:703`
 <!-- generated:end DSH8290 -->
 
-**原因。** 编译器无法打开要求它编译的 `.dss`。路径已先被规范化，因此消息显示的是它实际尝试过的绝对路径。通常原因包括：文件在监视器注意到它与编译开始之间被删除或重命名；某个 `-Source=` 命名了不存在的文件（命令行工具先相对 `DShader/` 解析相对路径，然后相对项目目录解析，当两者都不存在时回退为字面文本）；或文件被另一个进程锁定。
+**原因。** 编译器无法打开要求它编译的 `.dss`。路径已先被规范化，因此消息显示的是它实际尝试过的绝对路径。通常原因包括：文件在监视器注意到它与编译开始之间被删除或重命名；某个 `-Source=` 命名了不存在的文件（命令行工具先相对 `DreamSource/Shader/` 解析相对路径，然后相对项目目录解析，当两者都不存在时回退为字面文本）；或文件被另一个进程锁定。
 
 **修复。** 检查消息中的路径。如果看起来正确，请检查文件是否存在且可读；在 Windows 上，一个持有独占锁的文本编辑器就足以导致此问题。
 
@@ -2325,7 +2325,7 @@ The parent '{0}' comes from '{1}', which marks it NoGeneration, and it has never
 '{0}' failed conditional compilation: {1}: {2}
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:758`、`Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilerIncludes.cpp:228`、`Source/DreamShaderCompiler/Private/Pipeline/DreamShaderPackageAssets.cpp:315`
+**触发位置** `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:759`、`Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilerIncludes.cpp:228`、`Source/DreamShaderCompiler/Private/Pipeline/DreamShaderPackageAssets.cpp:315`
 <!-- generated:end DSH8291 -->
 
 **原因。** 条件编译预处理器拒绝处理该文件。消息携带预处理器自身的 DSH103x 代码及其消息，因为那些才说明了实际出错的地方——不匹配的 `#if`、`#elif` 位于 `#else` 之后、它无法求值的表达式、对保留 `DS_` 名称的 `#define`。此代码补充了预处理器无法知道的唯一一件事：它是本次编译中的哪个文件，这很重要，因为头文件是单独进行预处理的，其失败会针对包含它的 `.dss` 报告。
@@ -2348,7 +2348,7 @@ The parent '{0}' comes from '{1}', which marks it NoGeneration, and it has never
 **触发位置** `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilerIncludes.cpp:174`
 <!-- generated:end DSH8292 -->
 
-**原因。** 某个 `#include`（或 `import`）命名了一个任何源根目录都不包含的文件。解析规则按顺序如下：存在的绝对路径就是它本身；以 `/` 开头的说明符是根锚定的，会先针对包含文件自身的根目录尝试，然后针对每个其他根目录，`DShader/` 先于 `DShader/Packages/`；其他任何内容都走 1.x 导入规则——根限定符（`Plugin.MoonToon:Shared/Common.dsh`），然后是包含文件自身的目录，然后是它的根目录，然后是它的 Packages 树。不带扩展名的说明符会获得 `.dsh`。
+**原因。** 某个 `#include`（或 `import`）命名了一个任何源根目录都不包含的文件。解析规则按顺序如下：存在的绝对路径就是它本身；以 `/` 开头的说明符是根锚定的，会先针对包含文件自身的根目录尝试，然后针对每个其他根目录，`DreamSource/Shader/` 先于 `DreamSource/Shader/Packages/`；其他任何内容都走 1.x 导入规则——根限定符（`Plugin.MoonToon:Shared/Common.dsh`），然后是包含文件自身的目录，然后是它的根目录，然后是它的 Packages 树。不带扩展名的说明符会获得 `.dsh`。
 
 未限定的 include 永远不会离开包含文件的根目录。这是有意为之：两个发布相同相对路径的插件不会相互遮蔽，启用或禁用插件也不会悄然改变另一个根目录的 include 的含义。
 
@@ -2372,7 +2372,7 @@ The parent '{0}' comes from '{1}', which marks it NoGeneration, and it has never
 
 **原因。** include 解析到了一个真实路径，但打开它失败了。与 DSH8292 不同，文件已被找到，因此这是权限或锁定问题，而不是拼写问题。
 
-**修复。** 检查文件是否可读。插件 `DShader/` 下以只读方式发布的 `.dsh` 仍然是可读的；而在另一个工具中被独占打开的文件则不是。
+**修复。** 检查文件是否可读。插件 `DreamSource/Shader/` 下以只读方式发布的 `.dsh` 仍然是可读的；而在另一个工具中被独占打开的文件则不是。
 
 <a id="dsh8294"></a>
 
@@ -2427,7 +2427,7 @@ The parent '{0}' comes from '{1}', which marks it NoGeneration, and it has never
 '{0}' is not a source the compiler builds on its own; it builds '.dss', '.dsi', '.dsp', '.dsm' and '.dsf' files, and a '.dsh' header only through the source that includes it, unless it is a package's asset header.
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:645`
+**触发位置** `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:646`
 <!-- generated:end DSH8296 -->
 
 **原因。** 管线收到了一个它不会单独构建的文件：某个 `.dsh` 头文件，或其扩展名不属于 `.dss`、`.dsi`、`.dsp`、`.dsm` 和 `.dsf` 的文件。头文件不产生资产，只在包含或导入它的源中作为一部分被编译，因此直接编译头文件无论如何都只会产出空结果。
@@ -2447,7 +2447,7 @@ The parent '{0}' comes from '{1}', which marks it NoGeneration, and it has never
 The builtin expression catalog came back empty, so nothing that names a 'UE.*' node can be bound. Reflection found no UMaterialExpression classes, which normally means the Engine module is not loaded.
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:875`
+**触发位置** `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:876`
 <!-- generated:end DSH8297 -->
 
 **原因。** 内置表达式目录——即取自 UE 反射的每个 `UE.*` 节点、其引脚、其属性以及材质属性表——返回时没有任何条目。在空目录下，任何为内置项命名的事物都无法进行绑定，因此编译会直接停止，而不是将文件中的每个 `UE.*` 都报告为未知名称。
@@ -2469,7 +2469,7 @@ The builtin expression catalog came back empty, so nothing that names a 'UE.*' n
 Building '{0}' was cancelled; the asset is as it was before this compile.
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:316`、`Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterPassPipeline.cpp:1182`、`Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:684`
+**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:316`、`Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterPassPipeline.cpp:1182`、`Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:685`
 <!-- generated:end DSH8298 -->
 
 **原因。** 用户在编译进度对话框上按了取消。没有任何内容被写入：emit（输出）是运行的最后一个阶段，并且在每个阶段之前以及每个产物之前都会检查取消。
@@ -2489,7 +2489,7 @@ Building '{0}' was cancelled; the asset is as it was before this compile.
 The exported functions {0} call one another in a cycle, so there is no order in which they can be built; an exported function may call another only in one direction.
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:1146`
+**触发位置** `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:1147`
 <!-- generated:end DSH8299 -->
 
 **原因。** 同一个文件中有两个或更多导出函数直接或通过其他函数互相调用。每个导出函数都会成为各自独立的材质函数资产，而对其中一个的调用会绑定到 LIVE（实时）资产——emitter（发射器）从对象上读取被调用方的引脚，而不是从源代码读取——因此必须存在一种顺序，使得每个被调用方都在其调用方之前构建。而循环不存在这样的顺序。
@@ -2814,7 +2814,7 @@ The Custom Pass slot registry cannot be read: {0}. Nothing was written, because 
 **触发位置** `Source/DreamShaderCompiler/Private/Pass/DreamShaderPassSlotRegistry.cpp:1028`
 <!-- generated:end DSH8315 -->
 
-**原因。** 每次 `.dsp` 编译都会读取项目的槽位注册表 `<DShader>/.dreampass/Registry.json`—— 以给其 HLSL pass 分配槽位，并释放其丢弃的 pass 的槽位——而该文件存在但无法使用：无法打开、不是有效的 JSON（其中留下的合并冲突是常见原因），或某个条目没有槽位编号、管线或 pass。覆盖它会丢失其记录的每一个槽位，因此未写入任何内容。
+**原因。** 每次 `.dsp` 编译都会读取项目的槽位注册表 `<SourceDirectory>/.dreampass/Registry.json`——以给其 HLSL pass 分配槽位，并释放其丢弃的 pass 的槽位——而该文件存在但无法使用：无法打开、不是有效的 JSON（其中留下的合并冲突是常见原因），或某个条目没有槽位编号、管线或 pass。覆盖它会丢失其记录的每一个槽位，因此未写入任何内容。
 
 **修复。** 采用冲突的任一方并再次编译 `.dsp` 文件——绝不要手动合并 JSON—— 或运行 `./dsc.ps1 pass-registry -Rebuild`，它会将该文件移到一旁并再次为每个 HLSL pass 分配槽位（[`pass-registry`](../tools/commandlet.md#pass-registry)）。
 
