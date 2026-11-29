@@ -115,6 +115,8 @@ bool FDreamShaderDreamSourceWorkspaceRebaseTest::RunTest(const FString& Paramete
 		"\t\"folders\": [\n"
 		"\t\t{ \"name\": \"DreamShader Source\", \"path\": \".\" },\n"
 		"\t\t{ \"name\": \"Plugin: MoonToon\", \"path\": \"../Plugins/MoonToon/DShader\" },\n"
+		"\t\t{ \"name\": \"Packages\", \"path\": \"Packages\" },\n"
+		"\t\t{ \"name\": \"Shared\", \"path\": \"./Shared/Pipelines\" },\n"
 		"\t\t{ \"name\": \"Elsewhere\", \"path\": \"C:/Shared/Shaders\" }\n"
 		"\t],\n"
 		"\t\"settings\": { \"files.associations\": { \"*.dss\": \"dreamshader-dss\" } }\n"
@@ -126,6 +128,8 @@ bool FDreamShaderDreamSourceWorkspaceRebaseTest::RunTest(const FString& Paramete
 	TestTrue(TEXT("a plugin folder now climbs one level more"), Rebased.Contains(TEXT("\"../../Plugins/MoonToon/DShader\"")));
 	TestFalse(TEXT("and the old spelling is gone"), Rebased.Contains(TEXT("\"../Plugins/MoonToon/DShader\"")));
 	TestTrue(TEXT("the source folder itself stays '.'"), Rebased.Contains(TEXT("\"path\": \".\"")));
+	TestTrue(TEXT("a folder inside the sources moved with them"), Rebased.Contains(TEXT("\"path\": \"Packages\"")));
+	TestTrue(TEXT("so does a dotted one"), Rebased.Contains(TEXT("\"path\": \"./Shared/Pipelines\"")));
 	TestTrue(TEXT("an absolute folder is left alone"), Rebased.Contains(TEXT("\"C:/Shared/Shaders\"")));
 	TestTrue(TEXT("and the rest of the file is untouched"), Rebased.Contains(TEXT("\"settings\": { \"files.associations\": { \"*.dss\": \"dreamshader-dss\" } }")));
 

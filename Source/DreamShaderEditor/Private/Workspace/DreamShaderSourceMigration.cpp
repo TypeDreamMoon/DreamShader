@@ -207,6 +207,9 @@ namespace UE::DreamShader::Editor::Private
 		FString NewBase = InNewDirectory;
 		FPaths::NormalizeDirectoryName(NewBase);
 		NewBase += TEXT("/");
+		FString OldBase = InOldDirectory;
+		FPaths::NormalizeDirectoryName(OldBase);
+		OldBase.RemoveFromEnd(TEXT("/"));
 		for (const TSharedPtr<FJsonValue>& Folder : *Folders)
 		{
 			const TSharedPtr<FJsonObject>* Object = nullptr;
@@ -222,6 +225,11 @@ namespace UE::DreamShader::Editor::Private
 			}
 			FString Absolute = FPaths::ConvertRelativePathToFull(InOldDirectory, Path);
 			FPaths::NormalizeDirectoryName(Absolute);
+			// A folder inside the source directory moved with it, so the same relative path still names it.
+			if (Absolute.Equals(OldBase, ESearchCase::IgnoreCase) || Absolute.StartsWith(OldBase + TEXT("/"), ESearchCase::IgnoreCase))
+			{
+				continue;
+			}
 			FString Rebased = Absolute;
 			if (!FPaths::MakePathRelativeTo(Rebased, *NewBase))
 			{
@@ -283,8 +291,15 @@ namespace UE::DreamShader::Editor::Private
 		if (FFileHelper::LoadFileToString(WorkspaceText, *WorkspacePath))
 		{
 			FString Rebased;
-			if (RebaseWorkspaceFolders(WorkspaceText, Project.LegacyDirectory, Project.ConfiguredDirectory, Rebased)
-				&& !Rebased.Equals(WorkspaceText, ESearchCase::CaseSensitive))
+			if (!RebaseWorkspaceFolders(WorkspaceText, Project.LegacyDirectory, Project.ConfiguredDirectory, Rebased))
+			{
+				// Comments or trailing commas (VS Code accepts both) are not JSON to this parser: say so instead of
+				// leaving the plugin folders pointing one level too shallow without a word.
+				UE_LOG(LogDreamShader, Warning,
+					TEXT("DreamShader: '%s' is not plain JSON, so its relative folder paths were not rewritten; ")
+					TEXT("folders outside the sources now need one more '../'."), *WorkspacePath);
+			}
+			else if (!Rebased.Equals(WorkspaceText, ESearchCase::CaseSensitive))
 			{
 				FFileHelper::SaveStringToFile(Rebased, *WorkspacePath, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
 			}
