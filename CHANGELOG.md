@@ -48,9 +48,12 @@
   default `DShader`. Nothing breaks: a project or plugin with only a `DShader/` folder keeps using it, with a
   deprecation warning in the log; when both exist, `DShader/` is ignored with a warning to merge it. The editor
   that owns the bridge offers to move `DShader/` — **Migrate** moves the folder, rebases the workspace file's
-  folder paths and deletes the old bridge state, then asks for a restart; **Don't show again** silences it on this
-  machine. The generated shader directory defaults to `Intermediate/DreamSource/Shader/GeneratedShaders`, and the
-  old default reads as the new one. See
+  folder paths that lead outside it (one inside it keeps its path) and deletes the old bridge state, then asks for
+  a restart; until then new sources and the workspace file go to the new folder, so nothing recreates `DShader/`.
+  **Don't show again** silences it on this machine. Moving the sources rebuilds every asset generated from a source
+  inside the project directory once, because its metadata spells the path relative to the project directory;
+  commit the rebuilt assets with the move. The generated shader directory defaults to
+  `Intermediate/DreamSource/Shader/GeneratedShaders`, and the old default reads as the new one. See
   [DreamSource layout](Docs/settings/project.md#dreamsource-layout).
 - **What the editor tells editor extensions is one SQLite file, `Intermediate/DreamSource/shader.db`.** It replaces
   `Saved/DreamShader/Bridge/bridge.db`, the JSON manifests beside it (`material-expressions`, `settings`,
