@@ -8,7 +8,7 @@
 // Previous and Result are its `read` and `write` textures, PreviousSize and ResultSize their sizes (xy in texels, zw one
 // over them), Direction and Strength its `param`s. Saving the file pre-checks the shader; an error is reported at its
 // line, and the last version that compiled keeps running: the engine runs a snapshot that passed the pre-check, kept in
-// DShader/.dreampass/ -- commit that folder with your sources. BeginView comes before the view's uniform buffer exists:
+// the source directory's .dreampass/ -- commit that folder with your sources. BeginView comes before the view's uniform buffer exists:
 // DP_Time stands in for View's time. A pipeline runs where something activates it: the Global Pipelines of Project
 // Settings > DreamPlugin > DreamShader Custom Pass, or a Dream Pass Volume.
 #pragma pipeline(Order = 0, Views = Game | Editor)

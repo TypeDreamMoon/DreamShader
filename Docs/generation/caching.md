@@ -42,6 +42,7 @@ including its `import` lines. A header that two imports reach is hashed once.
 | edit `Common.dsh`, imported by `M_Foo.dsm` and `M_Bar.dsm` | both `M_Foo.dsm` and `M_Bar.dsm` |
 | move the project to another directory, or check it out somewhere else | nothing — the blocks name each file by its path relative to the project directory, as `DreamShader.SourceFile` does *(2.0.0 – 2.1.0 named it by its absolute path, and every source rebuilt)*. A source outside the project directory is named relative to its DreamShader root, or by its file name *(after 2.2.0; before, by its absolute path)* |
 | rename the source file | the stored path no longer matches, so nothing is skipped |
+| move the project's sources from `DShader/` to `DreamSource/Shader/` ([migration](../settings/project.md#dreamsource-layout)) | **every** source inside the project directory: its path relative to the project directory changed, so each is rebuilt once. A plugin inside the project that moves its own `DShader/` rebuilds its assets the same way; a source spelled by root (`Plugin.X:` or `Game:`) keeps its spelling |
 | reformat whitespace or edit a comment | the hash — the text is compared byte for byte, not semantically |
 | change **Default Compiler Backend** | **every** source *(since 1.8.0)* |
 | change a shading-model / blend-mode / domain **mapping** | **every** source *(since 1.8.0)* |
@@ -279,12 +280,12 @@ delete the generated asset.
 ## Example
 
 ```c
-// DShader/Common.dsh
+// DreamSource/Shader/Common.dsh
 Function float Remap01(in float value) { return saturate(value * 0.5 + 0.5); }
 ```
 
 ```c
-// DShader/M_Ramp.dsm
+// DreamSource/Shader/M_Ramp.dsm
 import "Common.dsh";
 
 Shader(Name="Materials/M_Ramp")
@@ -308,7 +309,7 @@ save Common.dsh      (the header builds nothing; it queues M_Ramp.dsm, whose key
 Metadata on the generated instance:
 
 ```text
-DreamShader.SourceFile   DShader/M_Ramp.dsm
+DreamShader.SourceFile   DreamSource/Shader/M_Ramp.dsm
 DreamShader.SourceHash   9f2c41ab
 ```
 

@@ -4,11 +4,11 @@
   "id": "shader",
   "plugin": "DreamShader",
   "title": "DreamShader",
-  "description": "DreamShader turns text into Unreal materials. A .dss source is HLSL with declarations. Its uniforms become material parameters, and its export function becomes the material or a material function. A .dsi makes a material instance. A .dsp makes a Custom Pass render pipeline (UE 5.8). A .dsh holds shared helpers. .dsm and .dsf are the older 1.x language. Sources live in the project's DShader/ folder, and each one builds assets at the same path under /Game. Use this tool to check, compile and preview sources, read their errors, look up the nodes a source can call, and turn an existing material back into text. Read the language reference before you write a source.",
+  "description": "DreamShader turns text into Unreal materials. A .dss source is HLSL with declarations. Its uniforms become material parameters, and its export function becomes the material or a material function. A .dsi makes a material instance. A .dsp makes a Custom Pass render pipeline (UE 5.8). A .dsh holds shared helpers. .dsm and .dsf are the older 1.x language. Sources live in the project's DreamSource/Shader/ folder (an older project's DShader/), and each one builds assets at the same path under /Game. Use this tool to check, compile and preview sources, read their errors, look up the nodes a source can call, and turn an existing material back into text. Read the language reference before you write a source.",
   "route": "/dream/shader",
   "host": { "commandlet": "DreamShaderHost" },
   "extensions": [".dss", ".dsi", ".dsp", ".dsh", ".dsm", ".dsf"],
-  "sourceRoots": ["DShader"],
+  "sourceRoots": ["DreamSource/Shader", "DShader"],
   "reference": [
     { "title": "Cheat sheet: the 2.0 language on one page (read first)", "path": "Docs/cheatsheet.md" },
     { "title": "DreamShaderLang 2.0: .dss, .dsi and .dsh sources", "path": ".skill/reference/dss.md" },
@@ -26,7 +26,7 @@
       "args": {
         "type": "object",
         "properties": {
-          "file": { "type": "string", "description": "Source path relative to the project root, e.g. DShader/UI/M_Panel.dss" },
+          "file": { "type": "string", "description": "Source path relative to the project root, e.g. DreamSource/Shader/UI/M_Panel.dss" },
           "all": { "type": "boolean", "description": "Check every source of the project instead of one file" }
         }
       }
@@ -117,7 +117,7 @@
         "type": "object",
         "properties": {
           "asset": { "type": "string", "description": "Object or package path, e.g. /Game/Materials/M_Rock" },
-          "out": { "type": "string", "description": "Destination relative to the project root; default under DShader/Decompiled/" },
+          "out": { "type": "string", "description": "Destination relative to the project root; default under the source directory's Decompiled/ (DreamSource/Shader/Decompiled/)" },
           "readable": { "type": "boolean", "description": "Prefer HLSL operators over exact node calls (a rebuild may then use other node classes)" },
           "overwrite": { "type": "boolean", "description": "Replace the destination when it exists" }
         },
