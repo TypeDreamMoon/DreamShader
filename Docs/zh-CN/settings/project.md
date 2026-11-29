@@ -37,7 +37,7 @@
 | Mappings | Shading Model Mappings | `ShadingModelMappings` | `TMap<FString, EMaterialShadingModel>` | *空* | 为 `ShadingModel` 设置值增加或覆盖拼写。先于内置表扫描。 |
 | Mappings | Blend Mode Mappings | `BlendModeMappings` | `TMap<FString, EBlendMode>` | *空* | 为 `BlendMode` / `RenderType` 增加或覆盖拼写。 |
 | Mappings | Material Domain Mappings | `MaterialDomainMappings` | `TMap<FString, EMaterialDomain>` | *空* | 为 `MaterialDomain` / `Domain` 增加或覆盖拼写。 |
-| Paths | Source Directory (Deprecated) | `SourceDirectory` | `FDirectoryPath` | *空* | **已弃用** —— 请改为设置 *Dream Source ▸ Shader ▸ Source Directory*。当该项保持默认值时仍会读取它，除非它持有的仍是旧默认值 `DShader`；见 [DreamSource 布局](#dreamsource-layout)。 |
+| Paths | Source Directory (Deprecated) | `SourceDirectory` | `FDirectoryPath` | *空* | **已弃用** —— 请改为设置 *Dream Source ▸ Shader ▸ Source Directory*。当新的那项设置保持默认值时，仍会读取它，除非它持有的仍是旧默认值 `DShader`；见 [DreamSource 布局](#dreamsource-layout)。 |
 | Paths | Generated Shader Directory | `GeneratedShaderDirectory` | `FDirectoryPath` | `Intermediate/DreamSource/Shader/GeneratedShaders` | 生成的 `.ush` include 写到哪里，以及虚拟着色器目录映射到哪里。必须位于 `Intermediate/` 之下。为空 —— 或为 DreamSource 之前的默认值 `Intermediate/DreamShader/GeneratedShaders` —— 时回退到默认值。 |
 | Paths | **Scan Plugin Source Directories** | `bScanPluginSourceDirectories` | `bool` | `true` | 开启时，每个带有 `DreamSource/Shader` 文件夹（或旧版 `DShader` 文件夹）的已启用插件都会贡献一个自己的源根。关闭后，项目的源目录是唯一的根。 |
 | Compiler | **Preprocessor Defines** *（自 1.9.0 起）* | `PreprocessorDefines` | `TMap<FString, FString>` | *空* | 项目编译的每个源文件里 [`#if`](../language/preprocessor.md) 能看到的名字。键**区分大小写**；空值是一个裸标记，对 `#if` 和 `defined()` 都为真。以 `DS_` 开头的键会被丢弃并记一条警告 —— 这个前缀留给内置名。修改这张表会重建读到了改动名字的源文件。 |
