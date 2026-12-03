@@ -1,6 +1,6 @@
 # DreamShader ChangeLog
 
-## Unreleased
+## 2.3.0 - 2026-12-03
 
 ### Added
 
