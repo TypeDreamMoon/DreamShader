@@ -2061,7 +2061,7 @@ This builds a {0}-component value, but a material graph carries at most four com
 The two sides of this branch end with a different whole material, and DreamShader chooses between attribute values, not between whole materials; assign the attributes one at a time on both sides, or mix the two materials with UE.BlendMaterialAttributes.
 ```
 
-**触发位置** `Source/DreamShaderLang/Private/IR/IRBuilderStatements.cpp:846`、`Source/DreamShaderLang/Private/IR/IRBuilderStatements.cpp:850`
+**触发位置** `Source/DreamShaderLang/Private/IR/IRBuilderStatements.cpp:858`、`Source/DreamShaderLang/Private/IR/IRBuilderStatements.cpp:862`
 <!-- generated:end DSH4375 -->
 
 **原因。** 一个 `if` 的两个分支——或一个 `?:` 的两侧，或一个 `if` 内部的 `return` 及其之后的代码——在同一个变量中留下了不同的*完整*材质。一个分支替换了该材质（`m = UE.BlendMaterialAttributes(...)`、`R = A`，或一次会写回 `inout material` 的材质函数调用），而另一个分支没有，或者每个分支用不同的材质替换了它。分支的降级方式是通过逐个属性在两条分支留下的内容之间进行选择；完整材质不是属性值，而在没有替换材质的那一侧，没人写入的属性没有值可供编译器命名并与之比较。这在下移一个属性时同样成立：`m.MaterialAttributes` 持有一个完整材质，因此在每个分支中向其写入不同的材质同样会触发此错误——绝不是对两个材质进行数值条件判断。
@@ -2123,7 +2123,7 @@ The two sides of this branch end with a different whole material, and DreamShade
 A branch chooses between two {0} values or between two numbers, and this one has one of each.
 ```
 
-**触发位置** `Source/DreamShaderLang/Private/IR/IRBuilder.cpp:1538`、`Source/DreamShaderLang/Private/IR/IRBuilder.cpp:1556`
+**触发位置** `Source/DreamShaderLang/Private/IR/IRBuilder.cpp:1509`、`Source/DreamShaderLang/Private/IR/IRBuilder.cpp:1527`
 <!-- generated:end DSH4378 -->
 
 **原因。** 一个针对 Substrate 值、无法构建的分支。有两条消息：分支的一侧是 Substrate 值，另一侧是数字；或者该分支在运行时决定，这会变成一个 `Substrate.Select` 节点，而此引擎没有该节点（该节点从 Unreal Engine 5.6 起存在）。
@@ -2143,7 +2143,7 @@ A branch chooses between two {0} values or between two numbers, and this one has
 A branch can only choose between numbers, bools and static Substrate values, and these are {0} objects, which no material graph node switches; sample each texture first and branch on the samples.
 ```
 
-**触发位置** `Source/DreamShaderLang/Private/IR/IRBuilder.cpp:1527`
+**触发位置** `Source/DreamShaderLang/Private/IR/IRBuilder.cpp:1498`
 <!-- generated:end DSH4379 -->
 
 **原因。** 一个分支将纹理对象或采样器留在变量中，且每一侧都不相同。没有任何材质图节点能在两个纹理对象之间进行选择，无论条件是否为静态。
@@ -2163,7 +2163,7 @@ A branch can only choose between numbers, bools and static Substrate values, and
 This branch becomes a 'Substrate.Select', which parameter-blends its two inputs; they are a '{0}' and a '{1}', and the engine may refuse to blend unlike BSDFs.
 ```
 
-**触发位置** `Source/DreamShaderLang/Private/IR/IRBuilder.cpp:1571`
+**触发位置** `Source/DreamShaderLang/Private/IR/IRBuilder.cpp:1542`
 <!-- generated:end DSH4380 -->
 
 **原因。** 运行时的 `if` 或 `?:` 在两种不同类型的一个 Substrate 值之间进行选择——例如一侧是 slab，另一侧是 Unlit。该分支会变成一个 `Substrate.Select` 节点，而 Select 总是对其两个输入进行参数混合；引擎能混合哪些 BSDF 对是引擎的事，它会在材质编译时报告无法混合的那些。这是一个警告：节点已被创建。

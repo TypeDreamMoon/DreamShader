@@ -203,7 +203,7 @@ else if ( <condition> ) { … }
 | 值种类 | 行为 |
 | :-- | :-- |
 | 标量 / 向量（1–4 分量） | 正常选择 |
-| `MaterialAttributes` | 逐属性选择；两个分支各留下一个不同的**整个**集合是 [`DSH4375`](../diagnostics/DSH4xxx.md#dsh4375) |
+| `MaterialAttributes` | 逐属性选择；两个分支中各留下一个不同的**整个**集合时，在静态条件下即为两个集合之间的一次 `StaticSwitch`，否则为 [`DSH4375`](../diagnostics/DSH4xxx.md#dsh4375) |
 | 纹理对象、采样器 | 拒绝——[`DSH4379`](../diagnostics/DSH4xxx.md#dsh4379) |
 | `Substrate` | 静态条件下为 `StaticSwitch`；否则为 `Substrate.Select` 节点（UE 5.6+），更早的引擎上是 [`DSH4378`](../diagnostics/DSH4xxx.md#dsh4378)。两个值是不同种类的 BSDF 时，[`DSH4380`](../diagnostics/DSH4xxx.md#dsh4380) 会发出警告 |
 

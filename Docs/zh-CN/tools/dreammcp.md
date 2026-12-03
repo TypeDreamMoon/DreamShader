@@ -81,7 +81,7 @@ headless:  UnrealEditor-Cmd.exe <Project>.uproject -run=DreamShaderHost -nullrhi
 
 ```json
 { "protocol": 1, "id": "shader", "pid": 23116, "port": 47811, "token": "…", "route": "/dream/shader",
-  "ws": null, "mode": "host", "render": true, "engine": "5.8.2", "plugin": "2.2.0",
+  "ws": null, "mode": "host", "render": true, "engine": "5.8.2", "plugin": "2.3.0",
   "startedAt": "2026-11-12T10:00:00.000Z" }
 ```
 

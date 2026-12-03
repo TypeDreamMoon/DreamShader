@@ -1,10 +1,10 @@
-#dreamdocs-align 1	source=Docs/getting-started/about.md	rev=8f8f03b8199e	model=deepseek-v4.1-flash	page=c08656a3b828
+#dreamdocs-align 1	source=Docs/getting-started/about.md	rev=9456c0d45f6f	model=deepseek-v4.1-flash	page=0680b08a5ef7
 meta:title	83133a829c55	c4a11abd	m
 meta:description	04c11e4f46cc	07f0477f	m
 p	2021e479a667	3090051d	m
 row2	e070228b259f	e070228b	s
-row2	e8bfc109aa88	7ad4c724	m
-row2	eb664cc97c82	8d18f70d	m
+row2	8e088be9501c	73fca3f3	m
+row2	032d7d5bf754	dbadeacb	m
 row2	5bab47c3dfd6	740ee1ad	m
 row2	dd93d9448d28	ef719054	m
 row2	a9fa5210bb56	58189920	m
@@ -39,7 +39,7 @@ p	60c850d89210	1ad6cf4a	h
 p	7e4e0fb6f6e6	52b2bacd	m
 p	f7751f597c86	961f6c49	m
 h2	74983519af87	88558833	m
-p	f57d76f2b3b1	0e7aed01	m
+p	97b023c0465a	49fffa0b	m
 p	8a3c551092f9	fb1bfda7	m
 row2	ad3bdca51b7c	41232cae	m
 row2	041acce1098b	b4c539cf	m
@@ -71,4 +71,4 @@ li	1adafed570e2	75815c72	m
 li	0aaca952d024	9cca9a3d	m
 li	22e58733ee0d	4992ca15	m
 li	168452c4a82e	92c976de	m
-li	438e5a3d6bdb	6a78dd2f	m
+li	e0b885bd40e6	5c487fb6	m

@@ -7,8 +7,8 @@ DreamShader 是一个 Unreal Engine 插件，把 DreamShaderLang 源文件编译
 
 | | |
 | --- | --- |
-| 版本 | `2.2.0` —— 描述文件 `Version` `220`，`IsBetaVersion` `false` |
-| 引擎 | Unreal Engine `5.3` – `5.8`，Win64；Custom Pass 需要 `5.8` —— `2.2.0` 实际对哪些引擎验证过见[引擎支持](#engine-support) |
+| 版本 | `2.3.0` —— 描述文件 `Version` `230`，`IsBetaVersion` `false` |
+| 引擎 | Unreal Engine `5.3` – `5.8`，Win64；Custom Pass 需要 `5.8` —— `2.3.0` 实际对哪些引擎验证过见[引擎支持](#engine-support) |
 | 模块 | `DreamShaderLang`、`DreamShader`、`DreamShaderPass`（Runtime），`DreamShaderCompiler`、`DreamShaderEditor`（Editor） |
 | 源文件 | `.dss` 2.0 编译单元 · `.dsi` 材质实例 · `.dsp` Custom Pass 管线 · `.dsm` 1.x 材质 · `.dsf` 1.x 函数 · `.dsh` header |
 | 插件依赖 | `WebSocketNetworking`、`SQLiteCore` |
@@ -63,7 +63,7 @@ Unreal 材质图一旦变大，就很难 review、diff、复用和迁移。Dream
 
 ## 引擎支持
 
-`2.2.0` 已用单插件 `RunUAT BuildPlugin` 在 Win64 上对 `5.5`、`5.6` 和 `5.8` 验证。`5.7` 最后一次验证是在 `1.8.0`：之后加的引擎开关都直接问引擎自己的头文件或类型，而不是看版本号，所以 5.7 不需要单独的答案。`5.3` 和 `5.4` 源码兼容，但新版 MSVC 工具链编不过这两个引擎 —— 失败发生在引擎头文件里，还没轮到插件代码；见[安装 ▸ 引擎兼容性](installation.md#engine-compatibility)。
+`2.3.0` 已用单插件 `RunUAT BuildPlugin` 在 Win64 上针对 `5.5`、`5.6` 和 `5.8` 验证。`5.7` 最后一次验证是在 `1.8.0`：此后新增的每个引擎开关都是询问引擎自身的头文件或类型，而不是看版本号，所以 5.7 不需要单独的答案。`5.3` 和 `5.4` 源码兼容，但新版 MSVC 工具链无法构建这两个引擎 —— 失败发生在引擎头文件中，还没轮到插件代码；见[安装 ▸ 引擎兼容性](installation.md#engine-compatibility)。
 
 功能可用性随引擎版本不同。插件二进制按引擎编译，所以把项目升级到新引擎意味着要重新编译插件。
 
@@ -115,4 +115,4 @@ DreamShader 实际上是两个独立产品，通过 `<Project>/Intermediate/Drea
 - [第一个材质](first-material.md) —— 写一个 `.dss`，然后找到它
 - [日常工作流](workflow.md) —— 编译循环
 - [Custom Pass](../language-v2/passes.md) —— `.dsp` 管线
-- [更新日志](../changelog/dreamshader.md) —— `2.2.0` 改了什么
+- [更新日志](../changelog/dreamshader.md) —— `2.3.0` 改了什么

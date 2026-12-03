@@ -10,7 +10,7 @@
 | :-- | :-- |
 | 仓库 | <https://github.com/TypeDreamMoon/DreamShader> |
 | 类型 | 贡献者参考 |
-| 插件版本 | `2.2.0` — 描述符 `Version` `220`，`IsBetaVersion` `false` |
+| 插件版本 | `2.3.0` — 描述符 `Version` `230`，`IsBetaVersion` `false` |
 | 引擎 | Unreal Engine `5.3` – `5.8`，已在 Win64 验证 |
 | 许可证 | MIT |
 
@@ -269,10 +269,10 @@
 
 | 引擎 | 状态 |
 | :-- | :-- |
-| `5.8` | 已在 `RunUAT BuildPlugin`（`2.2.0`）上验证 |
-| `5.7` | 已使用 `RunUAT BuildPlugin` 至 `1.8.0` 验证；未针对 `2.0.0` 至 `2.2.0` 重新运行，其门控的编写方式使 5.7 不需要自己的答案——见 [向类型询问](../api/version-compat.md#asked-of-the-type)。`2.1.0` 的 Custom Pass 在 5.8 以下被编译排除（`DREAMSHADER_WITH_CUSTOM_PASS` 0）；代码的该侧在开发期间是在 5.8 上、门控强制关闭（`Invoke-DreamShaderTests.ps1 -WithoutCustomPass`）的情况下构建的；`2.1.2` 在 5.5、5.6 和 5.7 处增加了门控，其中 5.7 对最后一个采用较新的一侧，未经测试 |
-| `5.6` | 已在 `RunUAT BuildPlugin`（`2.2.0`）上验证 |
-| `5.5` | 已在 `RunUAT BuildPlugin`（`2.2.0`）上验证 |
+| `5.8` | 已使用 `RunUAT BuildPlugin`（`2.3.0`）验证 |
+| `5.7` | 已使用 `RunUAT BuildPlugin` 至 `1.8.0` 验证；未针对 `2.0.0` 至 `2.3.0` 重新运行，其门控的编写方式使 5.7 不需要自己的答案——见 [向类型询问](../api/version-compat.md#asked-of-the-type)。`2.1.0` 的 Custom Pass 在 5.8 以下被编译排除（`DREAMSHADER_WITH_CUSTOM_PASS` 0）；代码的该侧在开发期间是在 5.8 上、门控强制关闭（`Invoke-DreamShaderTests.ps1 -WithoutCustomPass`）的情况下构建的；`2.1.2` 在 5.5、5.6 和 5.7 处增加了门控，其中 5.7 对最后一个采用较新的一侧，未经测试 |
+| `5.6` | 已使用 `RunUAT BuildPlugin`（`2.3.0`）验证 |
+| `5.5` | 已使用 `RunUAT BuildPlugin`（`2.3.0`）验证 |
 | `5.4` | 源码兼容；参见下面的工具链警告 |
 | `5.3` | 源码兼容；参见下面的工具链警告 |
 

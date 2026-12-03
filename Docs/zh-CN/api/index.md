@@ -13,7 +13,7 @@
 | 导出宏 | `DREAMSHADERLANG_API`、`DREAMSHADER_API`、`DREAMSHADERPASS_API`、`DREAMSHADERCOMPILER_API` |
 | 公共头文件中的反射类型 | `DreamShader`：2 个 `UCLASS`、2 个 `UENUM` · `DreamShaderPass` *（自 2.1.0 起）*：9 个 `UCLASS`、18 个 `USTRUCT`、17 个 `UENUM` |
 | 委托 | 三个 — `FDreamShaderDefineProviderDelegate`，`DreamShaderDefineResolution.h` 中的一个 `DECLARE_DELEGATE_OneParam` *（自 1.9.0 起；在 2.0 中移出 `DreamShaderDefineTable.h`）*；`FOnDreamShaderSourceGenerated`，`DreamShaderCompilerService.h` 中的一个多播委托 *（自 2.0 起公开）*；以及 `FOnDreamPassPipelineChanged`，`DreamPassPipeline.h` 中的一个 `DECLARE_MULTICAST_DELEGATE_OneParam` *（自 2.1.0 起）*。没有 `DECLARE_EVENT*`，也没有 `DECLARE_DYNAMIC*` |
-| 插件版本 | `2.2.0`（`"Version": 220`） |
+| 插件版本 | `2.3.0` (`"Version": 230`) |
 
 <a id="modules"></a>
 
