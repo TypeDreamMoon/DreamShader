@@ -21,13 +21,19 @@
 #include "MaterialEditingLibrary.h"
 #include "Materials/Material.h"
 #include "Materials/MaterialExpressionConstant.h"
+#include "Materials/MaterialExpressionConstant3Vector.h"
 #include "Materials/MaterialExpressionDotProduct.h"
+#include "Materials/MaterialExpressionFunctionInput.h"
+#include "Materials/MaterialExpressionFunctionOutput.h"
 #include "Materials/MaterialExpressionLinearInterpolate.h"
 #include "Materials/MaterialExpressionMakeMaterialAttributes.h"
 #include "Materials/MaterialExpressionMultiply.h"
 #include "Materials/MaterialExpressionScalarParameter.h"
 #include "Materials/MaterialExpressionShadingModel.h"
+#include "Materials/MaterialExpressionStaticBool.h"
+#include "Materials/MaterialExpressionStaticSwitch.h"
 #include "Materials/MaterialExpressionVectorParameter.h"
+#include "Materials/MaterialFunction.h"
 #include "Materials/MaterialExpressionVertexInterpolator.h"
 #include "Materials/MaterialInstanceConstant.h"
 #include "RenderUtils.h"
@@ -819,6 +825,135 @@ bool FDreamShaderDecompile2SwitchNamedCasesTest::RunTest(const FString& Paramete
 	return true;
 }
 #endif // DREAMSHADER_DECOMPILE2_TESTS_WITH_SWITCH
+
+// ---------------------------------------------------------------------------------------------
+// A StaticSwitch between static bools, switched on by another StaticSwitch
+// ---------------------------------------------------------------------------------------------
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(
+	FDreamShaderDecompile2StaticSwitchOfStaticBoolsTest,
+	UE::DreamShader::Editor::Private::Tests::FDreamShaderCompile2CorpusTestBase,
+	"DreamShader.Compiler2.Decompile.StaticSwitchOfStaticBools",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+// A graph has no static `||`: the engine refuses arithmetic on a static bool, so `UseA || UseB` is a StaticSwitch on UseA
+// between a StaticBool true and a StaticSwitch on UseB -- Ultra Dynamic Sky's Surface_Weather_Effects does exactly this.
+// The switch hands on the static bool it picks, so a third StaticSwitch can switch on it. Read as a number, that third
+// switch's condition was refused (DSH4319) and the function did not decompile.
+bool FDreamShaderDecompile2StaticSwitchOfStaticBoolsTest::RunTest(const FString& Parameters)
+{
+	using namespace UE::DreamShader::Editor::Private;
+	using namespace UE::DreamShader::Editor::Private::Decompile2Tests;
+
+	FScopedDreamShaderGraphBackendPin BackendPin;
+
+	const FName ProbeName = MakeUniqueObjectName(GetTransientPackage(), UMaterialFunction::StaticClass(), TEXT("MF_DcStaticOr"));
+	UMaterialFunction* Function = NewObject<UMaterialFunction>(GetTransientPackage(), ProbeName, RF_Transient);
+	if (!TestNotNull(TEXT("the probe function"), Function))
+	{
+		return false;
+	}
+
+	const auto Create = [Function](UClass* Class) { return UMaterialEditingLibrary::CreateMaterialExpressionInFunction(Function, Class); };
+	auto* UseA = Cast<UMaterialExpressionFunctionInput>(Create(UMaterialExpressionFunctionInput::StaticClass()));
+	auto* UseB = Cast<UMaterialExpressionFunctionInput>(Create(UMaterialExpressionFunctionInput::StaticClass()));
+	auto* Yes = Cast<UMaterialExpressionStaticBool>(Create(UMaterialExpressionStaticBool::StaticClass()));
+	auto* No = Cast<UMaterialExpressionStaticBool>(Create(UMaterialExpressionStaticBool::StaticClass()));
+	auto* JustB = Cast<UMaterialExpressionStaticSwitch>(Create(UMaterialExpressionStaticSwitch::StaticClass()));
+	auto* Either = Cast<UMaterialExpressionStaticSwitch>(Create(UMaterialExpressionStaticSwitch::StaticClass()));
+	auto* Warm = Cast<UMaterialExpressionConstant3Vector>(Create(UMaterialExpressionConstant3Vector::StaticClass()));
+	auto* Cool = Cast<UMaterialExpressionConstant3Vector>(Create(UMaterialExpressionConstant3Vector::StaticClass()));
+	auto* Pick = Cast<UMaterialExpressionStaticSwitch>(Create(UMaterialExpressionStaticSwitch::StaticClass()));
+	auto* Output = Cast<UMaterialExpressionFunctionOutput>(Create(UMaterialExpressionFunctionOutput::StaticClass()));
+	if (!TestTrue(TEXT("the probe's nodes"), UseA && UseB && Yes && No && JustB && Either && Warm && Cool && Pick && Output))
+	{
+		return false;
+	}
+
+	UseA->InputName = TEXT("UseA");
+	UseA->InputType = FunctionInput_StaticBool;
+	UseA->SortPriority = 0;
+	UseB->InputName = TEXT("UseB");
+	UseB->InputType = FunctionInput_StaticBool;
+	UseB->SortPriority = 1;
+	Yes->Value = 1;
+	No->Value = 0;
+	Warm->Constant = FLinearColor(1.0f, 0.5f, 0.0f);
+	Cool->Constant = FLinearColor(0.0f, 0.5f, 1.0f);
+
+	// JustB is UseB; Either is UseA || UseB; Pick switches on Either.
+	JustB->Value.Connect(0, UseB);
+	JustB->A.Connect(0, Yes);
+	JustB->B.Connect(0, No);
+	Either->Value.Connect(0, UseA);
+	Either->A.Connect(0, Yes);
+	Either->B.Connect(0, JustB);
+	Pick->Value.Connect(0, Either);
+	Pick->A.Connect(0, Warm);
+	Pick->B.Connect(0, Cool);
+	Output->OutputName = TEXT("Colour");
+	Output->A.Connect(0, Pick);
+
+	// Every switch is a `?:` on something static -- the reflected UE.StaticSwitch is for a Value the builder could not
+	// see is static, and would build a run-time If in the outer switch's place.
+	const auto ExpectStaticRead = [this](const TCHAR* What, const FString& Text)
+	{
+		ExpectSnippets(*this, What, Text, {
+			TEXT("UseA ? "),
+			TEXT("UseB ? "),
+			TEXT("UE.StaticBool(Value = true)") });
+		TestFalse(FString::Printf(TEXT("%s: no reflected StaticSwitch\n%s"), What, *Text), Text.Contains(TEXT("UE.StaticSwitch")));
+	};
+
+	FRequest Request;
+	Request.Asset = Function;
+	Request.Format = EFormat::Dss;
+	const FResult Result = RunDreamShaderDecompileRequest(Request);
+	TestFalse(FString::Printf(TEXT("the outer switch's condition is a static bool: no DSH4319 (%s)"), *Describe(Result)), HasCode(Result, TEXT("DSH4319")));
+	TestTrue(FString::Printf(TEXT("the probe decompiles (%s)"), *Describe(Result)), Result.bSucceeded);
+	if (!Result.bSucceeded)
+	{
+		return false;
+	}
+	ParsesAs(*this, ProbeName.ToString() + TEXT(".dss"), Result.SourceText);
+	ExpectStaticRead(TEXT("the probe"), Result.SourceText);
+
+	FDreamShaderCompile2Fixture Fixture(ProbeName.ToString(), TEXT("Decompile2"));
+	UMaterialFunction* Rebuilt = Cast<UMaterialFunction>(CompileAndLoad(*this, Fixture, Result.SourceText, *ProbeName.ToString()));
+	if (!TestNotNull(TEXT("the rebuild is a material function"), Rebuilt))
+	{
+		return false;
+	}
+
+	// The same three static switches, the outer one on the middle one: nothing became a run-time If.
+	int32 Switches = 0;
+	int32 SwitchesOnASwitch = 0;
+	int32 Ifs = 0;
+	for (const TObjectPtr<UMaterialExpression>& Expression : Rebuilt->GetExpressions())
+	{
+		if (const UMaterialExpressionStaticSwitch* Switch = Cast<UMaterialExpressionStaticSwitch>(Expression.Get()))
+		{
+			++Switches;
+			SwitchesOnASwitch += Cast<UMaterialExpressionStaticSwitch>(Switch->Value.Expression) != nullptr ? 1 : 0;
+		}
+		Ifs += Expression && Expression->GetClass()->GetName().Equals(TEXT("MaterialExpressionIf"), ESearchCase::CaseSensitive) ? 1 : 0;
+	}
+	TestEqual(TEXT("the rebuild has the three StaticSwitch nodes"), Switches, 3);
+	TestEqual(TEXT("the outer one switches on the middle one"), SwitchesOnASwitch, 1);
+	TestEqual(TEXT("the rebuild has no If"), Ifs, 0);
+
+	FRequest Again;
+	Again.Asset = Rebuilt;
+	Again.Format = EFormat::Dss;
+	const FResult Second = RunDreamShaderDecompileRequest(Again);
+	TestTrue(FString::Printf(TEXT("the rebuild decompiles (%s)"), *Describe(Second)), Second.bSucceeded);
+	if (Second.bSucceeded)
+	{
+		ExpectStaticRead(TEXT("the rebuild"), Second.SourceText);
+		TestEqual(TEXT("the rebuild reads back as the same text"), Second.SourceText, Result.SourceText);
+	}
+	return true;
+}
 
 // ---------------------------------------------------------------------------------------------
 // A custom-output class that is also a value: VertexInterpolator

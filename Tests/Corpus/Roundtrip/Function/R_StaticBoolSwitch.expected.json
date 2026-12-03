@@ -1,0 +1,4 @@
+{
+	"entryPoint": "roundtrip",
+	"text": "/// @static UseA\n/// @static UseB\nexport float3 MF_RtStaticBoolSwitch(bool UseA, bool UseB)\n{\n    bool Either = UseA ? UE.StaticBool(Value = true) : UseB ? UE.StaticBool(Value = true) : UE.StaticBool();\n\n    return Either ? float3(1.0, 0.5, 0.0) : float3(0.0, 0.5, 1.0);\n}\n\n#pragma layout(Node, Var = UseA, X = -1840, Y = 80)\n#pragma layout(Node, Var = UseB, X = -2240, Y = 304)\n#pragma layout(Node, Var = Either, X = -1456, Y = 128)\n#pragma layout(Node, Var = Result, X = -240, Y = 80)\n"
+}

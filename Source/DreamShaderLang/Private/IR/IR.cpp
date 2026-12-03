@@ -15,6 +15,7 @@
 #include "IR/IR.h"
 
 #include "IRJson.h"
+#include "IR/IRCatalog.h"
 #include "IR/IRTypes.h"
 
 #include "Math/UnrealMathUtility.h"
@@ -480,6 +481,116 @@ namespace UE::DreamShader::IR
 		// Order.Num() < Nodes.Num() is the cycle signal. Do not "fix" this by appending the
 		// poisoned nodes: the emitter would then write a node before its operand.
 		return Order;
+	}
+
+	bool IsStaticBoolValue(const FIRGraph& Graph, const FIRValue Root, const FBuiltinCatalog* Catalog)
+	{
+		using FTerms = TArray<FIRValue, TInlineAllocator<3>>;
+		enum class EAnswer : uint8 { No, Yes, AllOf };
+
+		// A leaf answers on its own; logic and a StaticSwitch are static exactly when every value they read is.
+		const auto Classify = [&Graph, Catalog](const FIRValue Value, FTerms& OutTerms) -> EAnswer
+		{
+			if (!Graph.IsValidValue(Value) || !Graph.TypeOf(Value).IsBool())
+			{
+				return EAnswer::No;
+			}
+			const FIRNode& Node = Graph.Nodes[Value.Node];
+			switch (Node.Op)
+			{
+			case EIROp::Parameter:
+			{
+				const FIRProperty* Static = Node.FindProperty(Prop::IsStatic);
+				return (Static != nullptr && Static->Value.B) ? EAnswer::Yes : EAnswer::No;
+			}
+			case EIROp::FunctionInput:
+			{
+				const FIRProperty* InputType = Node.FindProperty(Prop::InputType);
+				return (InputType != nullptr && InputType->Value.S.Equals(TEXT("StaticBool"), ESearchCase::CaseSensitive))
+					? EAnswer::Yes
+					: EAnswer::No;
+			}
+			case EIROp::LogicalNot:
+			case EIROp::LogicalAnd:
+			case EIROp::LogicalOr:
+			case EIROp::StaticSwitch:
+				if (Node.Operands.IsEmpty() || (Node.Op == EIROp::StaticSwitch && Node.Operands.Num() != 3))
+				{
+					return EAnswer::No;
+				}
+				OutTerms.Append(Node.Operands);
+				return EAnswer::AllOf;
+			case EIROp::Reflected:
+				if (Catalog != nullptr && Catalog->Expressions.IsValidIndex(Node.CatalogIndex))
+				{
+					const FCatalogExpression& Entry = Catalog->Expressions[Node.CatalogIndex];
+					if (Entry.Outputs.IsValidIndex(Value.Output) && Entry.Outputs[Value.Output].Type == ECatalogValueType::StaticBool)
+					{
+						return EAnswer::Yes;
+					}
+				}
+				return EAnswer::No;
+			default:
+				return EAnswer::No;
+			}
+		};
+
+		// Bottom-up over an explicit stack, each value decided once: static logic shares its terms (one StaticBool
+		// feeding several switches), and a chain of switches is as long as its author made it. A value met again
+		// while it is still being decided is on a cycle, and a cycle is nothing the engine compiles.
+		const auto Key = [](const FIRValue Value) -> uint64
+		{
+			return (static_cast<uint64>(static_cast<uint32>(Value.Node)) << 32) | static_cast<uint32>(Value.Output);
+		};
+		TMap<uint64, bool> Decided;
+		TSet<uint64> Deciding;
+		TArray<TPair<FIRValue, bool>> Stack;
+		Stack.Add({ Root, false });
+		while (!Stack.IsEmpty())
+		{
+			const FIRValue Value = Stack.Last().Key;
+			const uint64 ValueKey = Key(Value);
+			if (Decided.Contains(ValueKey))
+			{
+				Stack.Pop();
+				continue;
+			}
+
+			FTerms Terms;
+			const EAnswer Answer = Classify(Value, Terms);
+			if (Answer != EAnswer::AllOf)
+			{
+				Decided.Add(ValueKey, Answer == EAnswer::Yes);
+				Stack.Pop();
+				continue;
+			}
+
+			if (!Stack.Last().Value)
+			{
+				Stack.Last().Value = true;
+				Deciding.Add(ValueKey);
+				for (const FIRValue& Term : Terms)
+				{
+					const uint64 TermKey = Key(Term);
+					if (!Decided.Contains(TermKey) && !Deciding.Contains(TermKey))
+					{
+						Stack.Add({ Term, false });
+					}
+				}
+				continue;
+			}
+
+			bool bAllStatic = true;
+			for (const FIRValue& Term : Terms)
+			{
+				const bool* bTermStatic = Decided.Find(Key(Term));
+				bAllStatic = bAllStatic && bTermStatic != nullptr && *bTermStatic;
+			}
+			Deciding.Remove(ValueKey);
+			Decided.Add(ValueKey, bAllStatic);
+			Stack.Pop();
+		}
+		return Decided.FindRef(Key(Root));
 	}
 
 	// -------------------------------------------------------------------------------- products

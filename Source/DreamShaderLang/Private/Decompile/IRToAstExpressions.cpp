@@ -1419,13 +1419,9 @@ namespace UE::DreamShader::Lang::DecompileAst
 		case EIROp::StaticSwitch:
 		{
 			// `Flag ? a : b` is a StaticSwitch only where the builder can see the condition is static: a `/// @static`
-			// uniform, or a `/// @static` parameter (a StaticBool pin). Anything else wired to Value is said with the
-			// reflected call.
-			const FIRNode* ConditionNode = Graph.Nodes.IsValidIndex(Node.Operands[0].Node) ? &Graph.Nodes[Node.Operands[0].Node] : nullptr;
-			const FIRProperty* Static = (ConditionNode && ConditionNode->Op == EIROp::Parameter) ? ConditionNode->FindProperty(IR::Prop::IsStatic) : nullptr;
-			const FIRProperty* PinType = (ConditionNode && ConditionNode->Op == EIROp::FunctionInput) ? ConditionNode->FindProperty(IR::Prop::InputType) : nullptr;
-			const bool bStaticPin = PinType != nullptr && PinType->Value.S.Equals(TEXT("StaticBool"), ESearchCase::CaseSensitive);
-			if (!bStaticPin && (!Static || !Static->Value.B))
+			// uniform, a `/// @static` parameter (a StaticBool pin), or a switch between static bools -- the builder asks
+			// the same question (IsStaticBoolValue). Anything else wired to Value is said with the reflected call.
+			if (!IR::IsStaticBoolValue(Graph, Node.Operands[0], &Owner.GetCatalog()))
 			{
 				return BuildEngineClassCall(Node, Info);
 			}

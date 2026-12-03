@@ -1,0 +1,8 @@
+// A graph says `UseA || UseB` over static bools as StaticSwitch nodes between StaticBools (the engine refuses arithmetic
+// on a static bool), and a StaticSwitch between two static bools is a static bool a third StaticSwitch can switch on.
+/// @static UseA UseB
+export float3 MF_RtStaticBoolSwitch(bool UseA, bool UseB)
+{
+    bool Either = UseA ? UE.StaticBool(Value = true) : (UseB ? UE.StaticBool(Value = true) : UE.StaticBool());
+    return Either ? float3(1, 0.5, 0) : float3(0, 0.5, 1);
+}

@@ -268,6 +268,20 @@ namespace UE::DreamShader::IR
 		static void CollectInputValues(const FIRNode& Node, TArray<FIRValue>& OutValues);
 	};
 
+	struct FBuiltinCatalog;
+
+	/**
+	 * Whether Value is a static bool in the graph: something a StaticSwitch can switch on, known when the material
+	 * compiles. That is a `/// @static` uniform (a StaticBoolParameter), a StaticBool function input, `!`, `&&` or `||`
+	 * over static bools, a StaticSwitch that picks between two static bools (the engine has no other static logic), and,
+	 * given the catalog, a reflected node whose output the catalog types StaticBool (`UE.StaticBool(...)`). A bool
+	 * Constant is not one: the emitter writes it as a Constant node, which the engine reads as a number.
+	 *
+	 * The builder lowers a branch on such a value to a StaticSwitch and the decompiler writes a StaticSwitch on one as
+	 * `?:`; both ask here, so text the decompiler writes builds the switch it was read from.
+	 */
+	DREAMSHADERLANG_API bool IsStaticBoolValue(const FIRGraph& Graph, FIRValue Value, const FBuiltinCatalog* Catalog = nullptr);
+
 	// --------------------------------------------------------------------------- products
 
 	enum class EIRProductKind : uint8

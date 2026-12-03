@@ -378,6 +378,20 @@ namespace UE::DreamShader::Editor::Private
 			FIRValue AddPartNode(FIRNode&& Node, const UMaterialExpression* Expression);
 			FIRType TypeOf(const FIRValue& Value) const { return Graph.IsValidValue(Value) ? Graph.TypeOf(Value) : FIRType::Error(); }
 			int32 WidthOf(const FIRValue& Value) const { return TypeOf(Value).GraphComponentCount(); }
+			/**
+			 * What a StaticSwitch hands on: the branch it picks. Between two bools that is a bool -- a static one when both
+			 * are, which is how a graph combines static bools (`Y ? true : X` is `Y || X`) -- otherwise the wider number,
+			 * or the branch's own kind where it has no width (a material, a Substrate value).
+			 */
+			FIRType StaticSwitchType(const FIRValue& IfTrue, const FIRValue& IfFalse) const
+			{
+				const FIRType TrueType = TypeOf(IfTrue);
+				if (TrueType.IsBool() && TypeOf(IfFalse).IsBool())
+				{
+					return FIRType::Bool(FMath::Max(WidthOf(IfTrue), WidthOf(IfFalse)));
+				}
+				return TrueType.GraphComponentCount() > 0 ? FIRType::Float(FMath::Max(WidthOf(IfTrue), WidthOf(IfFalse))) : TrueType;
+			}
 
 			bool ImportConstant(UMaterialExpression* Expression);
 			bool ImportParameter(UMaterialExpression* Expression);
@@ -1184,8 +1198,7 @@ namespace UE::DreamShader::Editor::Private
 			FIRNode Node;
 			Node.Op = EIROp::StaticSwitch;
 			Node.Operands = { FIRValue{ ParameterNode, 0 }, IfTrue, IfFalse };
-			const FIRType TrueType = TypeOf(IfTrue);
-			Node.Outputs.Add(TrueType.GraphComponentCount() > 0 ? FIRType::Float(FMath::Max(WidthOf(IfTrue), WidthOf(IfFalse))) : TrueType);
+			Node.Outputs.Add(StaticSwitchType(IfTrue, IfFalse));
 			NodeOfExpression.Add(Expression, AddNode(MoveTemp(Node), Expression));
 
 			Info(TEXT("DSH9073"), FText::Format(
@@ -1804,8 +1817,7 @@ namespace UE::DreamShader::Editor::Private
 				FIRNode Node;
 				Node.Op = EIROp::StaticSwitch;
 				Node.Operands = { Condition, IfTrue, IfFalse };
-				const FIRType TrueType = TypeOf(IfTrue);
-				Node.Outputs.Add(TrueType.GraphComponentCount() > 0 ? FIRType::Float(FMath::Max(WidthOf(IfTrue), WidthOf(IfFalse))) : TrueType);
+				Node.Outputs.Add(StaticSwitchType(IfTrue, IfFalse));
 				NodeOfExpression.Add(Expression, AddNode(MoveTemp(Node), Expression));
 				return true;
 			}
