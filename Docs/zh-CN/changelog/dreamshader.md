@@ -7,9 +7,42 @@ Unreal 插件的版本更新记录，新版本在前。这里记录会影响使�
 
 | | |
 | :-- | :-- |
-| 当前版本 | **2.2.0** |
+| 当前版本 | **2.3.0** |
 | 引擎 | Unreal Engine `5.3` 到 `5.8`，Win64；Custom Pass 需要 `5.8` |
 | 记录来源 | 插件目录内自带的 `CHANGELOG.md` |
+
+<a id="230---2026-12-03"></a>
+
+## 2.3.0 - 2026-12-03
+
+源文件迁移到 `DreamSource/Shader/`，AI 代理可以通过 DreamMCP 服务器驱动 DreamShader，互相调用的材质函数不再被识别为手工编辑。**升级后每个生成的资产都会重建一次** —— 插件版本是构建键的一部分 —— 摘要格式迁移到 `DSD6`。**请随插件一起把 VS Code 扩展更新到 2.3.0**：旧版扩展会从旧文件夹读取编辑器的输出，看不到任何新内容。
+
+<a id="added"></a>
+
+### 新增
+
+- **一个 DreamMCP 服务器。** 插件通过 HTTP 在 `127.0.0.1` 上提供 `check`、`compile`、`diagnostics`、`lookup`、`preview`、`info` 和 `decompile`，并由令牌保护，每个回答形状统一，附带其诊断信息和写入的资产。预览会针对无法看到它的代理进行度量，可以渲染某个时间点或一串帧，并且可以跳过色调映射器。若没有打开的编辑器，服务器会启动一个无头宿主（`-run=DreamShaderHost`）。参见 [DreamMCP 端点](../tools/dreammcp.md)。
+- **一页纸速查表和 JSON 格式的诊断信息。** [`cheatsheet.md`](../cheatsheet.md) 把 2.0 语言浓缩到一页，其源码由测试套件编译；`diagnostics/codes.json` 保存了每个 `DSHnnnn` 及其严重性、消息、含义和修复方法。
+- **`dsc.ps1 info`** 打印缺陷报告所需的信息 —— 插件、引擎、操作系统、UI 语言 —— 且不含路径。
+- **语言参考独立成篇**：`.skill/reference/dss.md`、`dsp.md` 和 `legacy.md` 不再链接到本地的 `Docs/`。
+
+<a id="changed"></a>
+
+### 行为变化
+
+- **源文件迁移到 `DreamSource/Shader/`。** 每个 Dream 插件都把源文件并排放在 `DreamSource/` 下；该目录为 *Project Settings ▸ Dream Source ▸ Shader*。只有 `DShader/` 的项目仍可工作，但会出现弃用警告，编辑器会提供 **Migrate** 选项。移动源文件会重建由它们生成的每个资产一次：请将重建后的资产随移动一起提交。参见 [DreamSource 布局](../settings/project.md#dreamsource-layout)。
+- **编辑器告知编辑器扩展的内容是一个 SQLite 文件 `Intermediate/DreamSource/shader.db`**，取代了 `Saved/DreamShader/Bridge/` 及其 JSON 文件。参见 [Bridge](../tools/bridge.md#shaderdb)。
+- **位于 `BeginView` 的 HLSL pass 可以读取 `View`**，这是一个由运行时根据相机制作的视图 uniform buffer；`DSH8318` 已弃用。
+
+<a id="fixed"></a>
+
+### 修复
+
+- **生成的资产不再保存构建它的机器的路径。** ThinCustom 实例曾保留其源文件的绝对路径；现在改为相对路径，此类实例会重建一次。参见 [缓存](../generation/caching.md#where-the-metadata-lives)。
+- **重建材质函数不再使其调用方被识别为手工编辑**（`DSH8207`、`DSH8115`），并且当某个被调用的函数新增输出时，调用它的函数仍能读取正确的输出。参见 [分歧](../generation/divergence.md#what-counts-as-a-hand-edit)。
+- **静态布尔值。** 静态布尔值之间的 StaticSwitch 反编译并重建为静态开关（以前是 `DSH4319`）；静态条件在两个完整材质之间选择（以前是 `DSH4375`）；对静态布尔值使用 `&&`、`||` 和 `!` 可以编译。参见 [`if` / `else`](../graph/if.md)。
+- 读取了自身并不存在的成员 `View` 的 pass 会被告知是哪一个；同一 DreamMCP 宿主中的两个 Dream 插件不再互相限制对方的任务；`dsc.ps1` 能找到 Epic Games Launcher 安装的引擎；预览不再发白；`BeginView` HLSL pass 不再使自行添加场景纹理的引擎崩溃。
+- 插件可以在 UE `5.5`、`5.6` 和 `5.8` 上单独构建（`RunUAT BuildPlugin`）。
 
 <a id="220---2026-10-15"></a>
 
@@ -17,7 +50,7 @@ Unreal 插件的版本更新记录，新版本在前。这里记录会影响使�
 
 一次功能版本。安装的包现在可以为材质编辑器提供真正的材质函数，源文件可以不被任何未点名它的构建收录，源文件也可以按代码静默诊断。**升级后每个生成资产会重建一次** —— 插件版本是构建键的一部分 —— 在此之前读作 `Unstamped`。
 
-<a id="added"></a>
+<a id="added-1"></a>
 
 ### 新增
 
@@ -26,14 +59,14 @@ Unreal 插件的版本更新记录，新版本在前。这里记录会影响使�
 - **按代码禁用诊断。** 文件级用 `#pragma disable_warning(...)` / `disable_error(...)`，行级用 `// disable_warning DSHnnnn`，两种语言都支持；被禁用的错误不会让编译失败。见[禁用诊断](../language-v2/disable-diagnostics.md)。
 - **`@custom` 函数体里的调用会对照被调用方的 HLSL 检查。** 参数个数写错是 `DSH6265`，读取没有返回值的函数的值是 `DSH6266`，报在调用处而不是着色器编译器里。
 
-<a id="changed"></a>
+<a id="changed-1"></a>
 
 ### 行为变化
 
 - **只构建包内 `Assets/` 源文件和资产头文件。** 包里其他位置的可构建源文件过去只在编辑器会话中编译，启动、`compile -All` 和 cook 都不会编译它；现在每条路径构建的文件都一致了。请把这类源文件移到 `Assets/` 下。
 - **输出指纹现在是 `DSD5`。** 它像 Unreal 一样忽略大小写比较名字，所以资产不会再因为某个包把同一个名字写成两种拼法而被读作手改。每个资产会读作一次 `Unstamped`，并在下次重建时重新盖戳。见[分歧](../generation/divergence.md#what-counts-as-a-hand-edit)。
 
-<a id="fixed"></a>
+<a id="fixed-1"></a>
 
 ### 修复
 
@@ -49,7 +82,7 @@ Unreal 插件的版本更新记录，新版本在前。这里记录会影响使�
 
 一个修正语义的版本：常量折叠、条件运算符和默认参数现在和图、和 HLSL 的行为一致，所以**升级后每个生成资产会重建一次**。它还修复了两种会让 cook 中止的情况，并且发布归档终于带上了中文本地化。
 
-<a id="changed-1"></a>
+<a id="changed-2"></a>
 
 ### 行为变化
 
@@ -62,7 +95,7 @@ Unreal 插件的版本更新记录，新版本在前。这里记录会影响使�
 - **Custom Pass 缓冲区只有一层 mip。** `Mips` 大于 1 过去被接受，但只写 mip 0、其余未定义；现在是 `DSH7308`。已有的管线请把 `Mips` 改成 1。见 [Custom Pass 管线](../language-v2/passes.md)。
 - **`dsc -CleanNew` 只删命令行自己保存的东西。** 过去它把运行期间 Content 里新出现的每个 `.uasset` 都当成自己的，编辑器导入的也算。现在命令行记录它保存的每个包和 MD5，驱动脚本只删记录里有、内容没变的新文件；没有有效记录时什么都不删、本来成功的运行以 1 退出。更新驱动时请一并重编插件。
 
-<a id="fixed-1"></a>
+<a id="fixed-2"></a>
 
 ### 修复
 
@@ -192,7 +225,7 @@ Unreal 插件的版本更新记录，新版本在前。这里记录会影响使�
 - 现在由 `IsGeneratedAssetPersisted` 决定：背后有文件的资产走持久化路径——打戳、保存、脏标记绝不作假——没有文件的则留在内存中。“这个资产到底是什么”重新只有一个答案。见 [In-memory Materials](../generation/ephemeral.md)。
 - 作为这一改动的一部分，启动扫描不再强制重建，而且必须如此。在每个内存资产无论其源码哈希如何都会重建时，强制是免费的；而一旦磁盘资产开始被*保存*，它就不再免费了，因为每次启动编辑器都会重写每一个持久化的生成资产。修改 **Default Compiler Backend** 仍然会强制重建，因为哈希看不见它。
 
-<a id="fixed-2"></a>
+<a id="fixed-3"></a>
 
 ### 修复
 
@@ -204,7 +237,7 @@ Unreal 插件的版本更新记录，新版本在前。这里记录会影响使�
 - **ThinCustom 实例路径会跑归属检查。** 它过去只看目标路径上那个对象的类、不看来历，于是往一个手写的 `UDreamShaderMaterialInstance` 上生成会接管它、并清掉它的参数覆盖。由于 ThinCustom 是默认 backend，这是三条创建路径里覆盖面最广、也是唯一没有这个检查的一条。
 - **`DreamShaderGraphDecompilerHelpers.h` 能单独编译** —— 它声明了吃 `EMaterialDomain` 和 `EBlendMode` 的函数却没 include 任何一个枚举的头，unity 构建只是靠邻居的翻译单元蒙混过关。曾通过相邻的翻译单元。
 
-<a id="added-1"></a>
+<a id="added-2"></a>
 
 ### 新增
 
@@ -214,7 +247,7 @@ Unreal 插件的版本更新记录，新版本在前。这里记录会影响使�
 
 ## 1.7.1 - 2026-08-16
 
-<a id="fixed-3"></a>
+<a id="fixed-4"></a>
 
 ### 修复
 
@@ -224,13 +257,13 @@ Unreal 插件的版本更新记录，新版本在前。这里记录会影响使�
 
 ## 1.7.0 - 2026-08-16
 
-<a id="added-2"></a>
+<a id="added-3"></a>
 
 ### 新增
 
 - **实时预览中的 Graph 断点 —— 为文本源提供「Start Previewing Node」。** 在 `Graph` 某一行上打断点，预览网格就显示**那一行绑定的值**，而不是成品材质。这和在材质编辑器里右键节点选 *Start Previewing Node* 是同一个想法，只不过这里的「节点」是 DreamShaderLang 的一行。实现是复用引擎自己的机制：生成器为每个源文件发布一张**调试表**，把每个 `(line, name)` 绑定映射到它产生的那个 `UMaterialExpression` / 输出 / 通道 mask；一个临时 `UPreviewMaterial` —— 共享生成材质的表达式集合，把被探测的节点接到它的 emissive（值是 `MaterialAttributes` / `FrontMaterial` 时接到对应输入，纹理对象则用默认坐标采样一次）—— 经 `FMaterialUpdateContext` 重新编译。`UPreviewMaterial::ShouldCache` 把这次重编译限制在少数几个 shader 上，和节点缩略图走的是同一条路。空行或注释行上的断点会向前吸附到下一个绑定了值的行；在源码还没生成过时打的断点会被记住，并在下一次编译时挂上；重新编译之后探针自动重解析，并把落在哪一行告诉客户端。协议是 `setProbe` / `clearProbe` / `probeState`。见 [编辑器工具](../tools/editor-integration.md)。
 
-<a id="changed-2"></a>
+<a id="changed-3"></a>
 
 ### 变更
 
@@ -292,7 +325,7 @@ Unreal 插件的版本更新记录，新版本在前。这里记录会影响使�
 - **块按列打包，而不是堆成一摞。** 一个带有多个连接输出的材质过去会变成一条数万单位高的带状物。现在块按 `max(2400, sqrt(totalArea / 1.6))` 的高度预算打包成列。
 - ***DreamShader Gen* 页从 bridge 读取诊断**，而不是重新解析 bridge 刚写完的 `diagnostics.json`。一个值得知道的后果：这些记录只在编辑器会话期间存在，所以在你重新编译之前，该页不再显示*上一次*会话遗留的错误。
 
-<a id="fixed-4"></a>
+<a id="fixed-5"></a>
 
 ### 修复
 
@@ -313,7 +346,7 @@ Unreal 插件的版本更新记录，新版本在前。这里记录会影响使�
 
 只有文档和工具变化。插件代码没有改动，所以停在 `1.5.0` 的工程不需要任何迁移。
 
-<a id="added-3"></a>
+<a id="added-4"></a>
 
 ### 新增
 
@@ -321,13 +354,13 @@ Unreal 插件的版本更新记录，新版本在前。这里记录会影响使�
 - `.skill/dsc.ps1` —— 包在 `-run=DreamShader` 外面的无头驱动。它从 `.uproject` 的 `EngineAssociation` 解析引擎、向上走找到工程、去掉每条 `LogInit` 被重复回显的那一份 `LogDreamShader` 行、并对照 git 分类本次运行写出的每个资产。`-CleanNew` 随后精确删除其中未被跟踪的那些，并清掉空掉的文件夹。
 - `.skill/sync-skills.ps1` —— 把这棵树发布到 `.claude/skills`，同时按目标位置改写相对的 `Docs/` 链接和驱动路径。`-Check` 在有漂移时以 `1` 退出。
 
-<a id="changed-3"></a>
+<a id="changed-4"></a>
 
 ### 变更
 
 - 两份 README 围绕参考手册重构。那些已经变成 `Docs/` 页面缩略副本的章节 —— Properties、Graph、MaterialAttributes、Substrate、Material Layers、VirtualFunction、配置、发布 —— 改为链接到真正拥有它们、也真正会被维护的那一页。459 行 → 279 行，两种语言保持结构一致。
 
-<a id="fixed-5"></a>
+<a id="fixed-6"></a>
 
 ### 修复
 
@@ -389,7 +422,7 @@ Unreal 插件的版本更新记录，新版本在前。这里记录会影响使�
 - 注释、`#Region` 和 description 文本里的换行与制表符会被转义，多行注释不再把指令拆到多行。
 - Custom 节点的 additional output 现在在该节点的**每一次**发射中都会声明，读取其中一个也不再改写节点自身的返回类型。此前没有选中额外输出的那次发射会产出一个缺少该输出的节点，而给它赋值的代码体会在 shader 编译阶段以 `use of undeclared identifier` 失败 —— 远在生成报告成功之后。
 
-<a id="fixed-6"></a>
+<a id="fixed-7"></a>
 
 ### 修复
 
@@ -811,7 +844,7 @@ Unreal 插件的版本更新记录，新版本在前。这里记录会影响使�
 
 ## 1.1.1 - 2026-04-26
 
-<a id="fixed-7"></a>
+<a id="fixed-8"></a>
 
 ### 修复
 

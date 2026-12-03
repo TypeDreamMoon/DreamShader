@@ -153,7 +153,7 @@ MaterialAttributes <name> = <material-attributes-expression> ;
 | `Base.MaterialAttributes = Attrs;` | 将值绑定到材质并开启 *Use Material Attributes*。 |
 | `ShaderFunction` / `ShaderLayer` / `ShaderLayerBlend` / `VirtualFunction` 输入和输出 | 接受。该参数必须已经是 `MaterialAttributes` 值；不会进行任何转换（输入会 `DSH4226`，另一种类型的输出变量会 [`DSH4218`](../diagnostics/DSH4xxx.md#dsh4218)）。 |
 | `GraphFunction` 结果类型 | 接受 — `MaterialAttributes` 是可识别的结果类型标记之一。 |
-| `if` / `else` | 各分支的属性会逐一合并：分支之间不一致的每个属性对应一个条件节点。在两个分支中赋值不同的完整集合是 [`DSH4375`](../diagnostics/DSH4xxx.md#dsh4375) — 参见 [if / else](if.md#what-cannot-be-selected)。 |
+| `if` / `else` | 各分支的属性会逐一合并：分支之间不一致的每个属性对应一个条件节点。在两个分支中赋值不同的完整集合时，静态条件下两个集合之间会有一个 `StaticSwitch`，运行时条件下则是 [`DSH4375`](../diagnostics/DSH4xxx.md#dsh4375)——参见 [if / else](if.md#what-cannot-be-selected)。 |
 | `StaticSwitchParameter` 调用分支 | 当两个分支都是属性值时接受。 |
 | 构造函数参数 | 拒绝 — `DSH4226`。 |
 | 算术操作数 | 拒绝 — `DSH4226`。 |

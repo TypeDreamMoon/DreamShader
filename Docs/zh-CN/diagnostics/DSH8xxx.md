@@ -1085,7 +1085,7 @@ The emitter needs the builtin catalog the front end was bound against, but the e
 Product index {0} does not exist in this module, which has {1}.
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1264`、`Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:253`
+**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1264`、`Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:254`
 <!-- generated:end DSH8205 -->
 
 **原因。** 内部不一致：产品索引超出模块的范围，或图的拓扑顺序指定了图中不存在的节点。
@@ -1185,7 +1185,7 @@ Product index {0} does not exist in this module, which has {1}.
 '{0}' has no property named '{1}', so that value was not written.
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1795`、`Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterParameters.cpp:324`、`Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterParameters.cpp:361`
+**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1862`、`Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterParameters.cpp:324`、`Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterParameters.cpp:361`
 <!-- generated:end DSH8210 -->
 
 **原因。** 在 uniform 上，或在 Group / Desc / SortPriority / 滑块上，`/// @key value` 的名称未在表达式类中反射。该值未被写入；参数上的其他所有内容都已写入。
@@ -1205,7 +1205,7 @@ Product index {0} does not exist in this module, which has {1}.
 '{0}' is not a material expression class this engine has.
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:510`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:666`
+**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:511`、`Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:667`
 <!-- generated:end DSH8211 -->
 
 **原因。** `UE.X(...)` 或 `UE.Expression(Class = "X")` 指定了此引擎构建中不存在的材质表达式类。绑定器已针对目录解析它，因此这通常意味着目录与正在运行的引擎不一致 —— 可能是导出的目录已过期，或该类位于某个构建标志之后。
@@ -1225,7 +1225,7 @@ Product index {0} does not exist in this module, which has {1}.
 MakeMaterialAttributes has no pin for the attribute '{0}'.
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterMaterial.cpp:124`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterMaterial.cpp:156`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterMaterial.cpp:220`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1774`
+**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterMaterial.cpp:124`、`Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterMaterial.cpp:156`、`Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterMaterial.cpp:220`、`Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1841`
 <!-- generated:end DSH8212 -->
 
 **原因。** 某个值在创建的节点上没有可连接的引脚。对于反射节点，指定的输入在其表达式类上不匹配任何 `FExpressionInput`，也不匹配活动节点在引脚上显示的任何名称；与 DSH8211 一样，这通常意味着目录已过期，因为绑定器是依据目录检查引脚名称的。对于属性节点：`MakeMaterialAttributes` 有一个固定的引脚列表，而它没有对应引脚的属性（`FrontMaterial`、`SurfaceThickness`）由它上面的 `SetMaterialAttributes` 进行设置 —— 当该 Set 也无法接收该属性时、当该属性是整体材质伪属性（一组属性无法包含它）时，或当它自己的某个 `SetMaterialAttributes` 无法接收值时，会引发该代码。
@@ -1245,7 +1245,7 @@ MakeMaterialAttributes has no pin for the attribute '{0}'.
 '{0}' has no property named '{1}'.
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1802`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1815`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterParameters.cpp:315`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterParameters.cpp:372`
+**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1869`、`Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1882`、`Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterParameters.cpp:315`、`Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterParameters.cpp:372`
 <!-- generated:end DSH8213 -->
 
 **原因。** 反射属性拒绝了该值：类型的字面量形状错误。字面量写入器引用的消息会说明是哪种 —— 不是数字、不是有效的枚举值、对象路径无法加载或加载到了错误的类。
@@ -1265,7 +1265,7 @@ MakeMaterialAttributes has no pin for the attribute '{0}'.
 Failed to create a FunctionInput node.
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterFunctions.cpp:123`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterFunctions.cpp:152`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterFunctions.cpp:281`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterFunctions.cpp:40`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterMaterial.cpp:142`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterMaterial.cpp:173`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterMaterial.cpp:239`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterMaterial.cpp:339`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterMaterial.cpp:75`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1019`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1137`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1170`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1209`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1244`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1276`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1313`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1365`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1769`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:360`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:371`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:383`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:398`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:518`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:675`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:743`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:777`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:797`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:818`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:839`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:874`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:896`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:915`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:940`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:971`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterParameters.cpp:136`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterParameters.cpp:150`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterParameters.cpp:170`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterParameters.cpp:208`
+**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterFunctions.cpp:123`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterFunctions.cpp:152`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterFunctions.cpp:281`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterFunctions.cpp:40`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterMaterial.cpp:142`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterMaterial.cpp:173`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterMaterial.cpp:239`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterMaterial.cpp:339`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterMaterial.cpp:75`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1031`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1149`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1182`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1221`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1256`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1288`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1330`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1380`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1432`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1836`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:361`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:372`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:384`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:399`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:519`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:676`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:744`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:778`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:802`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:826`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:851`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:886`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:908`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:927`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:952`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:983`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterParameters.cpp:136`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterParameters.cpp:150`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterParameters.cpp:170`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterParameters.cpp:208`
 <!-- generated:end DSH8214 -->
 
 **原因。** `UMaterialEditingLibrary` 拒绝在该资产中创建该类的表达式。常见的实际原因是该资产种类不允许使用该类 —— 有些表达式仅适用于材质，不能放入材质函数，反之亦然。
@@ -1305,7 +1305,7 @@ A material setting on '{0}' was refused. {1}
 BreakMaterialAttributes does not publish the attribute '{0}', so it cannot be read from a material that came through a pin.
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1602`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1845`
+**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1669`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1912`
 <!-- generated:end DSH8216 -->
 
 **原因。** 两种情况之一。材质属性名称（`m.SomeThing`，一个 `MakeMaterialAttributes` 输入）不在此引擎的属性表中。或者，从通过引脚传来的材质（LayerBlend 输入、反射节点的材质输出、函数调用的材质结果）中读取了某个属性，而读取它的 `BreakMaterialAttributes` 节点没有对应的引脚：`MaterialAttributes` 本身、`FrontMaterial`、`SurfaceThickness`。第二种形式在读取处引发，绝不会在节点上引发：节点为每个属性都带有一个槽位，而无人读取的槽位不是错误。
@@ -1445,7 +1445,7 @@ This call targets product {0} of the same file, but that product has not been em
 The emitter has no rule for the IR operation '{0}'.
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1062`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:335`
+**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1074`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:336`
 <!-- generated:end DSH8223 -->
 
 **原因。** IR 携带了发射器没有规则可处理的操作：某个核心操作的表中条目未指定引擎表达式类，且没有手写的降级实现。
@@ -1465,7 +1465,7 @@ The emitter has no rule for the IR operation '{0}'.
 A SetMaterialAttributes node has no MaterialAttributes input; there is nothing for it to modify.
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterMaterial.cpp:181`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterMaterial.cpp:245`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1155`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1183`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1225`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1260`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1299`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1660`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:347`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:695`
+**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterMaterial.cpp:181`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterMaterial.cpp:245`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1167`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1195`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1237`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1272`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1366`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1727`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:348`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:696`
 <!-- generated:end DSH8224 -->
 
 **原因。** 节点的操作数或输入数量与其操作不匹配——例如带两个操作数的 Select、带三个操作数的 Append、没有基础输入的 `SetMaterialAttributes`。IR 验证器本应捕获这一问题。
@@ -1485,7 +1485,7 @@ A SetMaterialAttributes node has no MaterialAttributes input; there is nothing f
 This node reads node {0}, which has not been emitted; the graph's topological order is inconsistent.
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1587`
+**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1654`
 <!-- generated:end DSH8225 -->
 
 **原因。** 节点从尚未被发出的节点读取值，这意味着图表的拓扑顺序并未真正将操作数置于其使用者之前。
@@ -1505,7 +1505,7 @@ This node reads node {0}, which has not been emitted; the graph's topological or
 A Swizzle node carries no Mask property.
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1091`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1100`
+**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1103`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1112`
 <!-- generated:end DSH8226 -->
 
 **原因。** Swizzle 节点的 `Mask` 属性缺失、为空、长度超过四个分量，或包含 `x`、`y`、`z`、`w` 之外的内容。规范掩码是按顺序的小写 `xyzw`； `rgba` 在绑定时被重写为该形式。
@@ -1525,7 +1525,7 @@ A Swizzle node carries no Mask property.
 '{0}' is not a Custom node output type; expected Float1 through Float4 or MaterialAttributes.
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1403`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1436`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1444`
+**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1470`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1503`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:1511`
 <!-- generated:end DSH8227 -->
 
 **原因。** `@custom` 函数的返回类型，或其某个 `out` 参数，无法映射到 Custom 节点输出类型。引擎恰好有五种：`Float1`、`Float2`、`Float3`、`Float4` 和 `MaterialAttributes`。
@@ -1985,7 +1985,7 @@ Failed to create package '%s'.
 The material parameter collection '{0}' has no parameter called '{1}'.
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:579`
+**触发位置** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:580`
 <!-- generated:end DSH8254 -->
 
 **原因。** 一个 `CollectionParameter` 节点指定了一个其材质参数集里没有的参数。引擎按 id 存储该参数，并从中读回名称，所以一个没有 id 的名称会悄无声息地变成 `None`。

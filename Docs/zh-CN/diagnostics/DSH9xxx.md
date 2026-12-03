@@ -911,7 +911,7 @@ The DreamShader.SourceSpans entry '{Key}' of '{Asset}' is not an expression GUID
 '{0}' is neither a material nor a material function, so it has no graph to read. A material instance decompiles to a '.dsi'.
 ```
 
-**触发位置** `Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:3101`
+**触发位置** `Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:3113`
 <!-- generated:end DSH9060 -->
 
 **原因。** 交给 2.0 反编译器的资产既不是材质也不是材质函数（包括层和混合），因此没有可读取的表达式图。普通材质实例由实例反编译器处理，并输出为一个 `.dsi`。
@@ -931,7 +931,7 @@ The DreamShader.SourceSpans entry '{Key}' of '{Asset}' is not an expression GUID
 {0} expression(s) of '{1}' feed no output and are not part of the source; a build would prune them all the same.
 ```
 
-**触发位置** `Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:2894`
+**触发位置** `Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:2906`
 <!-- generated:end DSH9061 -->
 
 **原因。** 图中包含不向任何输出馈送的表达式：编辑留下的残余。源无法表达“没有任何东西读取的节点”——编译器会再次将其剪除——因此它们被排除在外。
@@ -951,7 +951,7 @@ The DreamShader.SourceSpans entry '{Key}' of '{Asset}' is not an expression GUID
 The reroute {0} feeds itself; the pin that reads it is treated as unconnected.
 ```
 
-**触发位置** `Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:511`, `Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:605`
+**触发位置** `Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:525`, `Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:619`
 <!-- generated:end DSH9062 -->
 
 **原因。** 图中存在循环：Reroute（或命名 reroute）链回到自身，或者某个节点读取了反过来读取它的节点。引擎会将这样的连线编译为未连接；反编译器将 reroute 引脚视为未连接，并为闭合节点循环的读取写入零值。
@@ -971,7 +971,7 @@ The reroute {0} feeds itself; the pin that reads it is treated as unconnected.
 The named reroute {0} has no declaration; the pin that reads it is treated as unconnected.
 ```
 
-**触发位置** `Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:1666`, `Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:1939`, `Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:1975`, `Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:487`, `Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:525`
+**触发位置** `Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:1679`, `Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:1951`, `Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:1987`, `Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:501`, `Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:539`
 <!-- generated:end DSH9063 -->
 
 **原因。** 某个节点读取了不存在的东西：其声明已不在图中的 NamedRerouteUsage（被删除，或从另一个材质复制时丢失）、未接入任何内容的 Reroute，或未接入任何材质的 Break/GetMaterialAttributes 节点。Convert 节点也会如此，当它要映射到该节点没有的引脚或通道上或从其中映射出时，以及读取超出接入其输入的值宽度的通道时——这两种情况引擎都拒绝编译。
@@ -991,7 +991,7 @@ The named reroute {0} has no declaration; the pin that reads it is treated as un
 {0} calls a material function that is missing; a zero stands in for every value read from it.
 ```
 
-**触发位置** `Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:1419`
+**触发位置** `Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:1432`
 <!-- generated:end DSH9064 -->
 
 **原因。** 某个 MaterialFunctionCall 节点的函数资产缺失（被删除，或其插件未挂载）。没有可用于读取引脚的接口，因此从该调用读取的每个值都会写入零，以保持其余文本可编译。
@@ -1011,7 +1011,7 @@ The named reroute {0} has no declaration; the pin that reads it is treated as un
 {0} is of a class the builtin catalog does not list (abstract, deprecated, or from a module loaded after the catalog was built); a zero stands in for every value read from it.
 ```
 
-**触发位置** `Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:2351`
+**触发位置** `Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:2363`
 <!-- generated:end DSH9065 -->
 
 **原因。** 某个表达式属于内置目录未列出的类——抽象类、已弃用类，或来自在目录构建之后才加载的模块。该语言只能命名目录中已有的类，因此用零代替该节点的值。
@@ -1031,7 +1031,7 @@ The named reroute {0} has no declaration; the pin that reads it is treated as un
 The input '{0}' of '{1}' is a dynamic bool pin, which the language has no parameter for; it is written as 'bool' and rebuilds as a scalar pin.
 ```
 
-**触发位置** `Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:1390`
+**触发位置** `Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:1403`
 <!-- generated:end DSH9066 -->
 
 **原因。** 某个函数输入属于引擎的动态 `Bool` 引脚类型。该语言中，`bool` 参数是标量引脚，`/// @static` 参数是 StaticBool 引脚；它没有针对动态 bool 引脚的拼写方式。
@@ -1051,7 +1051,7 @@ The input '{0}' of '{1}' is a dynamic bool pin, which the language has no parame
 {0} carries {1} additional define(s), which a '/// @custom' function cannot declare; the rebuilt node has none. Move them into the body as '#define' lines.
 ```
 
-**触发位置** `Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:1556`
+**触发位置** `Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:1569`
 <!-- generated:end DSH9067 -->
 
 **原因。** 一个 Custom 节点带有 Additional Defines。一个 `/// @custom` 函数声明了输入、输出和代码，但没有用于 defines 的指令。
@@ -1071,7 +1071,7 @@ The input '{0}' of '{1}' is a dynamic bool pin, which the language has no parame
 {0} changes '{1}', which a '///' directive cannot carry; the rebuilt parameter has the default.
 ```
 
-**触发位置** `Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:1069`、`Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:2455`
+**触发位置** `Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:1083`、`Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:2467`
 <!-- generated:end DSH9068 -->
 
 **原因。** 一个节点更改了文本无法承载的属性：在参数上，某个没有任何 `///` 指令代表的属性（通道名、曲线图集、自定义原始数据索引……）；在任何其他节点上，某个调用参数无法容纳的类型的属性（引脚数组、映射、委托）。结构体数组会按 ImportText 读取的文本写出，其中不含引脚（`Layers = "((LayerName=\"Grass\"))"`）。重建后的节点会为其使用引擎默认值。
@@ -1091,7 +1091,7 @@ The input '{0}' of '{1}' is a dynamic bool pin, which the language has no parame
 {0} has nothing wired to Value, so it is its {1} branch and nothing else; the rebuilt graph has no switch there.
 ```
 
-**触发位置** `Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:1793`、`Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:2170`、`Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:2181`
+**触发位置** `Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:1806`、`Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:2182`、`Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:2193`
 <!-- generated:end DSH9069 -->
 
 **原因。** 一个 StaticSwitch 的 `Value` 引脚没有连接任何内容，因此它始终采用其 `DefaultValue` 所命名的分支。源会直接说明该分支；重建后的图表中那里没有开关。对于 `SwitchValue` 未连接任何内容、其 `ConstSwitchValue` 永久选择一个输入（或默认值）的 Switch，以及除了默认值之外没有其他输入的 Switch，也是如此。
@@ -1111,7 +1111,7 @@ The input '{0}' of '{1}' is a dynamic bool pin, which the language has no parame
 {0} has {1} wired input(s) the class does not declare as named pins, so a call cannot connect them; the rebuilt node leaves them unconnected.
 ```
 
-**触发位置** `Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:2414`
+**触发位置** `Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:2426`
 <!-- generated:end DSH9070 -->
 
 **原因。** 一个节点连接了其类未声明为命名引脚的输入（某个类别的动态输入，而目录通过反射读取该类）。源中的调用按名称连接引脚，因此无法写出这些连接。目录知道按节点为其引脚命名的类（Landscape 图层混合、草地或物理材质输出）会改用该节点显示的名称写出；这仅适用于名称为空、是关键字，或与另一个引脚或参数同名的引脚。
@@ -1131,7 +1131,7 @@ The input '{0}' of '{1}' is a dynamic bool pin, which the language has no parame
 The input '{0}' of '{1}' has its Preview pin wired. Source says that as a default that is an expression ('float {0} = UE.TexCoord(Index = 1).r'), which the decompiler does not write yet; the rebuilt input previews its number.
 ```
 
-**触发位置** `Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:1397`、`Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:3024`
+**触发位置** `Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:1410`、`Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:3036`
 <!-- generated:end DSH9071 -->
 
 **原因。** 一个材质函数说明了其接口的某些内容，而源尚未写出这些内容。一个 FunctionInput 连接了其 Preview 引脚：该输入的默认值是一个图表表达式，源会将其表示为作为表达式的参数默认值——编译器会构建它，反编译器尚不写出它，重建后的输入会预览其数字。或者该函数有一个用户公开的标题，而没有任何指令承载它。
@@ -1151,7 +1151,7 @@ The input '{0}' of '{1}' has its Preview pin wired. Source says that as a defaul
 {0} is read through its output {1}, which is no material attribute the catalog knows; a zero stands in for that read.
 ```
 
-**触发位置** `Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:1597`、`Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:1628`、`Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:695`、`Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:728`、`Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:735`
+**触发位置** `Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:1610`、`Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:1641`、`Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:709`、`Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:742`、`Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:749`
 <!-- generated:end DSH9072 -->
 
 **原因。** 一个节点通过目录不了解的某种内容使用：一个 Break/GetMaterialAttributes 输出不是材质属性（由插件添加，或是表中不存在的索引）会被读取为零；一个节点没有对应槽位的输出索引会被读取为该节点的第一个输出，而对一个其类未列出任何输出的节点的读取会被读取为零；一个 Set/MakeMaterialAttributes 输入不是已知属性时会被丢弃。
@@ -1171,7 +1171,7 @@ The input '{0}' of '{1}' has its Preview pin wired. Source says that as a defaul
 {0} is a StaticSwitchParameter, which the language writes as a '/// @static' uniform and a static branch; the rebuilt graph has those two nodes in its place.
 ```
 
-**触发位置** `Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:1191`、`Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:1329`、`Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:1716`、`Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:2064`、`Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:2227`
+**触发位置** `Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:1204`、`Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:1342`、`Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:1729`、`Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:2076`、`Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:2239`
 <!-- generated:end DSH9073 -->
 
 **原因。** 一个引擎节点被该语言写为两个节点，或写为另一个类下的节点。一个 StaticSwitchParameter 既是参数又是开关：源会表示一个 `/// @static uniform bool` 和一个静态分支，构建时会生成一个 StaticBoolParameter 加一个 StaticSwitch。一个纹理采样参数会变成一个纹理 uniform 及其采样（TextureObjectParameter + TextureSample）。一个 GetMaterialAttributes 节点会重建为 BreakMaterialAttributes。一个 Convert 节点（Make / Break FloatN）以及一个带有未命名分支的 Switch 会将其引脚保留在任何调用都无法命名的数组中，因此它们会按其计算内容写出（所有分支都已命名的 Switch 会按 Switch 本身写出）：每个 Convert 输出按其组合来源的通道写出（ComponentMask 和 AppendVector 节点），一个 Switch 按引擎由它生成的各分支写出（Floor 和 If 节点）。实例会继续正常工作：参数名称和静态排列相同。
@@ -1191,7 +1191,7 @@ The input '{0}' of '{1}' has its Preview pin wired. Source says that as a defaul
 '{0}' reads its attributes as one set, so the {1} individual pin(s) that are also wired are ignored, by the engine and here.
 ```
 
-**触发位置** `Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:2985`
+**触发位置** `Source/DreamShaderEditor/Private/Decompiler/DreamShaderGraphImport.cpp:2997`
 <!-- generated:end DSH9074 -->
 
 **原因。** 一个启用了 *Use Material Attributes* 的材质会从唯一的 MaterialAttributes 引脚读取其属性；同时已连接的各单独属性引脚会被引擎忽略，因此也会被反编译器忽略。
@@ -1391,7 +1391,7 @@ The code of the custom node '{0}' carries DreamShader's markers and does not rea
 The output '{0}' of '{1}' is not connected to anything; nothing is written to it.
 ```
 
-**触发位置** `Source/DreamShaderLang/Private/Decompile/IRToAst.cpp:1814`, `Source/DreamShaderLang/Private/Decompile/IRToAstExpressions.cpp:1126`, `Source/DreamShaderLang/Private/Decompile/IRToAstExpressions.cpp:1149`, `Source/DreamShaderLang/Private/Decompile/IRToAstExpressions.cpp:1506`, `Source/DreamShaderLang/Private/Decompile/IRToAstExpressions.cpp:1545`, `Source/DreamShaderLang/Private/Decompile/IRToAstStatements.cpp:204`
+**触发位置** `Source/DreamShaderLang/Private/Decompile/IRToAst.cpp:1814`、`Source/DreamShaderLang/Private/Decompile/IRToAstExpressions.cpp:1126`、`Source/DreamShaderLang/Private/Decompile/IRToAstExpressions.cpp:1149`、`Source/DreamShaderLang/Private/Decompile/IRToAstExpressions.cpp:1502`、`Source/DreamShaderLang/Private/Decompile/IRToAstExpressions.cpp:1541`、`Source/DreamShaderLang/Private/Decompile/IRToAstStatements.cpp:204`
 <!-- generated:end DSH9084 -->
 
 **原因。** 某物因图或语言没有可写的内容而保留在默认值：一个未连接任何东西的函数输出、自定义输出引脚或材质属性；一个为列表的节点属性，或其名称是参数无法携带的（保留在类默认值）；一个必需输入未连接（传递 `0.0`）；一个 `inout` 输入未连接（变量从零开始）；一个已连接输入其类未声明（丢弃）。

@@ -8,7 +8,7 @@ DreamShaderLang 由 DreamShader 这个 Unreal 插件编译。本页的事情每�
 | | |
 | --- | --- |
 | 仓库 | [TypeDreamMoon/DreamShader](https://github.com/TypeDreamMoon/DreamShader) |
-| 插件版本 | `2.2.0` |
+| 插件版本 | `2.3.0` |
 | 引擎 | Unreal Engine `5.3` – `5.8`，Win64；Custom Pass 需要 `5.8` |
 | 放置路径 | `<Project>/Plugins/DreamShader` |
 | 插件依赖 | `WebSocketNetworking`、`SQLiteCore` —— 都是引擎插件，都会被自动启用 |
@@ -184,14 +184,14 @@ Shader(Name="Materials/M_Minimal", Root="Plugin.MyPlugin")
 
 ## 引擎兼容性
 
-DreamShader `2.2.0` 基于 Unreal Engine `5.8` 开发，并在 Win64 上用单插件 `RunUAT BuildPlugin` 验证：
+DreamShader `2.3.0` 基于 Unreal Engine `5.8` 开发，并在 Win64 上用单插件 `RunUAT BuildPlugin` 验证：
 
 | Unreal Engine | 状态 |
 | --- | --- |
-| `5.8` | 已验证（`2.2.0`）；Custom Pass 只在这里运行 |
+| `5.8` | 已验证（`2.3.0`）；Custom Pass 唯一可运行的引擎 |
 | `5.7` | 验证到 `1.8.0`；之后的引擎开关都按引擎自己的类型判断，5.7 不需要单独的答案 |
-| `5.6` | 已验证（`2.2.0`） |
-| `5.5` | 已验证（`2.2.0`） |
+| `5.6` | 已验证（`2.3.0`） |
+| `5.5` | 已验证（`2.3.0`） |
 | `5.4` | 源码兼容 —— 见下面的工具链警告 |
 | `5.3` | 源码兼容 —— 见下面的工具链警告 |
 

@@ -56,7 +56,7 @@ workflow_dispatch(version = [<slug>], prerelease = { true | false })
 | 6 | 在标签推送时，推送的标签必须等于派生出的标签。在手动运行时，非空的 `version` 输入必须等于 slug。 |
 | 7 | 为后续步骤导出 `DREAMSHADER_VERSION`、`DREAMSHADER_BASE`、`DREAMSHADER_SLUG`、`DREAMSHADER_TAG` 和 `DREAMSHADER_PRERELEASE`。 |
 
-对于当前描述符——`VersionName` `2.2.0`，`IsBetaVersion` `false`，`Version` `220`——这会得出基础版本 `2.2.0`、slug `2.2.0`、标签 `v2.2.0`、预发布 `false`，以及归档 `DreamShader-2.2.0.zip`。
+对于当前描述符——`VersionName` `2.3.0`，`IsBetaVersion` `false`，`Version` `230`——这会得出基础版本 `2.3.0`、slug `2.3.0`、标签 `v2.3.0`、预发布 `false`，以及归档 `DreamShader-2.3.0.zip`。
 
 > [!NOTE]
 > `Version`（即整数 `180`）不会被工作流读取。它是描述符自身的数字版本，仅对 Unreal 有意义。请随 `VersionName` 一起手动递增。
