@@ -2209,7 +2209,7 @@ cannot make anything wider.
 The two sides of this branch end with a different whole material, and DreamShader chooses between attribute values, not between whole materials; assign the attributes one at a time on both sides, or mix the two materials with UE.BlendMaterialAttributes.
 ```
 
-**Raised by** `Source/DreamShaderLang/Private/IR/IRBuilderStatements.cpp:846`, `Source/DreamShaderLang/Private/IR/IRBuilderStatements.cpp:850`
+**Raised by** `Source/DreamShaderLang/Private/IR/IRBuilderStatements.cpp:858`, `Source/DreamShaderLang/Private/IR/IRBuilderStatements.cpp:862`
 <!-- generated:end DSH4375 -->
 
 **Cause.** The two arms of an `if` -- or the two sides of a `?:`, or a `return` inside an `if` and
@@ -2297,7 +2297,7 @@ attribute, the same as one component of a local.
 A branch chooses between two {0} values or between two numbers, and this one has one of each.
 ```
 
-**Raised by** `Source/DreamShaderLang/Private/IR/IRBuilder.cpp:1538`, `Source/DreamShaderLang/Private/IR/IRBuilder.cpp:1556`
+**Raised by** `Source/DreamShaderLang/Private/IR/IRBuilder.cpp:1509`, `Source/DreamShaderLang/Private/IR/IRBuilder.cpp:1527`
 <!-- generated:end DSH4378 -->
 
 **Cause.** A branch over Substrate values that cannot be built. Two messages: one side of the branch
@@ -2319,7 +2319,7 @@ values with `lerp()`.
 A branch can only choose between numbers, bools and static Substrate values, and these are {0} objects, which no material graph node switches; sample each texture first and branch on the samples.
 ```
 
-**Raised by** `Source/DreamShaderLang/Private/IR/IRBuilder.cpp:1527`
+**Raised by** `Source/DreamShaderLang/Private/IR/IRBuilder.cpp:1498`
 <!-- generated:end DSH4379 -->
 
 **Cause.** A branch leaves a texture object or a sampler in a variable, with a different one on each
@@ -2339,7 +2339,7 @@ the taken side ends up in the shader.
 This branch becomes a 'Substrate.Select', which parameter-blends its two inputs; they are a '{0}' and a '{1}', and the engine may refuse to blend unlike BSDFs.
 ```
 
-**Raised by** `Source/DreamShaderLang/Private/IR/IRBuilder.cpp:1571`
+**Raised by** `Source/DreamShaderLang/Private/IR/IRBuilder.cpp:1542`
 <!-- generated:end DSH4380 -->
 
 **Cause.** A run-time `if` or `?:` chooses between two Substrate values of unlike kinds -- a slab on
