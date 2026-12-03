@@ -8,9 +8,59 @@ language surface, the generator, the editor tooling and engine compatibility.
 
 | | |
 | :-- | :-- |
-| Current release | **2.2.0** |
+| Current release | **2.3.0** |
 | Engines | Unreal Engine `5.3` through `5.8`, Win64; Custom Pass needs `5.8` |
 | Source of record | the plugin's own `CHANGELOG.md`, shipped in the plugin folder |
+
+## 2.3.0 - 2026-12-03
+
+Sources move to `DreamSource/Shader/`, an AI agent can drive DreamShader through a DreamMCP server, and
+material functions that call each other no longer read as hand-edited. **Every generated asset rebuilds once
+after the upgrade** — the plugin's version is part of the build key — and the digest format moves to `DSD6`.
+**Update the VS Code extension to 2.3.0 with the plugin**: an older one reads the editor's output from the old
+folder and sees nothing new.
+
+### Added
+
+- **A DreamMCP server.** The plugin serves `check`, `compile`, `diagnostics`, `lookup`, `preview`, `info` and
+  `decompile` over HTTP on `127.0.0.1`, behind a token, every answer in one shape with its diagnostics and the
+  assets written. A preview is measured for an agent that cannot see it, renders at a time or as a strip of
+  frames, and can skip the tone mapper. Without an open editor the server starts a headless host
+  (`-run=DreamShaderHost`). See [DreamMCP endpoint](../tools/dreammcp.md).
+- **A one-page cheat sheet and the diagnostics as JSON.** [`cheatsheet.md`](../cheatsheet.md) puts the 2.0
+  language on one page, and its sources are compiled by the test suite; `diagnostics/codes.json` holds every
+  `DSHnnnn` with its severity, message, meaning and fix.
+- **`dsc.ps1 info`** prints what a bug report needs — plugin, engine, OS, UI language — without a path.
+- **The language references stand alone**: `.skill/reference/dss.md`, `dsp.md` and `legacy.md` no longer link
+  into a local `Docs/`.
+
+### Changed
+
+- **Sources move to `DreamSource/Shader/`.** Every Dream plugin keeps its sources side by side under
+  `DreamSource/`; the directory is *Project Settings ▸ Dream Source ▸ Shader*. A project with only `DShader/`
+  keeps working with a deprecation warning, and the editor offers to **Migrate** it. Moving the sources rebuilds
+  every asset generated from them once: commit the rebuilt assets with the move. See
+  [DreamSource layout](../settings/project.md#dreamsource-layout).
+- **What the editor tells editor extensions is one SQLite file, `Intermediate/DreamSource/shader.db`**, in place
+  of `Saved/DreamShader/Bridge/` and its JSON files. See [Bridge](../tools/bridge.md#shaderdb).
+- **An HLSL pass at `BeginView` can read `View`**, a view uniform buffer the runtime makes from the camera;
+  `DSH8318` is retired.
+
+### Fixed
+
+- **A generated asset no longer holds the path of the machine that built it.** A ThinCustom instance kept its
+  source's absolute path; it is relative now, and such an instance rebuilds once. See
+  [Caching](../generation/caching.md#where-the-metadata-lives).
+- **Rebuilding a material function no longer makes what calls it read as hand-edited** (`DSH8207`, `DSH8115`), and
+  a function keeps reading the right output of a function it calls when that one gains an output. See
+  [Divergence](../generation/divergence.md#what-counts-as-a-hand-edit).
+- **Static bools.** A StaticSwitch between static bools decompiles and rebuilds as a static switch (it was
+  `DSH4319`); a static condition chooses between two whole materials (it was `DSH4375`); `&&`, `||` and `!` over
+  static bools compile. See [`if` / `else`](../graph/if.md).
+- A pass that reads a member `View` does not have is told which; two Dream plugins in one DreamMCP host no longer
+  cap each other's jobs; `dsc.ps1` finds an engine the Epic Games Launcher installed; previews no longer come out
+  pale; a `BeginView` HLSL pass no longer crashes an engine that adds scene textures of its own.
+- The plugin builds on its own (`RunUAT BuildPlugin`) on UE `5.5`, `5.6` and `5.8`.
 
 ## 2.2.0 - 2026-10-15
 
