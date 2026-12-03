@@ -108,6 +108,24 @@
   readers only for a node that knows the function it is in, and the generator did not tell a function's nodes, as
   the Material Editor does. A function generated before this keeps its old nodes until it is rebuilt.
 
+- **A StaticSwitch between static bools decompiles and rebuilds as a static switch.** A graph has no static `||`, so
+  `UseA || UseB` is a StaticSwitch on `UseA` between a StaticBool `true` and a StaticSwitch on `UseB`, and a third
+  StaticSwitch can switch on the result — Ultra Dynamic Sky's `Surface_Weather_Effects` does exactly this. A switch
+  between two bools was typed as a number, so the outer switch's condition was not static: the decompile was
+  `DSH4319` and a rebuild made an If. The builder and the decompiler now ask one question for what is a static bool
+  — a `/// @static` uniform, a StaticBool pin, logic over those, a StaticSwitch between two of them and a reflected
+  node whose output is a StaticBool — and a switch between two bools is a bool.
+
+- **A static condition chooses between two whole materials.** Assigning a different whole `MaterialAttributes` set
+  in the two arms of an `if` was `DSH4375` whatever the condition. Under a static condition the two sets are now one
+  StaticSwitch between them, which the engine's StaticSwitch hands on; a run-time choice between two materials is
+  still `DSH4375`. See [`if` / `else`](Docs/graph/if.md).
+
+- **`&&`, `||` and `!` over static bools compile.** Over numbers they are a Multiply, a Max and `1 - x`; over static
+  bools the engine refuses all three (`Failed to cast float input to static bool type`) and a StaticSwitch reading
+  one cannot switch. They are now StaticSwitch nodes between StaticBools, and the decompiler reads them back as the
+  operators.
+
 - **A pass that reads a member `View` does not have is told so.** `View.WorldCameraOrigin` in a pass's HLSL failed
   the pre-check with `undeclared identifier 'View'` and the note that a binding name may clash, which read as the
   view being missing. The view is there; the member is not: the engine turns `View.Member` into the buffer's own
