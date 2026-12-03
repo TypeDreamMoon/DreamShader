@@ -684,8 +684,17 @@ namespace UE::DreamShader::IR::Private
 				// a function call writing an `inout material` back) and the other did not, or each arm
 				// replaced it with a different one. The attribute-by-attribute merge below would keep
 				// the TRUE arm's set under both arms in silence: an attribute neither arm wrote has no
-				// value the IR can name on a side without a source, and the conditionals this builder
-				// makes are typed as one value, not as a set.
+				// value the IR can name on a side without a source.
+				//
+				// A static condition chooses between the two sets whole, which is what the engine's StaticSwitch
+				// does with MaterialAttributes wires: each arm becomes its set, and the result is a material
+				// whose source is the switch. At run time nothing switches a material, so that stays refused.
+				if (bStaticCondition && Condition.IsValid())
+				{
+					const FIRValue TrueSet = MaterialiseMaterial(TrueValue.Material, Span);
+					const FIRValue FalseSet = MaterialiseMaterial(FalseValue.Material, Span);
+					return FLoweredValue::MakeMaterial(MakeConditional(Condition, bStaticCondition, TrueSet, FalseSet, Span));
+				}
 				ReportWholeMaterialMerge(MergeName, Span);
 				return TrueValue;
 			}
@@ -702,11 +711,14 @@ namespace UE::DreamShader::IR::Private
 			}
 
 			// An attribute that holds a material -- the `MaterialAttributes` entry, a whole set -- is a whole
-			// material one attribute down, and two different ones meet the same refusal: a conditional over
-			// them would be typed by width and come out float1.
-			const auto IsWholeMaterialChoice = [this](FIRValue Left, FIRValue Right)
+			// material one attribute down, and two different ones meet the same rule: a static condition switches
+			// the two sets (MakeConditional makes the StaticSwitch), and a run-time one is refused, since a
+			// conditional over them would be typed by width and come out float1.
+			const auto IsWholeMaterialChoice = [this, bStaticCondition](FIRValue Left, FIRValue Right)
 			{
-				return Left != Right && (TypeOfValue(Left).IsMaterial() || TypeOfValue(Right).IsMaterial());
+				const bool bLeftSet = TypeOfValue(Left).IsMaterial();
+				const bool bRightSet = TypeOfValue(Right).IsMaterial();
+				return Left != Right && (bLeftSet || bRightSet) && !(bStaticCondition && bLeftSet && bRightSet);
 			};
 
 			for (const FString& Name : Attributes)

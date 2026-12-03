@@ -214,7 +214,7 @@ nothing.
 | Value kind | Behaviour |
 | :-- | :-- |
 | scalar / vector (1–4 components) | selected normally |
-| `MaterialAttributes` | selected attribute by attribute; a different **whole** set in each branch is [`DSH4375`](../diagnostics/DSH4xxx.md#dsh4375) |
+| `MaterialAttributes` | selected attribute by attribute; a different **whole** set in each branch is one `StaticSwitch` between the two sets under a static condition, otherwise [`DSH4375`](../diagnostics/DSH4xxx.md#dsh4375) |
 | texture object, sampler | rejected — [`DSH4379`](../diagnostics/DSH4xxx.md#dsh4379) |
 | `Substrate` | a `StaticSwitch` under a static condition; otherwise a `Substrate.Select` node (UE 5.6+), or [`DSH4378`](../diagnostics/DSH4xxx.md#dsh4378) on an older engine. [`DSH4380`](../diagnostics/DSH4xxx.md#dsh4380) warns when the two values are different kinds of BSDF |
 

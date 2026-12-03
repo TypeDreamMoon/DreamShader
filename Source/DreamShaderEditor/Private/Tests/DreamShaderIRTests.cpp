@@ -2170,6 +2170,47 @@ bool FDreamShaderLang2IRWholeMaterialTest::RunTest(const FString& Parameters)
 		}
 	}
 
+	// Under a static condition the same two branches are one StaticSwitch between the two whole sets: the engine's
+	// StaticSwitch hands on a MaterialAttributes wire, and the choice is made when the material compiles.
+	{
+		const TCHAR* const Sources[] = {
+			TEXT(
+				"/// @static\n"
+				"uniform bool Enabled = true;\n"
+				"export void M_Case(inout material m)\n"
+				"{\n"
+				"    m.BaseColor = float3(1, 0, 0);\n"
+				"    if (Enabled) { m = UE.BlendMaterialAttributes(A = m, B = m, Alpha = 0.5); }\n"
+				"}\n"),
+			TEXT(
+				"/// @static\n"
+				"uniform bool Enabled = true;\n"
+				"export void M_Case(inout material m)\n"
+				"{\n"
+				"    m.BaseColor = float3(1, 0, 0);\n"
+				"    if (Enabled) { m.MaterialAttributes = UE.BlendMaterialAttributes(A = m, B = m, Alpha = 0.25); }\n"
+				"    else { m.MaterialAttributes = UE.BlendMaterialAttributes(A = m, B = m, Alpha = 0.75); }\n"
+				"}\n"),
+		};
+		for (const TCHAR* const Source : Sources)
+		{
+			FIRRun Run;
+			Lower(Run, Source);
+			TestEqual(FString::Printf(TEXT("a static choice between two whole sets lowers cleanly (errors: %s)"), *Run.ErrorText()), Run.Errors.Num(), 0);
+			if (Run.Module.IsValid() && Run.Module->Products.Num() > 0)
+			{
+				const FIRGraph& Graph = Run.Module->Products[0].Graph;
+				int32 SetSwitches = 0;
+				for (const FIRNode& Node : Graph.Nodes)
+				{
+					SetSwitches += (Node.Op == EIROp::StaticSwitch && Node.Outputs.Num() == 1 && Node.Outputs[0].IsMaterial()) ? 1 : 0;
+				}
+				TestEqual(FString::Printf(TEXT("one StaticSwitch typed material\n%s"), *GraphShape(Graph)), SetSwitches, 1);
+				TestEqual(TEXT("and nothing else selects"), CountOp(Graph, EIROp::Select) + CountOp(Graph, EIROp::Compare), 0);
+			}
+		}
+	}
+
 	// A field of the material held in an attribute has no write of its own (DSH4377) -- and, above all,
 	// the write must not land on the material's own attribute of the same name, which it used to.
 	{

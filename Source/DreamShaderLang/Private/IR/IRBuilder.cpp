@@ -1469,11 +1469,16 @@ namespace UE::DreamShader::IR::Private
 		{
 			return TrueValue;
 		}
-		// Select, Compare and StaticSwitch are typed by width just below, so over two whole materials they
-		// would come out float1: a graph that validates and means nothing. MergeValues names the variable
-		// before it ever gets here; this is the backstop for any other way in.
+		// Two whole materials: the engine's StaticSwitch hands on either MaterialAttributes wire, so a static condition
+		// picks between them as one node. Nothing switches a material at run time -- Select, Compare and an If are
+		// typed by width and would come out float1, a graph that validates and means nothing -- so a dynamic choice is
+		// refused. MergeValues names the variable before it ever gets here; this is the backstop for any other way in.
 		if (TypeOfValue(TrueValue).IsMaterial() || TypeOfValue(FalseValue).IsMaterial())
 		{
+			if (bStaticCondition && TypeOfValue(TrueValue).IsMaterial() && TypeOfValue(FalseValue).IsMaterial())
+			{
+				return MakeCoreOp(EIROp::StaticSwitch, { Condition, TrueValue, FalseValue }, FIRType::Material(), Span);
+			}
 			ReportWholeMaterialMerge(FString(), Span);
 			return TrueValue;
 		}

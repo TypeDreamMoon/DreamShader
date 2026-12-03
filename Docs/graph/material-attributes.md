@@ -169,7 +169,7 @@ Coercion follows the normal rules: a scalar spreads, a wider value is cut to its
 | `Base.MaterialAttributes = Attrs;` | Binds the value to the material and turns *Use Material Attributes* on. |
 | `ShaderFunction` / `ShaderLayer` / `ShaderLayerBlend` / `VirtualFunction` inputs and outputs | Accepted. The argument must already be a `MaterialAttributes` value; nothing is converted (`DSH4226` for an input, [`DSH4218`](../diagnostics/DSH4xxx.md#dsh4218) for an output variable of another type). |
 | `GraphFunction` result type | Accepted — `MaterialAttributes` is one of the recognized result-type tokens. |
-| `if` / `else` | The arms' attributes are merged one by one: one conditional node per attribute the arms disagree on. Assigning a different whole set in the two arms is [`DSH4375`](../diagnostics/DSH4xxx.md#dsh4375) — see [if / else](if.md#what-cannot-be-selected). |
+| `if` / `else` | The arms' attributes are merged one by one: one conditional node per attribute the arms disagree on. Assigning a different whole set in the two arms is one `StaticSwitch` between the sets under a static condition, and [`DSH4375`](../diagnostics/DSH4xxx.md#dsh4375) under a run-time one — see [if / else](if.md#what-cannot-be-selected). |
 | `StaticSwitchParameter` call branches | Accepted when both branches are attribute values. |
 | Constructor argument | Rejected — `DSH4226`. |
 | Arithmetic operand | Rejected — `DSH4226`. |

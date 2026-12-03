@@ -1,0 +1,4 @@
+{
+	"entryPoint": "roundtrip",
+	"text": "/// @static UseBlend\nexport material MF_RtStaticSetSwitch(material Base, material Other, bool UseBlend)\n{\n    material Result = UseBlend ? UE.BlendMaterialAttributes(A = Base, B = Other, Alpha = 0.5) : Base;\n\n    return Result;\n}\n\n#pragma layout(Node, Var = Base, X = -2128, Y = 80)\n#pragma layout(Node, Var = Other, X = -2128, Y = 352)\n#pragma layout(Node, Var = UseBlend, X = -1648, Y = 112)\n#pragma layout(Node, Var = Result, X = -1200, Y = 144)\n"
+}

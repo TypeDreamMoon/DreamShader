@@ -1,0 +1,6 @@
+// A static choice between two whole materials is one StaticSwitch between the two MaterialAttributes sets.
+/// @static UseBlend
+export void MF_RtStaticSetSwitch(material Base, material Other, bool UseBlend, out material Result)
+{
+    Result = UseBlend ? UE.BlendMaterialAttributes(A = Base, B = Other, Alpha = 0.5) : Base;
+}
