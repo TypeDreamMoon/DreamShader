@@ -40,6 +40,7 @@
 #include "Materials/MaterialExpressionMax.h"
 #include "Materials/MaterialExpressionMultiply.h"
 #include "Materials/MaterialExpressionSquareRoot.h"
+#include "Materials/MaterialExpressionStaticBool.h"
 #include "Materials/MaterialExpressionStaticSwitch.h"
 #include "Materials/MaterialExpressionSubtract.h"
 #include "Materials/MaterialExpressionTextureSample.h"
@@ -784,6 +785,10 @@ namespace UE::DreamShader::Editor::Compiler
 
 		case IR::EIROp::LogicalNot:
 		{
+			if (IR::IsStaticBoolValue(Product.Graph, IR::FIRValue{ NodeIndex, 0 }, Context.Catalog))
+			{
+				return EmitStaticLogic(NodeIndex, Node);
+			}
 			// `!b` on a 0/1 bool is `1 - b`. ConstA rather than a Constant node, matching how 1.x
 			// writes a literal operand it does not need a pin for (refract's `1 - ...`).
 			FEmittedValue Operand;
@@ -804,8 +809,11 @@ namespace UE::DreamShader::Editor::Compiler
 
 		case IR::EIROp::LogicalAnd:
 		{
-			// Both operands are 0 or 1, so `a && b` is `a * b` -- and it stays a Multiply rather
-			// than an If so that a static-bool pair keeps folding.
+			if (IR::IsStaticBoolValue(Product.Graph, IR::FIRValue{ NodeIndex, 0 }, Context.Catalog))
+			{
+				return EmitStaticLogic(NodeIndex, Node);
+			}
+			// Both operands are 0 or 1, so `a && b` is `a * b`.
 			FEmittedValue A;
 			FEmittedValue B;
 			if (!ResolveOperand(Node, 0, A) || !ResolveOperand(Node, 1, B))
@@ -825,6 +833,10 @@ namespace UE::DreamShader::Editor::Compiler
 
 		case IR::EIROp::LogicalOr:
 		{
+			if (IR::IsStaticBoolValue(Product.Graph, IR::FIRValue{ NodeIndex, 0 }, Context.Catalog))
+			{
+				return EmitStaticLogic(NodeIndex, Node);
+			}
 			// `a || b` on 0/1 is `max(a, b)`. Not `a + b - a*b`: the extra nodes buy nothing once
 			// both sides are known to be 0 or 1, and max reads correctly in the graph.
 			FEmittedValue A;
@@ -1279,6 +1291,61 @@ namespace UE::DreamShader::Editor::Compiler
 		ConnectValueToInput(Switch->A, IfTrue);
 		ConnectValueToInput(Switch->B, IfFalse);
 		ConnectValueToInput(Switch->Value, Condition);
+		RegisterNode(NodeIndex, Node, Switch);
+		return true;
+	}
+
+	bool FIREmitter::EmitStaticLogic(const int32 NodeIndex, const IR::FIRNode& Node)
+	{
+		// The engine refuses arithmetic on a static bool ("Operation not supported on a Static Bool"), so the Multiply,
+		// Max and Subtract that `&&`, `||` and `!` are over numbers would not compile, and a StaticSwitch reading one
+		// could not switch. Its one static logic is the StaticSwitch, which hands on the static bool it picks:
+		//   !a      StaticSwitch(Value = a, A = false, B = true)
+		//   a && b  StaticSwitch(Value = a, A = b,     B = false)
+		//   a || b  StaticSwitch(Value = a, A = true,  B = b)
+		// with a StaticBool node of its own for each constant -- the decompiler reads the shape back as the operator
+		// (IRRaise.cpp, TryRaiseStaticLogic) only when nothing else reads those.
+		const bool bNot = Node.Op == IR::EIROp::LogicalNot;
+		FEmittedValue A;
+		FEmittedValue B;
+		if (!ResolveOperand(Node, 0, A) || (!bNot && !ResolveOperand(Node, 1, B)))
+		{
+			return false;
+		}
+
+		auto* Switch = Cast<UMaterialExpressionStaticSwitch>(CreateExpression(UMaterialExpressionStaticSwitch::StaticClass(), Node));
+		const auto MakeStaticBool = [this, &Node](const bool bValue) -> UMaterialExpression*
+		{
+			auto* Constant = Cast<UMaterialExpressionStaticBool>(CreateExpression(UMaterialExpressionStaticBool::StaticClass(), Node));
+			if (Constant)
+			{
+				Constant->Value = bValue ? 1 : 0;
+			}
+			return Constant;
+		};
+		UMaterialExpression* First = (bNot || Node.Op == IR::EIROp::LogicalAnd) ? MakeStaticBool(false) : MakeStaticBool(true);
+		UMaterialExpression* Second = bNot ? MakeStaticBool(true) : nullptr;
+		if (!Switch || !First || (bNot && !Second))
+		{
+			return Fail(TEXT("DSH8214"), Node, LOCTEXT("StaticLogicFailed", "Failed to create the StaticSwitch and StaticBool nodes static logic lowers to."));
+		}
+
+		ConnectValueToInput(Switch->Value, A);
+		switch (Node.Op)
+		{
+		case IR::EIROp::LogicalNot:
+			Switch->A.Connect(0, First);
+			Switch->B.Connect(0, Second);
+			break;
+		case IR::EIROp::LogicalAnd:
+			ConnectValueToInput(Switch->A, B);
+			Switch->B.Connect(0, First);
+			break;
+		default:
+			Switch->A.Connect(0, First);
+			ConnectValueToInput(Switch->B, B);
+			break;
+		}
 		RegisterNode(NodeIndex, Node, Switch);
 		return true;
 	}

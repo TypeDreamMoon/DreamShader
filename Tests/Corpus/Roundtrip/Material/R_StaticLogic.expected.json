@@ -1,0 +1,4 @@
+{
+	"entryPoint": "roundtrip",
+	"text": "#pragma material(ShadingModel = Unlit, Backend = Graph)\n\n/// @static\nuniform bool UseA = true;\n\n/// @static\nuniform bool UseB = false;\n\nexport void M_RtStaticLogic(inout material m)\n{\n    m.EmissiveColor = UseA && UseB ? float3(1.0, 0.0, 0.0) : float3(0.0, 0.0, 1.0);\n    m.Roughness = UseA || !UseB ? 0.25 : 0.75;\n}\n\n#pragma layout(Node, Var = UseA, X = -1520, Y = 800)\n#pragma layout(Node, Var = UseB, X = -2064, Y = 912)\n"
+}

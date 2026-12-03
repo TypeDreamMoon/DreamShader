@@ -19,7 +19,8 @@
 // Inputs and the twin as a property.
 //
 // Not raised: Multiply and Max over 0/1 values (`&&`, `||`). They cannot be told from arithmetic, and `a * b`
-// compiles to the same node.
+// compiles to the same node. Over static bools the three are StaticSwitch nodes between StaticBools, which are
+// raised (TryRaiseStaticLogic).
 //
 // The Substrate sugar is read back here too, for the readable form only (the decompiler hands the catalog over for
 // that and nothing else: the sugar names no node, and a search of the text for one the graph shows finds nothing),
@@ -115,6 +116,35 @@ namespace UE::DreamShader::Lang
 					&& Property->Value.Kind == IR::EIRPropertyKind::Float4
 					&& Property->Value.N == 1
 					&& Property->Value.V[0] == Expected;
+			}
+
+			/** A StaticBool node, nothing wired and nothing set on it but `Value`; OutValue is what it holds. */
+			bool IsStaticBoolNode(const FIRValue Value, bool& OutValue) const
+			{
+				const FIRNode* Node = NodeOf(Value);
+				if (!Node
+					|| Value.Output != 0
+					|| Node->Op != EIROp::Reflected
+					|| !Node->ClassName.Equals(TEXT("StaticBool"), ESearchCase::CaseSensitive)
+					|| !Node->Inputs.IsEmpty())
+				{
+					return false;
+				}
+				// Read back with only what differs from the class default, so `false` has no property at all.
+				const FIRProperty* Held = Node->FindProperty(TEXT("Value"));
+				if (Node->Properties.Num() != (Held ? 1 : 0) || (Held && Held->Value.Kind != IR::EIRPropertyKind::Bool))
+				{
+					return false;
+				}
+				OutValue = Held && Held->Value.B;
+				return true;
+			}
+
+			/** A StaticBool node holding exactly Expected that nothing but one shape reads. */
+			bool IsOwnStaticBool(const FIRValue Value, const bool bExpected) const
+			{
+				bool bHeld = false;
+				return IsStaticBoolNode(Value, bHeld) && bHeld == bExpected && FanOutOf(Value) == 1;
 			}
 
 			/**
@@ -602,6 +632,55 @@ namespace UE::DreamShader::Lang
 			return true;
 		}
 
+		/**
+		 * `!a`, `a && b` and `a || b` over static bools: the StaticSwitch the emitter makes of each (EmitStaticLogic),
+		 *   !a      StaticSwitch(a, false, true)
+		 *   a && b  StaticSwitch(a, b, false)
+		 *   a || b  StaticSwitch(a, true, b)
+		 * each constant a StaticBool node the switch alone reads. The other operand must be a static bool and not itself
+		 * a StaticBool node: `a ? true : false` is no operator anybody wrote, and either rule would take it.
+		 */
+		static bool TryRaiseStaticLogic(FRaiseGraph& Raise, const int32 NodeIndex)
+		{
+			const FIRValue Self{ NodeIndex, 0 };
+			const FIRNode* Switch = Raise.CoreOp(Self, EIROp::StaticSwitch, 3);
+			if (!Switch || !Raise.TypeOf(Self).IsBool() || Raise.TypeOf(Self).GraphComponentCount() != 1)
+			{
+				return false;
+			}
+			const FIRValue Condition = Switch->Operands[0];
+			const FIRValue IfTrue = Switch->Operands[1];
+			const FIRValue IfFalse = Switch->Operands[2];
+			if (!IR::IsStaticBoolValue(Raise.Graph, Condition, Raise.Catalog))
+			{
+				return false;
+			}
+			const auto IsOtherOperand = [&Raise](const FIRValue Value)
+			{
+				bool bHeld = false;
+				return !Raise.IsStaticBoolNode(Value, bHeld)
+					&& Raise.TypeOf(Value).GraphComponentCount() == 1
+					&& IR::IsStaticBoolValue(Raise.Graph, Value, Raise.Catalog);
+			};
+
+			if (Raise.IsOwnStaticBool(IfTrue, false) && Raise.IsOwnStaticBool(IfFalse, true))
+			{
+				Raise.RewriteAsCoreOp(NodeIndex, EIROp::LogicalNot, { Condition }, FIRType::Bool(1));
+				return true;
+			}
+			if (Raise.IsOwnStaticBool(IfFalse, false) && IsOtherOperand(IfTrue))
+			{
+				Raise.RewriteAsCoreOp(NodeIndex, EIROp::LogicalAnd, { Condition, IfTrue }, FIRType::Bool(1));
+				return true;
+			}
+			if (Raise.IsOwnStaticBool(IfTrue, true) && IsOtherOperand(IfFalse))
+			{
+				Raise.RewriteAsCoreOp(NodeIndex, EIROp::LogicalOr, { Condition, IfFalse }, FIRType::Bool(1));
+				return true;
+			}
+			return false;
+		}
+
 		// ------------------------------------------------------------------------ the Substrate sugar
 
 		static FIRValue ValueOfPin(const FIRNode& Node, const TCHAR* Pin)
@@ -831,7 +910,8 @@ namespace UE::DreamShader::Lang
 					|| TryRaiseComparison(Raise, NodeIndex)
 					|| TryRaiseSelect(Raise, NodeIndex)
 					|| TryRaiseNegate(Raise, NodeIndex)
-					|| TryRaiseLogicalNot(Raise, NodeIndex);
+					|| TryRaiseLogicalNot(Raise, NodeIndex)
+					|| TryRaiseStaticLogic(Raise, NodeIndex);
 			}
 			return bChanged;
 		}

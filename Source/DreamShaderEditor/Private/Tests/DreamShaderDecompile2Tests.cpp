@@ -956,6 +956,100 @@ bool FDreamShaderDecompile2StaticSwitchOfStaticBoolsTest::RunTest(const FString&
 }
 
 // ---------------------------------------------------------------------------------------------
+// `&&`, `||` and `!` over static bools
+// ---------------------------------------------------------------------------------------------
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(
+	FDreamShaderDecompile2StaticLogicTest,
+	UE::DreamShader::Editor::Private::Tests::FDreamShaderCompile2CorpusTestBase,
+	"DreamShader.Compiler2.Decompile.StaticLogic",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+// Over numbers `a && b` is a Multiply, `a || b` a Max and `!a` a `1 - a`; over static bools the engine refuses all three
+// ("Operation not supported on a Static Bool"), and a StaticSwitch reading one cannot switch. So over static bools they
+// are StaticSwitch nodes between StaticBools, and the decompile reads those back as the operators.
+bool FDreamShaderDecompile2StaticLogicTest::RunTest(const FString& Parameters)
+{
+	using namespace UE::DreamShader::Editor::Private;
+	using namespace UE::DreamShader::Editor::Private::Decompile2Tests;
+
+	FScopedDreamShaderGraphBackendPin BackendPin;
+
+	const FString Name = MakeUniqueObjectName(GetTransientPackage(), UMaterial::StaticClass(), TEXT("M_DcStaticLogic")).ToString();
+	const FString Source = FString(TEXT(
+		"#pragma material(ShadingModel = Unlit, BlendMode = Opaque)\n"
+		"\n"
+		"/// @static\n"
+		"uniform bool UseA = true;\n"
+		"/// @static\n"
+		"uniform bool UseB = false;\n"
+		"\n"
+		"export void {NAME}(inout material m)\n"
+		"{\n"
+		"    m.EmissiveColor = (UseA && UseB) ? float3(1, 0, 0) : float3(0, 0, 1);\n"
+		"    m.Roughness = (UseA || !UseB) ? 0.25 : 0.75;\n"
+		"}\n")).Replace(TEXT("{NAME}"), *Name, ESearchCase::CaseSensitive);
+
+	// `&&`, `||`, `!` and the two `?:` are five StaticSwitch nodes over four StaticBools, and nothing does arithmetic.
+	const auto ExpectSwitches = [this](const TCHAR* What, UObject* Asset)
+	{
+		UMaterialInterface* Interface = Cast<UMaterialInterface>(Asset);
+		UMaterial* Material = Interface ? Interface->GetMaterial() : nullptr;
+		if (!TestNotNull(FString::Printf(TEXT("%s is a material"), What), Material))
+		{
+			return;
+		}
+		TMap<FString, int32> Classes;
+		for (UMaterialExpression* Expression : Material->GetExpressions())
+		{
+			if (Expression)
+			{
+				++Classes.FindOrAdd(Expression->GetClass()->GetName());
+			}
+		}
+		TestEqual(FString::Printf(TEXT("%s: five StaticSwitch nodes"), What), Classes.FindRef(TEXT("MaterialExpressionStaticSwitch")), 5);
+		TestEqual(FString::Printf(TEXT("%s: four StaticBool nodes"), What), Classes.FindRef(TEXT("MaterialExpressionStaticBool")), 4);
+		for (const TCHAR* Arithmetic : { TEXT("MaterialExpressionMultiply"), TEXT("MaterialExpressionMax"), TEXT("MaterialExpressionSubtract"), TEXT("MaterialExpressionIf") })
+		{
+			TestEqual(FString::Printf(TEXT("%s: no %s"), What, Arithmetic), Classes.FindRef(Arithmetic), 0);
+		}
+	};
+	const auto ExpectOperators = [this](const TCHAR* What, const FString& Text)
+	{
+		ExpectSnippets(*this, What, Text, { TEXT("UseA && UseB"), TEXT("UseA || !UseB") });
+		TestFalse(FString::Printf(TEXT("%s: no StaticBool call left\n%s"), What, *Text), Text.Contains(TEXT("UE.StaticBool")));
+	};
+
+	FDreamShaderCompile2Fixture Fixture(Name, TEXT("Decompile2"));
+	UObject* Built = CompileAndLoad(*this, Fixture, Source, *Name);
+	if (!Built)
+	{
+		return false;
+	}
+	ExpectSwitches(TEXT("the build"), Built);
+
+	FRequest Request;
+	Request.Asset = Built;
+	Request.Format = EFormat::Dss;
+	const FResult Result = RunDreamShaderDecompileRequest(Request);
+	TestTrue(FString::Printf(TEXT("the build decompiles (%s)"), *Describe(Result)), Result.bSucceeded);
+	if (!Result.bSucceeded)
+	{
+		return false;
+	}
+	ExpectOperators(TEXT("the decompile"), Result.SourceText);
+
+	FDreamShaderCompile2Fixture Again(Name, TEXT("Decompile2Back"));
+	UObject* Rebuilt = CompileAndLoad(*this, Again, Result.SourceText, *Name);
+	if (!Rebuilt)
+	{
+		return false;
+	}
+	ExpectSwitches(TEXT("the rebuild"), Rebuilt);
+	return true;
+}
+
+// ---------------------------------------------------------------------------------------------
 // A custom-output class that is also a value: VertexInterpolator
 // ---------------------------------------------------------------------------------------------
 

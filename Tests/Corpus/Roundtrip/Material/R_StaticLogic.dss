@@ -1,0 +1,14 @@
+// `&&`, `||` and `!` over static bools are StaticSwitch nodes between StaticBools (the engine refuses arithmetic on a
+// static bool), and they read back as the operators.
+#pragma material(ShadingModel = Unlit, BlendMode = Opaque)
+
+/// @static
+uniform bool UseA = true;
+/// @static
+uniform bool UseB = false;
+
+export void M_RtStaticLogic(inout material m)
+{
+    m.EmissiveColor = (UseA && UseB) ? float3(1, 0, 0) : float3(0, 0, 1);
+    m.Roughness = (UseA || !UseB) ? 0.25 : 0.75;
+}

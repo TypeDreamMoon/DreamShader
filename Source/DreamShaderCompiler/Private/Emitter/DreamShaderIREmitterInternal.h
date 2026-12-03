@@ -157,6 +157,8 @@ namespace UE::DreamShader::Editor::Compiler
 		bool EmitSelect(int32 NodeIndex, const IR::FIRNode& Node);
 		bool EmitCompare(int32 NodeIndex, const IR::FIRNode& Node);
 		bool EmitStaticSwitch(int32 NodeIndex, const IR::FIRNode& Node);
+		/** `!`, `&&` and `||` over static bools: StaticSwitch nodes between StaticBools, the engine's one static logic. */
+		bool EmitStaticLogic(int32 NodeIndex, const IR::FIRNode& Node);
 		bool EmitTextureSample(int32 NodeIndex, const IR::FIRNode& Node);
 		bool EmitCustom(int32 NodeIndex, const IR::FIRNode& Node);
 		bool EmitPassthrough(int32 NodeIndex, const IR::FIRNode& Node);
