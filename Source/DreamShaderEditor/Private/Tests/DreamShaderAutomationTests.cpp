@@ -18,6 +18,8 @@
 // EstimateMaterialNodeSize / FLayoutNodeSize, so the layout test measures placed nodes by the same
 // rule the placement pass used.
 #include "DreamShaderGeneratedAssets.h"
+// FDreamShaderProductResolution: the build key a compile would stamp, for the line-ending tests.
+#include "DreamShaderCompilePipeline.h"
 // The version-compatible material-expression helpers. (IsInlineInputMaskGraphStable and the test that used it,
 // Compiler.Generate.GraphStableComponentMasks, left in 2.0: the 2.0 emitter never writes an inline mask, which
 // Compiler2.Smoke.MaterialEndToEnd pins.)
@@ -5019,6 +5021,242 @@ bool FDreamShaderBuildKeyCoversContextTest::RunTest(const FString& Parameters)
 			BuildSourceHash(SourceText, ReadWhileUndefined),
 			BaselineKey);
 	}
+	return true;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Line endings are not part of the build key.
+//
+// Git checks one commit out with CRLF on Windows with core.autocrlf and with LF elsewhere. A key that
+// hashed the CR made each checkout call the other's assets stale, and the editor regenerated and
+// resaved them at every start. The key folds CRLF and lone CR to LF; the key a CRLF checkout used to
+// stamp (BuildLegacySourceHash) is still accepted, so upgrading does not rebuild a CRLF project.
+// ---------------------------------------------------------------------------------------------
+
+namespace UE::DreamShader::Editor::Private::Tests::LineEndingKeys
+{
+	/** Three spellings of one text: LF, CRLF, and every terminator at once (CRLF, a lone CR, LF). */
+	struct FLineEndingCopies
+	{
+		FString Lf;
+		FString Crlf;
+		FString Mixed;
+	};
+
+	inline FLineEndingCopies MakeLineEndingCopies(const FString& LfText)
+	{
+		FLineEndingCopies Copies;
+		Copies.Lf = LfText;
+		Copies.Crlf = LfText.Replace(TEXT("\n"), TEXT("\r\n"), ESearchCase::CaseSensitive);
+
+		TArray<FString> Lines;
+		LfText.ParseIntoArray(Lines, TEXT("\n"), /*bCullEmpty*/ false);
+		for (int32 Index = 0; Index < Lines.Num(); ++Index)
+		{
+			Copies.Mixed += Lines[Index];
+			if (Index + 1 < Lines.Num())
+			{
+				static const TCHAR* const Terminators[] = { TEXT("\r\n"), TEXT("\r"), TEXT("\n") };
+				const TCHAR* Terminator = Terminators[Index % 3];
+				// A lone CR before an empty line that ends in LF would spell CRLF -- one line end, not two -- so a lone CR
+				// only ever ends a line followed by text.
+				if (Index % 3 == 1 && Lines[Index + 1].IsEmpty())
+				{
+					Terminator = TEXT("\r\n");
+				}
+				Copies.Mixed += Terminator;
+			}
+		}
+		return Copies;
+	}
+
+	inline FString MakeLineEndingHeader()
+	{
+		return TEXT("// The header half: a key that missed its line endings would still differ through it.\n")
+			TEXT("\n")
+			TEXT("float LineEndingProbe_Scale(float x, float k)\n")
+			TEXT("{\n")
+			TEXT("    return x * k;\n")
+			TEXT("}\n");
+	}
+
+	inline FString MakeLineEndingMaterial(const FString& HeaderFileName, const FString& MaterialName, const TCHAR* Gain)
+	{
+		return FString::Printf(
+			TEXT("// One source in three line-ending spellings must build under one key.\n")
+			TEXT("#include \"%s\"\n")
+			TEXT("\n")
+			TEXT("#pragma material(Domain = \"Surface\", ShadingModel = \"Unlit\")\n")
+			TEXT("\n")
+			TEXT("uniform float Gain = %s;\n")
+			TEXT("\n")
+			TEXT("export void %s(inout material Base)\n")
+			TEXT("{\n")
+			TEXT("    float2 uv = UE.TexCoord(Index = 0);\n")
+			TEXT("    float v = LineEndingProbe_Scale(uv.x, Gain);\n")
+			TEXT("    Base.EmissiveColor = float3(v, v, v);\n")
+			TEXT("}\n"),
+			*HeaderFileName,
+			Gain,
+			*MaterialName);
+	}
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FDreamShaderBuildKeyIgnoresLineEndingsTest,
+	"DreamShader.Compiler.BuildKey.IgnoresLineEndings",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FDreamShaderBuildKeyIgnoresLineEndingsTest::RunTest(const FString& Parameters)
+{
+	using namespace UE::DreamShader::Editor::Private;
+	using namespace UE::DreamShader::Editor::Private::Tests::LineEndingKeys;
+
+	const UE::DreamShader::FDreamShaderDefineValueMap NoDefines;
+	const FLineEndingCopies Copies = MakeLineEndingCopies(MakeLineEndingMaterial(TEXT("Probe.dsh"), TEXT("M_Probe"), TEXT("2.0")));
+	TestTrue(TEXT("the CRLF copy has CRs"), Copies.Crlf.Contains(TEXT("\r\n")));
+	TestTrue(TEXT("the mixed copy has a lone CR"), Copies.Mixed.Contains(TEXT("\r")) && Copies.Mixed.Replace(TEXT("\r\n"), TEXT("")).Contains(TEXT("\r")));
+
+	TestEqual(TEXT("CRLF folds to LF"), NormalizeSourceLineEndings(Copies.Crlf), Copies.Lf);
+	TestEqual(TEXT("CRLF, lone CR and LF together fold to LF"), NormalizeSourceLineEndings(Copies.Mixed), Copies.Lf);
+	TestEqual(TEXT("LF text is left as it is"), NormalizeSourceLineEndings(Copies.Lf), Copies.Lf);
+	TestEqual(TEXT("a trailing lone CR ends a line"), NormalizeSourceLineEndings(TEXT("a\rb\r")), FString(TEXT("a\nb\n")));
+	TestEqual(TEXT("CR CR LF is two line ends"), NormalizeSourceLineEndings(TEXT("a\r\r\nb")), FString(TEXT("a\n\nb")));
+
+	const FString LfKey = BuildSourceHash(Copies.Lf, NoDefines);
+	TestEqual(TEXT("the CRLF copy keys as the LF copy"), BuildSourceHash(Copies.Crlf, NoDefines), LfKey);
+	TestEqual(TEXT("the mixed copy keys as the LF copy"), BuildSourceHash(Copies.Mixed, NoDefines), LfKey);
+
+	// A changed text still moves the key, whatever its line endings.
+	const FLineEndingCopies Edited = MakeLineEndingCopies(MakeLineEndingMaterial(TEXT("Probe.dsh"), TEXT("M_Probe"), TEXT("3.0")));
+	TestNotEqual(TEXT("an edit moves the LF key"), BuildSourceHash(Edited.Lf, NoDefines), LfKey);
+	TestNotEqual(TEXT("an edit moves the CRLF key"), BuildSourceHash(Edited.Crlf, NoDefines), LfKey);
+	TestNotEqual(TEXT("an edit moves the mixed key"), BuildSourceHash(Edited.Mixed, NoDefines), LfKey);
+	TestEqual(TEXT("the edited copies agree with each other"), BuildSourceHash(Edited.Crlf, NoDefines), BuildSourceHash(Edited.Lf, NoDefines));
+	// Joining two lines is an edit, not a line ending: the fold must not swallow a line break.
+	TestNotEqual(TEXT("removing a line break moves the key"), BuildSourceHash(TEXT("a\r\nb"), NoDefines), BuildSourceHash(TEXT("ab"), NoDefines));
+
+	// The legacy key: what a DreamShader that hashed the CRs stamped. None for LF text, where the keys agree.
+	TestTrue(TEXT("LF text has no legacy key"), BuildLegacySourceHash(Copies.Lf, NoDefines).IsEmpty());
+	const FString LegacyCrlfKey = BuildLegacySourceHash(Copies.Crlf, NoDefines);
+	TestFalse(TEXT("CRLF text has a legacy key"), LegacyCrlfKey.IsEmpty());
+	TestNotEqual(TEXT("the legacy CRLF key is not the current key"), LegacyCrlfKey, LfKey);
+	TestNotEqual(TEXT("the legacy mixed key is not the legacy CRLF key"), BuildLegacySourceHash(Copies.Mixed, NoDefines), LegacyCrlfKey);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FDreamShaderBuildKeyLineEndingCheckoutsTest,
+	"DreamShader.Compiler.BuildKey.LineEndingCheckouts",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+// The same through the compile: one `.dss` and its `.dsh`, rewritten in place in each spelling, resolve to one key; an
+// asset built from the LF copy is current for the CRLF copy; an asset stamped with the legacy CRLF key is current for
+// the CRLF copy and stale for the LF one, which is the one rebuild that converges a mixed team.
+bool FDreamShaderBuildKeyLineEndingCheckoutsTest::RunTest(const FString& Parameters)
+{
+	using namespace UE::DreamShader::Editor::Private;
+	using namespace UE::DreamShader::Editor::Private::Tests;
+	using namespace UE::DreamShader::Editor::Private::Tests::LineEndingKeys;
+	namespace Compiler = ::UE::DreamShader::Editor::Compiler;
+
+	FDreamShaderCompile2Fixture Fixture(TEXT("LineEndings"), TEXT("Automation"), TEXT("dss"));
+	AddExpectedError(Fixture.GetPackagePath(), EAutomationExpectedErrorFlags::Contains, -1);
+	AddExpectedAutomationCleanupWarnings(*this);
+
+	const FString MaterialName = MakeUniqueTestAssetName(TEXT("M_AutoLineEndings"));
+	const FString HeaderFileName = MaterialName + TEXT("_Probe.dsh");
+	const FString ObjectPath = Fixture.MakeObjectPath(MaterialName);
+	Fixture.TrackObjectPath(ObjectPath);
+	AddExpectedNewAssetProbeWarnings(*this, ObjectPath);
+
+	const FLineEndingCopies Material = MakeLineEndingCopies(MakeLineEndingMaterial(HeaderFileName, MaterialName, TEXT("2.0")));
+	const FLineEndingCopies Header = MakeLineEndingCopies(MakeLineEndingHeader());
+
+	// Writes both files in the given spellings, then resolves the key the compile would stamp.
+	auto Resolve = [&](const FString& MaterialText, const FString& HeaderText, Compiler::FDreamShaderProductResolution& OutResolution) -> bool
+	{
+		FString HeaderFilePath;
+		if (!Fixture.WriteSiblingSource(*this, HeaderFileName, HeaderText, HeaderFilePath) || !Fixture.WriteSource(*this, MaterialText))
+		{
+			return false;
+		}
+		OutResolution = Compiler::FDreamShaderProductResolution();
+		return TestTrue(TEXT("the source resolves"), Compiler::ResolveDreamShaderSourceProducts(Fixture.GetSourceFilePath(), OutResolution))
+			&& TestFalse(TEXT("the resolution has a key"), OutResolution.SourceHash.IsEmpty());
+	};
+
+	Compiler::FDreamShaderProductResolution Lf;
+	Compiler::FDreamShaderProductResolution Crlf;
+	Compiler::FDreamShaderProductResolution Mixed;
+	Compiler::FDreamShaderProductResolution CrlfHeaderOnly;
+	if (!Resolve(Material.Lf, Header.Lf, Lf)
+		|| !Resolve(Material.Crlf, Header.Crlf, Crlf)
+		|| !Resolve(Material.Mixed, Header.Mixed, Mixed)
+		|| !Resolve(Material.Lf, Header.Crlf, CrlfHeaderOnly))
+	{
+		return false;
+	}
+	TestEqual(TEXT("the CRLF checkout keys as the LF one"), Crlf.SourceHash, Lf.SourceHash);
+	TestEqual(TEXT("the mixed checkout keys as the LF one"), Mixed.SourceHash, Lf.SourceHash);
+	TestEqual(TEXT("a CRLF header under an LF file keys as the LF one"), CrlfHeaderOnly.SourceHash, Lf.SourceHash);
+	TestTrue(TEXT("the LF checkout has no legacy key"), Lf.LegacySourceHash.IsEmpty());
+	TestFalse(TEXT("the CRLF checkout has a legacy key"), Crlf.LegacySourceHash.IsEmpty());
+	TestNotEqual(TEXT("the CRLF checkout's legacy key is the old, different one"), Crlf.LegacySourceHash, Crlf.SourceHash);
+
+	Compiler::FDreamShaderProductResolution Edited;
+	const FLineEndingCopies EditedMaterial = MakeLineEndingCopies(MakeLineEndingMaterial(HeaderFileName, MaterialName, TEXT("3.0")));
+	if (!Resolve(EditedMaterial.Crlf, Header.Crlf, Edited))
+	{
+		return false;
+	}
+	TestNotEqual(TEXT("an edit moves the key"), Edited.SourceHash, Lf.SourceHash);
+	Compiler::FDreamShaderProductResolution EditedHeader;
+	if (!Resolve(Material.Crlf, Header.Crlf + TEXT("\r\n// edited\r\n"), EditedHeader))
+	{
+		return false;
+	}
+	TestNotEqual(TEXT("an edit of the header moves the key"), EditedHeader.SourceHash, Lf.SourceHash);
+
+	// Built from the LF checkout, then compiled from the CRLF one: skipped.
+	// The report is read after the compile that wrote it, never in the same call's arguments.
+	FString Message;
+	auto CompileSkips = [&]() -> bool
+	{
+		const bool bCompiled = CompileDreamShaderTestAssets(Fixture.GetSourceFilePath(), Message);
+		return bCompiled && Message.Contains(TEXT("source hash is unchanged"));
+	};
+	Compiler::FDreamShaderProductResolution Unused;
+	if (!Resolve(Material.Lf, Header.Lf, Unused))
+	{
+		return false;
+	}
+	const bool bBuilt = CompileDreamShaderTestAssets(Fixture.GetSourceFilePath(), Message, /*bForce*/ true);
+	if (!TestTrue(FString::Printf(TEXT("the LF checkout builds: %s"), *Message), bBuilt))
+	{
+		return false;
+	}
+	UObject* Asset = LoadObject<UObject>(nullptr, *ObjectPath);
+	if (!TestNotNull(TEXT("the material was built"), Asset))
+	{
+		return false;
+	}
+	TestEqual(TEXT("it is stamped with the LF key"), GetGeneratedAssetSourceHash(Asset), Lf.SourceHash);
+	if (!Resolve(Material.Crlf, Header.Crlf, Unused))
+	{
+		return false;
+	}
+	TestTrue(TEXT("the CRLF checkout calls it current"), IsGeneratedAssetSourceCurrent(Asset, Fixture.GetSourceFilePath(), Crlf.SourceHash, Crlf.LegacySourceHash));
+	const bool bSkippedCurrent = CompileSkips();
+	TestTrue(FString::Printf(TEXT("the CRLF checkout skips it: %s"), *Message), bSkippedCurrent);
+
+	// Stamped by an earlier DreamShader from the CRLF checkout: current there, stale for the LF checkout.
+	ApplySourceMetadata(Asset, Fixture.GetSourceFilePath(), Crlf.LegacySourceHash);
+	const bool bSkippedLegacy = CompileSkips();
+	TestTrue(FString::Printf(TEXT("the CRLF checkout skips a legacy-stamped asset: %s"), *Message), bSkippedLegacy);
+	TestEqual(TEXT("skipping leaves the legacy stamp alone"), GetGeneratedAssetSourceHash(Asset), Crlf.LegacySourceHash);
+	TestFalse(TEXT("the LF checkout calls a legacy-stamped asset stale"), IsGeneratedAssetSourceCurrent(Asset, Fixture.GetSourceFilePath(), Lf.SourceHash, Lf.LegacySourceHash));
+	TestFalse(TEXT("an edit is not excused by a legacy key"), IsGeneratedAssetSourceCurrent(Asset, Fixture.GetSourceFilePath(), Edited.SourceHash, Edited.LegacySourceHash));
 	return true;
 }
 

@@ -44,6 +44,7 @@ including its `import` lines. A header that two imports reach is hashed once.
 | rename the source file | the stored path no longer matches, so nothing is skipped |
 | move the project's sources from `DShader/` to `DreamSource/Shader/` ([migration](../settings/project.md#dreamsource-layout)) | **every** source inside the project directory: its path relative to the project directory changed, so each is rebuilt once. A plugin inside the project that moves its own `DShader/` rebuilds its assets the same way; a source spelled by root (`Plugin.X:` or `Game:`) keeps its spelling |
 | reformat whitespace or edit a comment | the hash — the text is compared byte for byte, not semantically |
+| check the sources out with CRLF line endings instead of LF (Git `core.autocrlf` on Windows), or the other way round | nothing — line endings are made LF before hashing, so both checkouts of one commit agree *(after 2.3.0; through 2.3.0 the CR was hashed, and each checkout rebuilt and resaved the assets the other had built). An asset a CRLF checkout stamped before the change is still current: its old key is accepted beside the new one until it is next rebuilt* |
 | change **Default Compiler Backend** | **every** source *(since 1.8.0)* |
 | change a shading-model / blend-mode / domain **mapping** | **every** source *(since 1.8.0)* |
 | upgrade the plugin, or the engine | **every** source *(since 1.8.0)* |
@@ -201,7 +202,7 @@ The short circuit fires only when **all** of the following hold:
 | 2 | the asset exists and the newly computed hash is non-empty |
 | 3 | the stored `DreamShader.SourceFile` is present and non-empty |
 | 4 | the stored source path equals the project-relative path of the source being compiled, **ignoring case** |
-| 5 | the stored `DreamShader.SourceHash` equals the new hash, **case-sensitively** |
+| 5 | the stored `DreamShader.SourceHash` equals the new hash, **case-sensitively** — or, for a source with CRLF line endings, the key DreamShader 2.3.0 and earlier computed with the CRs hashed *(after 2.3.0)* |
 
 A skip is reported as the info [`DSH8237`](../diagnostics/DSH8xxx.md#dsh8237), and the product's result
 line reads `Skipped {ObjectPath} from {File}; source hash is unchanged (build key {BuildKey}).` Before

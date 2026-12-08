@@ -1,5 +1,17 @@
 # DreamShader ChangeLog
 
+## Unreleased
+
+### Fixed
+
+- **A CRLF and an LF checkout of the same sources no longer rebuild each other's assets.** The build key hashed
+  the source and header text with its line endings as read, so a project checked out with CRLF (Git
+  `core.autocrlf` on Windows) and one checked out with LF disagreed about every asset: whichever had not built it
+  called it stale, and the editor regenerated and resaved it at startup with nothing changed. Line endings are
+  now made LF before hashing. A key computed from LF text is unchanged, so nothing built from an LF checkout is
+  rebuilt; an asset stamped from a CRLF checkout by an earlier version is still current, because the old key is
+  accepted beside the new one until the asset is next rebuilt.
+
 ## 2.3.0 - 2026-12-03
 
 ### Added

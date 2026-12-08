@@ -45,6 +45,7 @@ source path    ->  project-relative, forward slashes  ->  DreamShader.SourceFile
 | 重命名源文件 | 存储的路径不再匹配，因此不会跳过任何内容 |
 | 将项目的源文件从 `DShader/` 移动到 `DreamSource/Shader/`（[迁移](../settings/project.md#dreamsource-layout)） | 项目目录内的**每个**源文件：其相对于项目目录的路径已改变，因此每个都会重建一次。项目中移动其自身 `DShader/` 的插件会以相同方式重建其资产；通过根（`Plugin.X:` 或 `Game:`）拼写的源文件会保持其拼写 |
 | 重新格式化空白或编辑注释 | 哈希——文本按字节逐一比较，而非按语义比较 |
+| 用 CRLF 行尾检出源文件而不是 LF（Windows 上 Git 的 `core.autocrlf`），或反过来 | 无——哈希前行尾统一成 LF，同一提交的两种检出得出同一个键 *（2.3.0 之后；2.3.0 及以前 CR 也被哈希，两种检出会互相把对方生成的资产重建并重存）。改动前由 CRLF 检出盖戳的资产仍算最新：在下次重建之前，旧键与新键一样被接受* |
 | 更改 **Default Compiler Backend** | **每个**源 *(自 1.8.0 起)* |
 | 更改着色模型 / 混合模式 / 域**映射** | **每个**源 *(自 1.8.0 起)* |
 | 升级插件或引擎 | **每个**源 *(自 1.8.0 起)* |
@@ -147,7 +148,7 @@ ThinCustom 实例还会将源路径和哈希作为只读 `UPROPERTY` 携带—�
 | 2 | 资产存在且新计算的哈希非空 |
 | 3 | 存储的 `DreamShader.SourceFile` 存在且非空 |
 | 4 | 存储的源路径等于正在编译的源的项目相对路径，**忽略大小写** |
-| 5 | 存储的 `DreamShader.SourceHash` 等于新哈希，**区分大小写** |
+| 5 | 存储的 `DreamShader.SourceHash` 等于新哈希，**区分大小写**；对 CRLF 行尾的源，也接受 DreamShader 2.3.0 及以前把 CR 一起哈希得出的键 *（2.3.0 之后）* |
 
 跳过被报告为信息 [`DSH8237`](../diagnostics/DSH8xxx.md#dsh8237)，并且产品结果行读取 `Skipped {ObjectPath} from {File}; source hash is unchanged (build key {BuildKey}).` 在比较哈希之前，如果另一个编辑器拥有写入此项目生成资产的权限，则一次可能写入磁盘的构建会被跳过（[`DSH8209`](../diagnostics/DSH8xxx.md#dsh8209)）。
 

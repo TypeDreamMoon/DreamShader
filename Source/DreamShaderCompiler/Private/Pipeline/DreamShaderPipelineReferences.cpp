@@ -445,7 +445,7 @@ namespace UE::DreamShader::Editor::Compiler
 			const bool bLowered = RunDreamShaderPipelineToIR(SourceFile, Run);
 
 			UObject* Asset = FindOrLoadAsset(ObjectPath);
-			if (Asset && bLowered && Private::IsGeneratedAssetSourceCurrent(Asset, Run.SourceFilePath, Run.SourceHash))
+			if (Asset && bLowered && Private::IsGeneratedAssetSourceCurrent(Asset, Run.SourceFilePath, Run.SourceHash, Run.LegacySourceHash))
 			{
 				return true;
 			}

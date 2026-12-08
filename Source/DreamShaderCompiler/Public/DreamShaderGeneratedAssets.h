@@ -210,7 +210,20 @@ namespace UE::DreamShader::Editor::Private
 	 * is a silently stale asset, so the argument is required and every caller has to have gone and got it.
 	 */
 	DREAMSHADERCOMPILER_API FString BuildSourceHash(const FString& SourceText, const UE::DreamShader::FDreamShaderDefineValueMap& TouchedDefines);
-	DREAMSHADERCOMPILER_API bool IsGeneratedAssetSourceCurrent(UObject* Asset, const FString& SourceFilePath, const FString& SourceHash);
+	/**
+	 * The key a DreamShader that hashed line endings as read stamped for this text, or empty when the text has no CR
+	 * (the two keys are then equal). BuildSourceHash makes the text's line endings LF before hashing, so a CRLF and an
+	 * LF checkout of one commit build under one key; this is the old CRLF key, accepted beside it by
+	 * IsGeneratedAssetSourceCurrent so an asset stamped from a CRLF checkout is not rebuilt just to restamp it.
+	 */
+	DREAMSHADERCOMPILER_API FString BuildLegacySourceHash(const FString& SourceText, const UE::DreamShader::FDreamShaderDefineValueMap& TouchedDefines);
+	/** Text with every CRLF and every lone CR made LF: what the build key hashes. Returns the text itself when it has no CR. */
+	DREAMSHADERCOMPILER_API FString NormalizeSourceLineEndings(const FString& Text);
+	/**
+	 * Whether Asset was generated from SourceFilePath under the build key SourceHash. LegacySourceHash, when not empty,
+	 * is accepted as well (BuildLegacySourceHash): pass the one the same compile computed beside SourceHash.
+	 */
+	DREAMSHADERCOMPILER_API bool IsGeneratedAssetSourceCurrent(UObject* Asset, const FString& SourceFilePath, const FString& SourceHash, const FString& LegacySourceHash = FString());
 	DREAMSHADERCOMPILER_API bool HasDreamShaderSourceMetadata(UObject* Asset);
 	DREAMSHADERCOMPILER_API void ApplySourceMetadata(UObject* Asset, const FString& SourceFilePath);
 	DREAMSHADERCOMPILER_API void ApplySourceMetadata(UObject* Asset, const FString& SourceFilePath, const FString& SourceHash);
