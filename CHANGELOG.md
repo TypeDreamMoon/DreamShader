@@ -11,6 +11,10 @@
   now made LF before hashing. A key computed from LF text is unchanged, so nothing built from an LF checkout is
   rebuilt; an asset stamped from a CRLF checkout by an earlier version is still current, because the old key is
   accepted beside the new one until the asset is next rebuilt.
+- **Building a material function that breaks a material no longer logs "Failed to find material attribute,
+  PropertyType: 34".** Every custom output attribute the engine registers reflects as `MP_CustomOutput`, and
+  matching the Break pins asked the attribute table for that property's id, once per custom output on every such
+  function. Break has no pin for a custom output, so it is no longer looked up.
 
 ## 2.3.0 - 2026-12-03
 
