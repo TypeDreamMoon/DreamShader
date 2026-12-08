@@ -60,6 +60,8 @@ namespace UE::DreamShader::Editor::Compiler
 		const IR::FBuiltinCatalog* Catalog = nullptr;
 		FString SourceFilePath;
 		FString SourceHash;
+		/** Accepted beside SourceHash by the skip check, never stamped (BuildLegacySourceHash). Empty: none. */
+		FString LegacySourceHash;
 		bool bForce = false;
 		TMap<int32, FString> EmittedProductAssetPaths;
 		/** The state a ThinCustom product ends in: the compile request's, forwarded by the pipeline. Ignored by every other kind. */

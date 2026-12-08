@@ -282,10 +282,14 @@ namespace UE::DreamShader::Editor::Compiler
 				}
 			}
 
+			// A custom output attribute (AddCustomAttribute) reflects as MP_CustomOutput, which names no attribute of its
+			// own: Break has no pin for it, and asking the definition map for its id logs "Failed to find material
+			// attribute, PropertyType: 34" once per custom output, on every material function that breaks a material.
 			EMaterialProperty Property = MP_MAX;
 			if (!Break->Outputs.IsValidIndex(EngineIndex)
 				&& Context.Catalog
-				&& TryResolveMaterialPropertyFromCatalog(*Context.Catalog, AttributeName, Property))
+				&& TryResolveMaterialPropertyFromCatalog(*Context.Catalog, AttributeName, Property)
+				&& Property != MP_CustomOutput)
 			{
 				const FGuid AttributeId = FMaterialAttributeDefinitionMap::GetID(Property);
 				const FString DisplayName =

@@ -20,5 +20,6 @@ namespace UE::DreamShader::Editor::Private
 		bool bMaterialOnly,
 		FString& OutObjectPath,
 		FString& OutSourceHash,
-		FText& OutError);
+		FText& OutError,
+		FString* OutLegacySourceHash = nullptr);
 }

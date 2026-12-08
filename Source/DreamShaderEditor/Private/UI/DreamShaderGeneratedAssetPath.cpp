@@ -13,13 +13,18 @@ namespace UE::DreamShader::Editor::Private
 		const bool bMaterialOnly,
 		FString& OutObjectPath,
 		FString& OutSourceHash,
-		FText& OutError)
+		FText& OutError,
+		FString* OutLegacySourceHash)
 	{
 		using ::UE::DreamShader::Editor::Compiler::FDreamShaderProductResolution;
 		using ::UE::DreamShader::Editor::Compiler::FDreamShaderResolvedProduct;
 
 		OutObjectPath.Reset();
 		OutSourceHash.Reset();
+		if (OutLegacySourceHash)
+		{
+			OutLegacySourceHash->Reset();
+		}
 		OutError = FText::GetEmpty();
 
 		// The 1.x recipe this replaces preprocessed, stripped imports and ran the 1.x parser to find Shader(Name, Root);
@@ -74,6 +79,10 @@ namespace UE::DreamShader::Editor::Private
 
 		OutObjectPath = Product->ObjectPath;
 		OutSourceHash = Resolution.SourceHash;
+		if (OutLegacySourceHash)
+		{
+			*OutLegacySourceHash = Resolution.LegacySourceHash;
+		}
 		return true;
 	}
 }

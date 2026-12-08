@@ -316,7 +316,75 @@ namespace UE::DreamShader::Editor::Private
 	//
 	// Changing the composition invalidates every existing stamp, which costs one rebuild per asset and
 	// is exactly the intended effect.
+	//
+	// The source text is hashed with its line endings made LF first. Git checks the same commit out
+	// with CRLF on a Windows machine with core.autocrlf and LF everywhere else, and a key that read
+	// the CR made each checkout call the other's assets stale: every editor start regenerated and
+	// resaved them, back and forth, with nothing changed. A line ending carries no meaning in a
+	// DreamShader source (the lexer takes CRLF, CR and LF alike), so folding them changes no build.
+	// Only the source text is folded, not the defines: a define value is length-prefixed text, and
+	// rewriting it under its old length would break the injectivity the fragment builder promises.
+	// LF text hashes exactly as before, so no stamp written from an LF checkout moves; see
+	// BuildLegacySourceHash for the stamps written from CRLF ones.
+	static FString HashBuildKey(const FString& SourceText, const UE::DreamShader::FDreamShaderDefineValueMap& TouchedDefines);
+
+	FString NormalizeSourceLineEndings(const FString& Text)
+	{
+		int32 CarriageReturnIndex = INDEX_NONE;
+		if (!Text.FindChar(TEXT('\r'), CarriageReturnIndex))
+		{
+			return Text;
+		}
+
+		FString Normalized;
+		Normalized.Reserve(Text.Len());
+		Normalized.AppendChars(*Text, CarriageReturnIndex);
+		const int32 Length = Text.Len();
+		for (int32 Index = CarriageReturnIndex; Index < Length; ++Index)
+		{
+			const TCHAR Char = Text[Index];
+			if (Char != TEXT('\r'))
+			{
+				Normalized.AppendChar(Char);
+				continue;
+			}
+			// CRLF and a lone CR both end one line.
+			Normalized.AppendChar(TEXT('\n'));
+			if (Index + 1 < Length && Text[Index + 1] == TEXT('\n'))
+			{
+				++Index;
+			}
+		}
+		return Normalized;
+	}
+
 	FString BuildSourceHash(const FString& SourceText, const UE::DreamShader::FDreamShaderDefineValueMap& TouchedDefines)
+	{
+		return HashBuildKey(NormalizeSourceLineEndings(SourceText), TouchedDefines);
+	}
+
+	// The key a DreamShader before the line-ending fold stamped for this text: the same composition
+	// over the text as read, CRs included. Empty when the text has no CR, because the two keys are then
+	// the same and there is nothing extra to accept.
+	//
+	// Accepted beside the current key by IsGeneratedAssetSourceCurrent, so a project checked out CRLF
+	// -- which on Windows is most of them, and every asset in such a project was stamped from CRLF --
+	// does not regenerate and resave everything once on upgrade only to write identical graphs under a
+	// new stamp. An asset whose stamp matches the legacy key was built from this exact text in this
+	// exact context, so taking it as current is as exact as taking the current key. The next real
+	// rebuild of the asset writes the current key, and the legacy one stops mattering. Retire this with
+	// the next BuildKeyVersion bump, which rebuilds every asset anyway.
+	FString BuildLegacySourceHash(const FString& SourceText, const UE::DreamShader::FDreamShaderDefineValueMap& TouchedDefines)
+	{
+		int32 CarriageReturnIndex = INDEX_NONE;
+		if (!SourceText.FindChar(TEXT('\r'), CarriageReturnIndex))
+		{
+			return FString();
+		}
+		return HashBuildKey(SourceText, TouchedDefines);
+	}
+
+	static FString HashBuildKey(const FString& SourceText, const UE::DreamShader::FDreamShaderDefineValueMap& TouchedDefines)
 	{
 		FString BuildKey = FString::Printf( // I18N-EXEMPT: build key material, never displayed
 			TEXT("%s|Plugin=%s|Engine=%d.%d|"),
@@ -339,7 +407,7 @@ namespace UE::DreamShader::Editor::Private
 		return FString::Printf(TEXT("%08x"), FCrc::StrCrc32(*BuildKey)); /* I18N-EXEMPT: deferred codegen or compatibility path */
 	}
 
-	bool IsGeneratedAssetSourceCurrent(UObject* Asset, const FString& SourceFilePath, const FString& SourceHash)
+	bool IsGeneratedAssetSourceCurrent(UObject* Asset, const FString& SourceFilePath, const FString& SourceHash, const FString& LegacySourceHash)
 	{
 		if (!Asset || SourceHash.IsEmpty())
 		{
@@ -368,8 +436,10 @@ namespace UE::DreamShader::Editor::Private
 		// machine or a moved project recognizes its own generated assets instead of regenerating them, and
 		// an older stamp's absolute path never equals it, so that asset is rebuilt once and loses the path.
 		// The content hash is the primary identity; the path disambiguates two sources that hash alike.
+		// A stamp written before the line-ending fold from a CRLF checkout matches the legacy key (BuildLegacySourceHash).
 		return ExistingSourceFile.Equals(MakeProjectRelativeSourcePath(SourceFilePath), ESearchCase::IgnoreCase)
-			&& ExistingSourceHash.Equals(SourceHash, ESearchCase::CaseSensitive);
+			&& (ExistingSourceHash.Equals(SourceHash, ESearchCase::CaseSensitive)
+				|| (!LegacySourceHash.IsEmpty() && ExistingSourceHash.Equals(LegacySourceHash, ESearchCase::CaseSensitive)));
 	}
 
 	bool HasDreamShaderSourceMetadata(UObject* Asset)

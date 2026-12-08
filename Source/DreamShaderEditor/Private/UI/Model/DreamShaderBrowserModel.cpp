@@ -707,8 +707,9 @@ namespace UE::DreamShader::Editor::Private
 		// the code, and from the inputs, a compile stamps -- the preprocessed file and every header, the defines they
 		// read, a `.dsi`'s parent -- so a current asset reads UpToDate and a rebuild always makes a stale one current.
 		FString SourceHash;
+		FString LegacySourceHash;
 		FText ResolveError;
-		if (!ResolveGeneratedAssetProduct(Source.FilePath, /*bMaterialOnly*/ false, Source.ResolvedObjectPath, SourceHash, ResolveError))
+		if (!ResolveGeneratedAssetProduct(Source.FilePath, /*bMaterialOnly*/ false, Source.ResolvedObjectPath, SourceHash, ResolveError, &LegacySourceHash))
 		{
 			Source.Status = EBrowserSourceStatus::Unresolved;
 			Source.StatusDetail = ResolveError;
@@ -727,7 +728,7 @@ namespace UE::DreamShader::Editor::Private
 
 		Source.StatusDetail = FText::FromString(Source.ResolvedObjectPath);
 
-		if (IsGeneratedAssetSourceCurrent(Asset, Source.FilePath, SourceHash))
+		if (IsGeneratedAssetSourceCurrent(Asset, Source.FilePath, SourceHash, LegacySourceHash))
 		{
 			Source.Status = EBrowserSourceStatus::UpToDate;
 			return;

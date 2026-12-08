@@ -955,6 +955,7 @@ namespace UE::DreamShader::Editor::Compiler
 					BuildKeyDigestText += PipelineReferenceKeyText;
 				}
 				OutResult.SourceHash = Private::BuildSourceHash(BuildKeyDigestText, OutResult.TouchedDefines);
+				OutResult.LegacySourceHash = Private::BuildLegacySourceHash(BuildKeyDigestText, OutResult.TouchedDefines);
 			}
 
 			if (!bBound)
@@ -1034,6 +1035,7 @@ namespace UE::DreamShader::Editor::Compiler
 				if (!InheritedChannelKey.IsEmpty())
 				{
 					OutResult.SourceHash = Private::BuildSourceHash(BuildKeyDigestText + InheritedChannelKey, OutResult.TouchedDefines);
+					OutResult.LegacySourceHash = Private::BuildLegacySourceHash(BuildKeyDigestText + InheritedChannelKey, OutResult.TouchedDefines);
 				}
 			}
 
@@ -1058,6 +1060,7 @@ namespace UE::DreamShader::Editor::Compiler
 					if (!PassBufferKeyText.IsEmpty())
 					{
 						OutResult.SourceHash = Private::BuildSourceHash(BuildKeyDigestText + PassBufferKeyText, OutResult.TouchedDefines);
+						OutResult.LegacySourceHash = Private::BuildLegacySourceHash(BuildKeyDigestText + PassBufferKeyText, OutResult.TouchedDefines);
 					}
 					if (OutResult.Diagnostics.HasErrors())
 					{
@@ -1154,6 +1157,7 @@ namespace UE::DreamShader::Editor::Compiler
 			EmitContext.Catalog = &Catalog;
 			EmitContext.SourceFilePath = SourceFilePath;
 			EmitContext.SourceHash = OutResult.SourceHash;
+			EmitContext.LegacySourceHash = OutResult.LegacySourceHash;
 			EmitContext.bForce = Options.bForce;
 			EmitContext.ThinCustomPersistence = Options.ThinCustomPersistence;
 			// The emit asks too: a cancel that lands while a graph is torn down is rolled back there (DSH8298).
@@ -1309,6 +1313,7 @@ namespace UE::DreamShader::Editor::Compiler
 
 		OutResult.SourceFilePath = Run.SourceFilePath;
 		OutResult.SourceHash = Run.SourceHash;
+		OutResult.LegacySourceHash = Run.LegacySourceHash;
 		OutResult.IncludePaths = Run.IncludePaths;
 		OutResult.TouchedDefines = Run.TouchedDefines;
 		OutResult.bSourceHadPreprocessorDirectives = Run.bSourceHadPreprocessorDirectives;

@@ -111,6 +111,9 @@ namespace UE::DreamShader::Editor::Compiler
 		/** The build key: the preprocessed text of the file AND of every header, plus the defines read. */
 		FString SourceHash;
 
+		/** The same key with line endings hashed as read (BuildLegacySourceHash); empty when the text had no CR. */
+		FString LegacySourceHash;
+
 		/** Resolved `#include` paths in first-seen order. Feeds the dependency graph and the asset's include list. */
 		TArray<FString> IncludePaths;
 
@@ -223,6 +226,9 @@ namespace UE::DreamShader::Editor::Compiler
 		 * fails.
 		 */
 		FString SourceHash;
+
+		/** FDreamShaderLang2PipelineResult::LegacySourceHash: pass it to IsGeneratedAssetSourceCurrent beside SourceHash. */
+		FString LegacySourceHash;
 
 		/** Resolved `#include` paths in first-seen order, as the emitting run records them. */
 		TArray<FString> IncludePaths;
