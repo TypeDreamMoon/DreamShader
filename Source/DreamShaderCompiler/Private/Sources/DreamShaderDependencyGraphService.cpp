@@ -445,6 +445,9 @@ namespace UE::DreamShader::Editor::Private
 			return;
 		}
 
+		// The per-source edge queries all read the same set of files.
+		::UE::DreamShader::Editor::Compiler::FDreamShaderProductIndex::FScopedBatch IndexBatch;
+
 		// Only edges WITHIN the batch matter. A dependency that is not itself being compiled is already
 		// whatever it is going to be, and waiting for it would mean waiting forever.
 		TSet<FString> Batch;
