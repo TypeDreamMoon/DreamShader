@@ -37,7 +37,7 @@ the bottom of the file declares nothing for the code above it.
 '{0}' is not a type; did you mean '{1}'? Type names are case-sensitive.
 ```
 
-**Raised by** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:561`, `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:572`, `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:586`, `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:708`, `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:981`, `Source/DreamShaderLang/Private/Semantic/LangBinderStatements.cpp:544`
+**Raised by** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:561`, `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:572`, `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:586`, `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:708`, `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:985`, `Source/DreamShaderLang/Private/Semantic/LangBinderStatements.cpp:544`
 <!-- generated:end DSH4201 -->
 
 **Cause.** A type spelling is neither a builtin (`float3`, `Texture2D`, `material`, `Substrate`, …)
@@ -282,7 +282,7 @@ every name the header would have declared to be `DSH4200` as well.
 '{0}' is declared twice in the parameter list of '{1}'.
 ```
 
-**Raised by** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:958`
+**Raised by** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:962`
 <!-- generated:end DSH4214 -->
 
 **Cause.** A parameter list declares one name twice.

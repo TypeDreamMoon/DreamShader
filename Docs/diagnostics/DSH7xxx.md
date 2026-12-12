@@ -736,7 +736,7 @@ works, with a warning.
 '#pragma material' configures a material, and this file has no 'export void Name(inout material m)' entry to configure.
 ```
 
-**Raised by** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:1368`
+**Raised by** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:1372`
 <!-- generated:end DSH7203 -->
 
 **Cause.** The file has `#pragma material(...)` and no material entry to configure. A function
@@ -834,7 +834,7 @@ folded into it (`static const`).
 A file-scope variable of type {0} has no node; a 'uniform' or 'static const' must be numeric, bool, a texture or a sampler.
 ```
 
-**Raised by** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:781`
+**Raised by** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:785`
 <!-- generated:end DSH7212 -->
 
 **Cause.** A file-scope variable has a type with no node: a `material`, a `Substrate` value, a user
@@ -854,7 +854,7 @@ aggregate and lives inside a function; a `Substrate` value comes from a `Substra
 A texture uniform has no HLSL initializer; write its default asset as '/// @default /Game/...'.
 ```
 
-**Raised by** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:793`
+**Raised by** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:797`
 <!-- generated:end DSH7213 -->
 
 **Cause.** A texture `uniform` has an HLSL initializer. A texture has no literal value.
@@ -873,7 +873,7 @@ leave the declaration itself as plain legal HLSL.
 '{0}' is a compile-time constant and must be initialised where it is declared.
 ```
 
-**Raised by** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:804`, `Source/DreamShaderLang/Private/Semantic/LangBinderStatements.cpp:569`
+**Raised by** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:808`, `Source/DreamShaderLang/Private/Semantic/LangBinderStatements.cpp:569`
 <!-- generated:end DSH7214 -->
 
 **Cause.** A `static const` — at file scope or inside a function — has no initializer.
@@ -911,7 +911,7 @@ classes.
 A 'uniform' array has no parameter node; declare one uniform per element, or make it 'static const'.
 ```
 
-**Raised by** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:826`
+**Raised by** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:830`
 <!-- generated:end DSH7216 -->
 
 **Cause.** A `uniform` is declared as an array. There is no array parameter node.
@@ -985,7 +985,7 @@ comes from the engine, so an unknown spelling is reported by the emitter and not
 '@static' asks for a static switch and is only meaningful on a 'uniform bool'.
 ```
 
-**Raised by** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:815`
+**Raised by** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:819`
 <!-- generated:end DSH7223 -->
 
 **Cause.** `@static` sits on something that is not a `uniform bool`. It asks for a static switch,
@@ -1004,7 +1004,7 @@ which only a boolean parameter can become.
 '@{0}' means nothing here; it belongs on {1}.
 ```
 
-**Raised by** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:930`, `Source/DreamShaderLang/Private/Semantic/LangBinderDirectives.cpp:138`
+**Raised by** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:934`, `Source/DreamShaderLang/Private/Semantic/LangBinderDirectives.cpp:138`
 <!-- generated:end DSH7224 -->
 
 **Cause.** A `///` directive is written on a declaration where it cannot mean anything: `@slider` on
@@ -1025,7 +1025,7 @@ warning — they are passed through to the node by reflection.
 '@static {0}' does not name a parameter of '{1}'.
 ```
 
-**Raised by** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:1036`, `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:1058`, `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:1084`
+**Raised by** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:1040`, `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:1062`, `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:1088`
 <!-- generated:end DSH7225 -->
 
 **Cause.** `@param <name>` names something that is not a parameter of the function. Usually the
@@ -1082,7 +1082,7 @@ the line.
 '@custom' on '{0}' did not make its body opaque; the directive has to sit in the '///' block directly above the declaration.
 ```
 
-**Raised by** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:1302`
+**Raised by** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:1306`
 <!-- generated:end DSH7228 -->
 
 **Cause.** `@custom` was recorded on a function whose body was parsed as DreamShaderLang rather
@@ -1143,7 +1143,7 @@ layout entry is simply placed by the layout pass.
 '@static {0}' makes a parameter a static bool pin, which only a 'bool' input can be, and '{0}' is {1}.
 ```
 
-**Raised by** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:1011`
+**Raised by** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:1015`
 <!-- generated:end DSH7231 -->
 
 **Cause.** `/// @static <Parameter>` on a function makes that parameter a StaticBool pin -- a pin
@@ -1205,7 +1205,7 @@ in a range, one scalar per channel, or a scalar that scales the colour.
 '{0}' asks to generate '{1}', and only a package's header generates material functions; this file is not in one, so nothing is generated. Write an 'export' function (or a 1.x ShaderFunction) to make a material function of your own.
 ```
 
-**Raised by** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:894`
+**Raised by** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:898`
 <!-- generated:end DSH7234 -->
 
 **Cause.** A function carries `@generate` -- a 2.0 `/// @generate` or a 1.x `Generate =` header -- in a file that is not in a package. Only a package's header generates material functions ([Packages ▸ Asset headers](../tools/packages.md#asset-headers)); anywhere else the annotation does nothing.
@@ -1223,7 +1223,7 @@ in a range, one scalar per channel, or a scalar that scales the colour.
 '#pragma nogeneration' in '{0}' was ignored: it marks the file it is written in, a header builds nothing, and the files that include it are not marked by it. Write it in each of those files instead.
 ```
 
-**Raised by** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:1354`
+**Raised by** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:1358`
 <!-- generated:end DSH7235 -->
 
 **Cause.** `#pragma nogeneration` *(after 2.1.2)* stands in a header. It marks the file it is written in; a header builds nothing, and the files that include it are not marked by it.
