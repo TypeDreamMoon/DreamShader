@@ -5,6 +5,7 @@
 #include "DreamShaderCompilerInterface.h"
 #include "DreamShaderTextWireUtils.h"
 #include "DreamShaderCompilerService.h"
+#include "DreamShaderDatabase.h"
 // The provenance helpers behind the Revert/Adopt/Detach actions, and product resolution, which the Adopt action
 // uses to refuse a file that declares more than one asset.
 #include "DreamShaderGeneratedAssets.h"
@@ -683,16 +684,13 @@ namespace UE::DreamShader::Editor::Private
 		IFileManager::Get().MakeDirectory(*FDreamShaderPreviewRenderer::GetPreviewDirectory(), true);
 		SyncVirtualFunctionDefinitions();
 
-		// Registered unconditionally and gated inside on the LIVE setting: caching the flag here
-		// made a mid-session Project Settings toggle silently ineffective until the next restart.
-		PostEngineInitHandle = DREAMSHADER_POST_ENGINE_INIT_DELEGATE().AddSP(
-			AsShared(),
-			&FDreamShaderEditorBridge::HandlePostEngineInit);
 		SettingsChangedHandle = FCoreUObjectDelegates::OnObjectPropertyChanged.AddSP(
 			AsShared(),
 			&FDreamShaderEditorBridge::HandleSettingsPropertyChanged);
 
-		QueueFullScan();
+		// Seed the watcher even before the first edit (including a deleted header). The post-init
+		// sweep already compiles every source. Only real changes and requests belong in PendingFiles.
+		RebuildDependencyGraph();
 		UpdateDiagnosticsFile();
 
 		PreviewWebSocketServer = MakeUnique<FDreamShaderPreviewWebSocketServer>();
@@ -739,6 +737,17 @@ namespace UE::DreamShader::Editor::Private
 		PreviewTickerHandle = FTSTicker::GetCoreTicker().AddTicker(
 			FTickerDelegate::CreateSP(AsShared(), &FDreamShaderEditorBridge::TickPreview),
 			0.0f);
+
+		if (GIsRunning)
+		{
+			// A module loaded into a running editor has already missed the startup delegate.
+			HandlePostEngineInit();
+		}
+		else
+		{
+			PostEngineInitHandle = DREAMSHADER_POST_ENGINE_INIT_DELEGATE().AddSP(
+				AsShared(), &FDreamShaderEditorBridge::HandlePostEngineInit);
+		}
 	}
 
 	void FDreamShaderEditorBridge::Shutdown()
@@ -974,6 +983,11 @@ namespace UE::DreamShader::Editor::Private
 			return;
 		}
 
+		BeginCompileBatch();
+		ON_SCOPE_EXIT { EndCompileBatch(); };
+		::UE::DreamShader::Editor::Compiler::FDreamShaderProductIndex::FScopedBatch IndexBatch;
+		FScopedDreamShaderSourceIndexBatch SymbolBatch(UE::DreamShader::GetShaderDatabaseFilePath());
+
 		// Same reason as the drain in ProcessReadyFiles: a whole-project sweep is the batch most likely
 		// to contain both a function and its callers.
 		FDreamShaderDependencyGraphService::SortByDependencyOrder(SourceFiles);
@@ -982,6 +996,7 @@ namespace UE::DreamShader::Editor::Private
 
 		int32 SuccessCount = 0;
 		int32 FailCount = 0;
+		bool bHasPipelines = false;
 		for (const FString& SourceFile : SourceFiles)
 		{
 			const FString NormalizedPath = UE::DreamShader::NormalizeSourceFilePath(SourceFile);
@@ -1010,6 +1025,10 @@ namespace UE::DreamShader::Editor::Private
 			Request.bForce = false;
 			Request.ThinCustomPersistence = ::UE::DreamShader::EThinCustomPersistence::Ephemeral;
 			const ::UE::DreamShader::FDreamShaderCompileResult Result = Compiler->CompileAssets(Request);
+			// Every dependent is in this ordered sweep. Publish diagnostics and install pass watches
+			// here so the first tick has no duplicate work and no missing error records.
+			RecordCompileResult(NormalizedPath, Result.Message, Result.bSucceeded, /*bCompilerRan*/ true);
+			bHasPipelines |= UE::DreamShader::IsDreamShaderPipelineFile(NormalizedPath);
 			const FString Message = ToInvariantWireString(Result.Message);
 			const bool bSuccess = Result.bSucceeded;
 			if (bSuccess)
@@ -1021,7 +1040,14 @@ namespace UE::DreamShader::Editor::Private
 			{
 				++FailCount;
 				UE_LOG(LogDreamShader, Warning, TEXT("  [Ephemeral] Failed: %s"), *Message);
+				ReportDivergenceRefusal(NormalizedPath, Message);
 			}
+		}
+
+		// Failed passes also need a watch so correcting their shader text triggers a retry.
+		if (bHasPipelines || !PassShaderWatcherHandles.IsEmpty())
+		{
+			RefreshPassShaderWatchers();
 		}
 
 		UE_LOG(LogDreamShader, Display, TEXT("DreamShader generation complete: %d succeeded, %d failed."), SuccessCount, FailCount);
@@ -1958,6 +1984,21 @@ namespace UE::DreamShader::Editor::Private
 		LastResult = FString::Printf(TEXT("%s (%s)"), bOk ? TEXT("ok") : TEXT("failed"), *Message);
 	}
 
+	void FDreamShaderEditorBridge::BeginCompileBatch()
+	{
+		++CompileBatchDepth;
+		BeginDivergenceRound();
+	}
+
+	void FDreamShaderEditorBridge::EndCompileBatch()
+	{
+		if (--CompileBatchDepth == 0 && bDiagnosticsPending)
+		{
+			UpdateDiagnosticsFile();
+		}
+		EndDivergenceRound();
+	}
+
 	void FDreamShaderEditorBridge::ProcessReadyFiles()
 	{
 		const double Now = FPlatformTime::Seconds();
@@ -1972,35 +2013,29 @@ namespace UE::DreamShader::Editor::Private
 			}
 		}
 
-		// Dependencies first. PendingFiles is a map, so without this the batch drained in whatever order
-		// it happened to iterate -- and a caller compiled before the function it calls binds against the
-		// previous version of that function's pins.
-		FDreamShaderDependencyGraphService::SortByDependencyOrder(ReadyFiles);
-
-		// The compile below is where the time actually goes, and it blocks the game thread --
-		// which stops the heartbeat. A client reading a stopped heartbeat with `busy` unset
-		// can only conclude the editor hung, so a big material would make a healthy editor
-		// look dead and get itself refused. Marking the whole drain busy is what makes the
-		// stopped heartbeat legible as work. Wrapping only the request dispatch, as an earlier
-		// revision of this did, leaves exactly the long operations uncovered.
-		if (!ReadyFiles.IsEmpty())
+		if (ReadyFiles.IsEmpty())
 		{
-			bBusy = true;
-			BusyAction = ReadyFiles.Num() == 1
-				? FString::Printf(TEXT("compile %s"), *FPaths::GetCleanFilename(ReadyFiles[0]))
-				: FString::Printf(TEXT("compile %d file(s)"), ReadyFiles.Num());
+			return;
+		}
+
+		// Both sorting and compilation can block the game thread. Keep the heartbeat busy through
+		// the final diagnostics commit so clients see a consistent result when the batch completes.
+		bBusy = true;
+		BusyAction = ReadyFiles.Num() == 1
+			? FString::Printf(TEXT("compile %s"), *FPaths::GetCleanFilename(ReadyFiles[0]))
+			: FString::Printf(TEXT("compile %d file(s)"), ReadyFiles.Num());
+		PublishStatus();
+		BeginCompileBatch();
+		ON_SCOPE_EXIT
+		{
+			EndCompileBatch();
+			bBusy = false;
+			BusyAction.Reset();
 			PublishStatus();
-		}
+		};
 
-		// This drain is one rebuild round as the user experiences it -- one save, or the whole
-		// project after Recompile DSM -- so it is the unit the divergence notification budget is
-		// spent against. The per-file compiles below nest into it instead of each opening their own.
-		// Guarded on the batch being non-empty only to keep the idle 10Hz tick from churning rounds.
-		if (!ReadyFiles.IsEmpty())
-		{
-			BeginDivergenceRound();
-		}
-		ON_SCOPE_EXIT { if (!ReadyFiles.IsEmpty()) { EndDivergenceRound(); } };
+		::UE::DreamShader::Editor::Compiler::FDreamShaderProductIndex::FScopedBatch IndexBatch;
+		FDreamShaderDependencyGraphService::SortByDependencyOrder(ReadyFiles);
 
 		for (const FString& ReadyFile : ReadyFiles)
 		{
@@ -2018,13 +2053,6 @@ namespace UE::DreamShader::Editor::Private
 				ResolvePendingResponses(ReadyFile, false,
 					TEXT("The source file no longer exists; nothing was compiled."));
 			}
-		}
-
-		if (!ReadyFiles.IsEmpty())
-		{
-			bBusy = false;
-			BusyAction.Reset();
-			PublishStatus();
 		}
 	}
 
@@ -2066,24 +2094,9 @@ namespace UE::DreamShader::Editor::Private
 				TEXT("%s: the DreamShader compiler module is not available, so nothing was compiled."), *SourceFilePath)); /* I18N-EXEMPT: wire form, parsed as a located message */
 		}
 		OutMessage = ToInvariantWireString(Result.Message);
+		RecordCompileResult(SourceFilePath, Result.Message, Result.bSucceeded, bCompilerRan);
 		if (Result.bSucceeded)
 		{
-			// A compile that succeeded may still have warned -- a metadata key the engine does not know, a slider range on
-			// a vector. Its records go where a failed compile's do, each with its code, severity and span, so a client shows
-			// the warning at the line that raised it instead of the log alone holding it. None clears the last compile's.
-			TArray<FDreamShaderDiagnosticRecord> Warnings;
-			TArray<::UE::DreamShader::Editor::Compiler::FLang2DiagnosticRecord> WarningRecords;
-			if (bCompilerRan
-				&& ::UE::DreamShader::Editor::Compiler::GetDreamShaderLastCompileDiagnostics(SourceFilePath, WarningRecords))
-			{
-				Warnings.Reserve(WarningRecords.Num());
-				for (::UE::DreamShader::Editor::Compiler::FLang2DiagnosticRecord& WarningRecord : WarningRecords)
-				{
-					Warnings.Add(MoveTemp(WarningRecord.Record));
-				}
-			}
-			SetCompileDiagnostics(SourceFilePath, MoveTemp(Warnings));
-			UpdateDiagnosticsFile();
 			UE_LOG(LogDreamShader, Display, TEXT("%s"), *OutMessage);
 			ResolvePendingResponses(SourceFilePath, true, OutMessage);
 			// Only on success: an instance of a parent that failed would fail the same way, and a cycle never compiles, so
@@ -2106,18 +2119,26 @@ namespace UE::DreamShader::Editor::Private
 			RefreshPassShaderWatchers();
 		}
 
-		// The compile's own records: each keeps its DSHnnnn code, stage and severity, and one raised in an included
-		// header stays filed against that header. Re-parsing Message is the fallback for a failure the records do not
-		// explain -- no compiler module, or a refusal worded outside the diagnostics -- where the text is all there is.
+		UE_LOG(LogDreamShader, Error, TEXT("%s"), *OutMessage);
+		ResolvePendingResponses(SourceFilePath, false, OutMessage);
+		ReportDivergenceRefusal(SourceFilePath, OutMessage);
+		return false;
+	}
+
+	void FDreamShaderEditorBridge::RecordCompileResult(const FString& SourceFilePath, const FText& Message, const bool bSucceeded, const bool bCompilerRan)
+	{
+		// Keep warnings on success and preserve the locations of errors in included headers.
+		// Only fall back to parsing the message when no record explains a failure.
 		TArray<FDreamShaderDiagnosticRecord> Diagnostics;
 		TArray<::UE::DreamShader::Editor::Compiler::FLang2DiagnosticRecord> Lang2Records;
-		const bool bHaveLang2Errors = bCompilerRan
-			&& ::UE::DreamShader::Editor::Compiler::GetDreamShaderLastCompileDiagnostics(SourceFilePath, Lang2Records)
-			&& Lang2Records.ContainsByPredicate([](const ::UE::DreamShader::Editor::Compiler::FLang2DiagnosticRecord& Lang2Record)
-			{
-				return Lang2Record.Record.Severity == TEXT("error");
-			});
-		if (bHaveLang2Errors)
+		if (bCompilerRan)
+		{
+			::UE::DreamShader::Editor::Compiler::GetDreamShaderLastCompileDiagnostics(SourceFilePath, Lang2Records);
+		}
+		if (bSucceeded || Lang2Records.ContainsByPredicate([](const ::UE::DreamShader::Editor::Compiler::FLang2DiagnosticRecord& Entry)
+		{
+			return Entry.Record.Severity == TEXT("error");
+		}))
 		{
 			Diagnostics.Reserve(Lang2Records.Num());
 			for (::UE::DreamShader::Editor::Compiler::FLang2DiagnosticRecord& Lang2Record : Lang2Records)
@@ -2127,19 +2148,11 @@ namespace UE::DreamShader::Editor::Private
 		}
 		else
 		{
-			Diagnostics = FDreamShaderDiagnosticsStore::BuildGenerateErrorDiagnostics(SourceFilePath, Result.Message);
+			Diagnostics = FDreamShaderDiagnosticsStore::BuildGenerateErrorDiagnostics(SourceFilePath, Message);
 		}
 		SetCompileDiagnostics(SourceFilePath, MoveTemp(Diagnostics));
-		UpdateDiagnosticsFile();
-		UE_LOG(LogDreamShader, Error, TEXT("%s"), *OutMessage);
-		// After SetCompileDiagnostics, so the response carries this compile's findings rather than
-		// whatever the store held before it ran.
-		ResolvePendingResponses(SourceFilePath, false, OutMessage);
-		// Last, and after the log line: a refused rebuild is the one failure the user cannot act on
-		// from the message alone, so it also gets a toast carrying the three answers. Every other
-		// failure is a source edit away from being fixed and stays in the log.
-		ReportDivergenceRefusal(SourceFilePath, OutMessage);
-		return false;
+		// A bridge request can read shader.db as soon as it receives its response.
+		UpdateDiagnosticsFile(/*bImmediate*/ PendingResponsesBySource.Contains(SourceFilePath));
 	}
 
 	void FDreamShaderEditorBridge::BeginDivergenceRound()
@@ -3895,8 +3908,14 @@ namespace UE::DreamShader::Editor::Private
 		DiagnosticsStore.ClearDiagnostics(SourceFilePath);
 	}
 
-	void FDreamShaderEditorBridge::UpdateDiagnosticsFile()
+	void FDreamShaderEditorBridge::UpdateDiagnosticsFile(const bool bImmediate)
 	{
+		if (CompileBatchDepth > 0 && !bImmediate)
+		{
+			bDiagnosticsPending = true;
+			return;
+		}
+		bDiagnosticsPending = false;
 		if (bIsBridgeOwner)
 		{
 			DiagnosticsStore.WriteToDatabase(FDreamShaderWorkspaceService::GetBridgeDatabaseFilePath());

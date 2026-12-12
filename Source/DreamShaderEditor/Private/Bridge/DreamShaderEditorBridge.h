@@ -245,9 +245,13 @@ namespace UE::DreamShader::Editor::Private
 			const FString& Scope = FString());
 		/** A compile's records, replacing what this source's last compile filed. See the definition. */
 		void SetCompileDiagnostics(const FString& SourceFilePath, TArray<FDreamShaderDiagnosticRecord>&& Diagnostics);
+		/** Store the compiler's structured diagnostics for both startup and interactive compiles. */
+		void RecordCompileResult(const FString& SourceFilePath, const FText& Message, bool bSucceeded, bool bCompilerRan);
 		/** The file was deleted: FDreamShaderDiagnosticsStore::ClearDiagnostics. */
 		void ClearDiagnostics(const FString& SourceFilePath);
-		void UpdateDiagnosticsFile();
+		void UpdateDiagnosticsFile(bool bImmediate = false);
+		void BeginCompileBatch();
+		void EndCompileBatch();
 
 		/**
 		 * The divergence notification (Bridge/DreamShaderDivergenceNotice.h, Docs/generation/divergence.md).
@@ -293,6 +297,8 @@ namespace UE::DreamShader::Editor::Private
 		FString BusyAction;
 		FString LastResult;
 		FDreamShaderDiagnosticsStore DiagnosticsStore;
+		int32 CompileBatchDepth = 0;
+		bool bDiagnosticsPending = false;
 		TUniquePtr<FDreamShaderPreviewWebSocketServer> PreviewWebSocketServer;
 		TMap<FString, TSet<FString>> HeaderDependentsByFile;
 		/** One registration per source root, keyed by the watched directory. */

@@ -18,6 +18,8 @@ const TCHAR* const FDreamShaderDatabase::DocumentPreview = TEXT("preview");
 
 namespace DreamShaderDatabaseLocal
 {
+	thread_local FScopedDreamShaderSourceIndexBatch* SourceIndexBatch = nullptr;
+
 	FString Producer()
 	{
 		const TSharedPtr<IPlugin> Plugin = IPluginManager::Get().FindPlugin(TEXT("DreamShader"));
@@ -262,6 +264,98 @@ FString FDreamShaderDatabase::ReadSourceIndex(const FString& InDatabasePath, con
 		{
 			return Statement.SetBindingValueByIndex(1, InRoot) && Statement.SetBindingValueByIndex(2, InPath);
 		});
+}
+
+FScopedDreamShaderSourceIndexBatch::FScopedDreamShaderSourceIndexBatch(const FString& InDatabasePath)
+	: DatabasePath(InDatabasePath)
+	, Previous(DreamShaderDatabaseLocal::SourceIndexBatch)
+{
+	if (Previous)
+	{
+		// Preserve publication order if a compile callback starts a nested sweep.
+		Previous->Flush();
+	}
+	DreamShaderDatabaseLocal::SourceIndexBatch = this;
+}
+
+FScopedDreamShaderSourceIndexBatch::~FScopedDreamShaderSourceIndexBatch()
+{
+	DreamShaderDatabaseLocal::SourceIndexBatch = Previous;
+	Flush();
+}
+
+bool FScopedDreamShaderSourceIndexBatch::Update(const FString& InDatabasePath, const FString& Root, const FString& Path, const FString& Json)
+{
+	FScopedDreamShaderSourceIndexBatch* Batch = DreamShaderDatabaseLocal::SourceIndexBatch;
+	if (!Batch || !Batch->DatabasePath.Equals(InDatabasePath, ESearchCase::CaseSensitive))
+	{
+		return FDreamShaderDatabase::ReadSourceIndex(InDatabasePath, Root, Path).Equals(Json, ESearchCase::CaseSensitive)
+			|| FDreamShaderDatabase::WriteSourceIndex(InDatabasePath, Root, Path, Json);
+	}
+
+	Batch->Rows.Add(FRow{ Root, Path, Json });
+	Batch->PendingBytes += Json.GetAllocatedSize();
+	// Bound both the time between publications and the memory used by large generated sources.
+	return (Batch->Rows.Num() < 64 && Batch->PendingBytes < 2 * 1024 * 1024) || Batch->Flush();
+}
+
+bool FScopedDreamShaderSourceIndexBatch::Flush()
+{
+	if (Rows.IsEmpty())
+	{
+		return true;
+	}
+	TArray<FRow> Pending = MoveTemp(Rows);
+	PendingBytes = 0;
+	FDreamShaderDatabase Database;
+	if (!Database.Open(DatabasePath) || !Database.Begin())
+	{
+		UE_LOG(LogDreamShader, Warning, TEXT("DreamShader could not start a symbol index update for '%s'."), *DatabasePath);
+		return false;
+	}
+
+	bool bChanged = false;
+	const auto WriteRows = [&]()
+	{
+		FSQLitePreparedStatement Matches(Database.Get(),
+			TEXT("SELECT 1 FROM source_index WHERE root = ?1 AND path = ?2 AND json = ?3;"));
+		FSQLitePreparedStatement Upsert(Database.Get(),
+			TEXT("INSERT OR REPLACE INTO source_index(root, path, json, updated_utc) VALUES(?1, ?2, ?3, ?4);"));
+		const FString Stamp = FDateTime::UtcNow().ToIso8601();
+		for (const FRow& Row : Pending)
+		{
+			auto Bind = [&Row](FSQLitePreparedStatement& Statement)
+			{
+				return Statement.IsValid() && Statement.SetBindingValueByIndex(1, Row.Root)
+					&& Statement.SetBindingValueByIndex(2, Row.Path) && Statement.SetBindingValueByIndex(3, Row.Json);
+			};
+			if (!Bind(Matches))
+			{
+				return false;
+			}
+			const ESQLitePreparedStatementStepResult Result = Matches.Step();
+			Matches.Reset();
+			if (Result == ESQLitePreparedStatementStepResult::Row)
+			{
+				continue;
+			}
+			if (Result != ESQLitePreparedStatementStepResult::Done || !Bind(Upsert)
+				|| !Upsert.SetBindingValueByIndex(4, Stamp) || Upsert.Step() != ESQLitePreparedStatementStepResult::Done)
+			{
+				return false;
+			}
+			Upsert.Reset();
+			bChanged = true;
+		}
+		return true;
+	};
+	if (!WriteRows() || (bChanged && !Database.Bump(TEXT("index"))) || !Database.Commit())
+	{
+		UE_LOG(LogDreamShader, Warning, TEXT("DreamShader: %s"), *Database.DescribeError(TEXT("writing symbol index batch")));
+		Database.Rollback();
+		return false;
+	}
+	return true;
 }
 
 FString FDreamShaderDatabase::ReadDocument(const FString& InDatabasePath, const TCHAR* InName)

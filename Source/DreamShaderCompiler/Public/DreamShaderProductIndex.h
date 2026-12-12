@@ -46,6 +46,20 @@ namespace UE::DreamShader::Editor::Compiler
 		/** Process-wide. Game thread only. */
 		static DREAMSHADERCOMPILER_API FDreamShaderProductIndex& Get();
 
+		/**
+		 * Share the first Refresh() across a synchronous batch of queries, including nested sorts
+		 * and compiles. Never keep a batch across ticks or edits to the sources. Outside a batch
+		 * every Refresh() checks the filesystem as usual.
+		 */
+		class FScopedBatch
+		{
+		public:
+			DREAMSHADERCOMPILER_API FScopedBatch();
+			DREAMSHADERCOMPILER_API ~FScopedBatch();
+			FScopedBatch(const FScopedBatch&) = delete;
+			FScopedBatch& operator=(const FScopedBatch&) = delete;
+		};
+
 		/** Re-indexes every source whose timestamp changed and forgets deleted ones. Pointers handed out before are invalid afterwards. */
 		DREAMSHADERCOMPILER_API void Refresh();
 
@@ -85,6 +99,8 @@ namespace UE::DreamShader::Editor::Compiler
 
 		TMap<FString, FIndexedFile> Files;
 		bool bRefreshing = false;
+		int32 BatchDepth = 0;
+		bool bRefreshedInBatch = false;
 	};
 
 	/**
