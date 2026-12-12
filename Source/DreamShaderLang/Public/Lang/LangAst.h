@@ -686,6 +686,15 @@ namespace UE::DreamShader::Lang
 		FDeclarator Declarator;
 		/** This name followed a comma in the previous FVariableDecl's declaration: `uniform float a, b;`. The printer joins such a run. */
 		bool bSharesDeclarationWithPrevious = false;
+
+		/** In .dss a run of uniforms shares @group. Keep inherited values out of the written doc block. */
+		FString InheritedGroup;
+
+		const FString& UniformGroup() const
+		{
+			const FDocDirective* Group = Doc.Find(TEXT("group"));
+			return Group ? Group->Value : InheritedGroup;
+		}
 	};
 
 	enum class EParamDirection : uint8

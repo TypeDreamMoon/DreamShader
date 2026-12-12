@@ -467,6 +467,29 @@ namespace UE::DreamShader::Lang::Private
 	// Entry
 	// ---------------------------------------------------------------------------------------------
 
+	// Compilation normally discards trivia. Inspect the lines between the previous semicolon
+	// and this uniform so comments and per-parameter tags can stay in the run.
+	static void InheritUniformGroup(const FLangSourceText& Source, const FModule& Module, int32 PreviousEndLine, FVariableDecl& Decl)
+	{
+		if (Decl.Storage != EStorageClass::Uniform || Decl.Doc.Has(TEXT("group")) || Module.Declarations.Num() == 0)
+		{
+			return;
+		}
+		const FVariableDecl* Prior = Module.Declarations.Last()->As<FVariableDecl>();
+		if (!Prior || Prior->Storage != EStorageClass::Uniform || Prior->UniformGroup().IsEmpty())
+		{
+			return;
+		}
+		for (int32 Line = PreviousEndLine + 1; Line < Decl.Span.Line; ++Line)
+		{
+			if (Source.GetLineText(Line).TrimStartAndEnd().IsEmpty())
+			{
+				return;
+			}
+		}
+		Decl.InheritedGroup = Prior->UniformGroup();
+	}
+
 	TUniquePtr<FModule> FLangParser::ParseModule()
 	{
 		TUniquePtr<FModule> Module = MakeUnique<FModule>();
@@ -517,6 +540,7 @@ namespace UE::DreamShader::Lang::Private
 				}
 			}
 
+			const int32 PreviousEndLine = Previous().Span.Line;
 			FDeclPtr Declaration = ParseDeclaration();
 			if (Declaration.IsValid())
 			{
@@ -524,7 +548,11 @@ namespace UE::DreamShader::Lang::Private
 
 				// The node itself never moves (only the TUniquePtr does), so this stays valid
 				// across the Add below and across the reallocation the extra names may cause.
-				const FVariableDecl* First = Declaration->As<FVariableDecl>();
+				FVariableDecl* First = Declaration->As<FVariableDecl>();
+				if (FileKind == ELangFileKind::Dss && First)
+				{
+					InheritUniformGroup(Source, *Module, PreviousEndLine, *First);
+				}
 				Module->Declarations.Add(MoveTemp(Declaration));
 
 				if (First && Check(ELangTokenKind::Comma))

@@ -5,8 +5,9 @@
 
 /// @group Glow|Look @desc Multiplied on top of the sample
 uniform float4 Tint = float4(1, 1, 1, 1);
-/// @group Glow|Look @desc Overall emissive gain
+/// @desc Overall emissive gain
 uniform float Intensity = 0.7;
+
 /// @sampler Color
 uniform Texture2D Source;
 

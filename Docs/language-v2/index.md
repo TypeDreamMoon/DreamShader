@@ -109,12 +109,36 @@ nothing: it is dropped with a warning (`DSH3221`) and never reaches the tree.
 
 Keys the tree carries today include `@group`, `@desc`, `@name`, `@sort`, `@slider`, `@default`,
 `@sampler`, `@static`, `@asset`, `@library`, `@layer`, `@layerblend`, `@param`, `@custom`,
-`@generate` and `@nogeneration` — the parser records them all; only `@custom` changes parsing, by making the body opaque.
+`@generate` and `@nogeneration`. The parser records them all. `@custom` makes the function body opaque.
 `@nogeneration` *(after 2.1.2)* on an `export` is the one-function form of `#pragma nogeneration`; see
 [NoGeneration](../generation/no-generation.md).
 `@generate <name>` *(after 2.1.2)* asks a package to generate a material function from the function
 (`@generate none` opts it out of a `#pragma generate`); it means something in a package's header only,
 and is `DSH7234` anywhere else — see [Packages ▸ Asset headers](../tools/packages.md#asset-headers).
+
+#### Sharing a parameter group in `.dss`
+
+Write `@group` once above consecutive uniforms. The three parameters below appear under
+**Distortion → Basic** in the material instance editor. Only `Strength` gets the slider range,
+and only `Speed` gets the tooltip.
+
+```hlsl
+/// @group Distortion|Basic   @slider 0 0.2
+uniform float Strength = 0.035;
+uniform float Tiling = 4.5;
+/// @desc UV scroll speed
+uniform float Speed = 0.18;
+
+uniform float Outside = 1.0;
+```
+
+A new `@group` starts another group. A blank line (including a whitespace-only line) or a
+non-uniform declaration ends the group. Comments and other parameter tags can appear within a run.
+Only the group is shared. Each parameter keeps its own sort priority, description and other tags.
+
+When upgrading, check untagged uniforms directly below grouped ones. Insert a blank line before
+the first parameter that should stay ungrouped, as shown for `Outside`. This shorthand applies
+only to `.dss` files.
 
 ### Statements and expressions
 

@@ -1291,6 +1291,7 @@ namespace UE::DreamShader::Lang::Private
 
 			TUniquePtr<FVariableDecl> Variable = MakeUnique<FVariableDecl>();
 			Variable->Doc = First.Doc;
+			Variable->InheritedGroup = First.InheritedGroup;
 			Variable->Storage = First.Storage;
 			Variable->Type = First.Type;
 			// `uniform float a, b;` -- the printer joins a run of these back into one declaration, and

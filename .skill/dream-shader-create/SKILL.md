@@ -48,8 +48,9 @@ where the file is: `DreamSource/Shader/UI/M_Panel.dss` → `/Game/UI/M_Panel`, n
 | Reuse an existing material function? | `/// @asset <path>` + an `extern` prototype |
 | Something a material cannot do — draw objects again, read another pass's output, run compute? | a `.dsp` |
 
-Give every parameter `@group`, `@sort` and `@desc` — that is what makes the generated material instance usable
-without reading the source — and `@slider min max` on scalars with a sensible range.
+In `.dss`, give consecutive uniforms a shared `@group` on the first declaration. A blank line or a
+non-uniform declaration ends the group. Give each parameter its own `@sort` and `@desc`, and add
+`@slider min max` on scalars with a sensible range.
 
 **3 — Check it.** Fast, writes nothing, reports every diagnostic of the file at once:
 
@@ -88,8 +89,7 @@ user should look at in the editor (a material's look cannot be checked headlessl
 
 /// @group Scanline|Style   @sort 10   @desc Base panel colour; alpha scales the opacity
 uniform float4 Tint = float4(0.25, 0.85, 1.0, 1.0);
-
-/// @group Scanline|Style   @sort 20   @slider 8 128   @desc Scanlines across the panel height
+/// @sort 20   @slider 8 128   @desc Scanlines across the panel height
 uniform float LineCount = 48.0;
 
 /// @group Scanline|Motion   @sort 30   @slider 0 2   @desc Glow band travel speed, panels per second

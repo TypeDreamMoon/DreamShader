@@ -4,7 +4,7 @@
 //
 // The contract (Public/Lang/LangPrinter.h) is STRUCTURAL fidelity, not textual -- the tree that
 // comes out of parse(print(parse(X))) is the tree parse(X) produced. Everything here therefore
-// treats layout as free and the token stream as fixed:
+// keeps the token stream fixed and preserves blank lines that delimit .dss uniform groups:
 //
 //   * Layout: four spaces
 //     per level, Allman braces, one blank line between top-level declarations, a `///` block glued
@@ -744,6 +744,7 @@ namespace UE::DreamShader::Lang
 			const bool bTriviaLayout = TriviaModule && (Module.Trivia.Num() > 0 || Module.TrailingComments.Num() > 0);
 
 			bool bFirst = true;
+			bool bAfterGroupedUniform = false;
 			for (int32 DeclIndex = 0; DeclIndex < Module.Declarations.Num(); ++DeclIndex)
 			{
 				const FDeclPtr& Decl = Module.Declarations[DeclIndex];
@@ -753,22 +754,30 @@ namespace UE::DreamShader::Lang
 				}
 
 				const FLangTrivia* Trivia = FindTrivia(*Decl);
+				const FVariableDecl* Variable = Decl->As<FVariableDecl>();
+				const bool bUniform = Module.FileKind == ELangFileKind::Dss && Variable && Variable->Storage == EStorageClass::Uniform;
 				if (!bFirst)
 				{
 					// The blank line goes BEFORE the next declaration's comments and `///` block, which is
 					// what keeps that block glued to the declaration it documents.
-					const bool bBlank = bTriviaLayout
+					bool bBlank = bTriviaLayout
 						? (Trivia && Trivia->BlankLinesBefore > 0)
 						: Options.bBlankLineBetweenDeclarations;
+					// Neither canonical spacing nor compact printing may change the group on reparse.
+					if (bAfterGroupedUniform && bUniform && !Variable->Doc.Has(TEXT("group")))
+					{
+						bBlank = Variable->InheritedGroup.IsEmpty();
+					}
 					if (bBlank)
 					{
 						AppendBlankLine();
 					}
 				}
 				bFirst = false;
+				bAfterGroupedUniform = bUniform && !Variable->UniformGroup().IsEmpty();
 
 				// `uniform float a, b;` came in as one FVariableDecl per name; print the run as it was written.
-				if (const FVariableDecl* Variable = Decl->As<FVariableDecl>())
+				if (Variable)
 				{
 					int32 RunEnd = DeclIndex + 1;
 					while (RunEnd < Module.Declarations.Num())
