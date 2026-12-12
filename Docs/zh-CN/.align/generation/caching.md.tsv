@@ -1,4 +1,4 @@
-#dreamdocs-align 1	source=Docs/generation/caching.md	rev=8f8f03b8199e	model=deepseek-v4.1-flash	page=f90c6b989080
+#dreamdocs-align 1	source=Docs/generation/caching.md	rev=00124d87deb1	model=deepseek-v4.1-flash	page=adb85568b4b6
 h1	9b3a4989715e	19c58c3c	m
 q	94c613d41230	a95ca95d	m
 p	354395b47ac9	4f113825	m
@@ -18,6 +18,7 @@ row2	2f319422257a	0a6244d5	m
 row2	f051bc421f9c	d398e675	m
 row2	1f09edbeb4c8	f6a578fb	m
 row2	7627ad35c62f	0b6907e6	m
+row2	60a99027167f	96e6a720	h
 row2	0afad8127000	13da5c49	m
 row2	db0d8110d2f6	9be9d31f	m
 row2	a7417bd36454	ba44431a	m
@@ -74,7 +75,7 @@ row2	6bd544c5e469	9c270f9e	m
 row2	c19855fa5ce4	6b998d70	m
 row2	4a8e52b13cc3	0e436105	m
 row2	ea4f24283924	67dc29f4	m
-row2	99c225daaf02	a4dd6066	m
+row2	0cf452ec0854	a49c4049	h
 p	1383cd5353b3	86e04af6	m
 p	19d74dce3ae1	e4fbb975	m
 p	abb801558261	6d07edb4	m
