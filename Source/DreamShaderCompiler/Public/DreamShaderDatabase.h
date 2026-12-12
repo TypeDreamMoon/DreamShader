@@ -87,3 +87,32 @@ private:
 	FSQLiteDatabase Database;
 	FString Path;
 };
+
+/**
+ * Buffer a small group of symbol rows during a synchronous editor sweep. UE's SQLite VFS
+ * can deny other opens for the lifetime of a handle, so no connection spans a compile.
+ */
+class DREAMSHADERCOMPILER_API FScopedDreamShaderSourceIndexBatch
+{
+public:
+	explicit FScopedDreamShaderSourceIndexBatch(const FString& InDatabasePath);
+	~FScopedDreamShaderSourceIndexBatch();
+	FScopedDreamShaderSourceIndexBatch(const FScopedDreamShaderSourceIndexBatch&) = delete;
+	FScopedDreamShaderSourceIndexBatch& operator=(const FScopedDreamShaderSourceIndexBatch&) = delete;
+
+	/** Queue in a matching scope, otherwise publish synchronously. Identical rows keep their timestamp. */
+	static bool Update(const FString& InDatabasePath, const FString& Root, const FString& Path, const FString& Json);
+	bool Flush();
+
+private:
+	struct FRow
+	{
+		FString Root;
+		FString Path;
+		FString Json;
+	};
+	FString DatabasePath;
+	TArray<FRow> Rows;
+	int64 PendingBytes = 0;
+	FScopedDreamShaderSourceIndexBatch* Previous;
+};
