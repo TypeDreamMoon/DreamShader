@@ -55,15 +55,24 @@ Startup, in order. `Bridge/`, `Bridge/Requests/` and `Preview/` are created firs
 | 2 | Empty the previous session's `diagnostics` table and `preview` document in `shader.db` (the file is never deleted: a language server may hold it open) |
 | 3 | Write the `material-expressions`, `settings` (with `pass-keys`), `substrate-builtins` and `preprocessor-defines` documents and their tables |
 | 4 | Scan and refresh `VirtualFunction` declarations |
-| 5 | Register a post-engine-init handler that generates every source file in memory, and then writes the `builtin-catalog` document *(since 2.0.0)* — after the sweep, because the catalog is reflection over every loaded expression class and only then is every module loaded |
-| 6 | Register a project-settings property watcher |
-| 7 | Queue a full rescan and write the `diagnostics` table |
+| 5 | Register a project-settings property watcher |
+| 6 | Build the include dependency graph for the file watcher |
+| 7 | Publish the initial `VirtualFunction` diagnostics |
 | 8 | Start the preview WebSocket server on port `17864` |
 | 9 | Register a directory watcher on `<SourceDirectory>` (including directory changes) |
 | 10 | Hook `UMaterial::OnMaterialCompilationFinished` |
 | 11 | Register the Tools menu, toolbar and context-menu entries |
 | 12 | Register ticker A — `0.1 s`: request-file polling and the debounce queue |
 | 13 | Register ticker B — every frame: preview streaming |
+| 14 | Register the post-engine-init handler, or run it immediately if the editor is already running |
+
+After engine initialization the bridge processes each compile unit once in dependency order, publishes
+diagnostics, registers Custom Pass file watches and exports the `builtin-catalog` document. The first tick
+handles actual edits and requests. It no longer repeats the startup scan.
+
+Dependency sorting and compilation share a product index for the duration of a synchronous batch. The
+next batch checks the filesystem again. The bridge publishes diagnostics once at the end of a batch,
+with an earlier commit when a client is waiting for a specific source's reply.
 
 Ticker B is registered separately, at a zero-second interval, because sharing ticker A would cap
 every preview stream at 10 FPS regardless of the client's requested frame rate.
@@ -309,6 +318,11 @@ span table — rebuild with `-Force`.
 
 ## Symbol index
 
+During a full sweep the editor publishes symbol records in groups of up to 64 rows, flushing earlier
+when buffered JSON reaches 2 MiB. Each group opens and closes its own SQLite connection. Readers
+can query the database between groups. Unchanged rows retain their timestamps. Individual saves
+and explicit compile requests still publish immediately.
+
 *(since 2.0.0)* Every compile that gets as far as a bound module — a **failed** one included, because
 navigation matters most in a file that does not build — refreshes
 
@@ -350,7 +364,7 @@ on DreamShader sources only, so the shader files have watches of their own.
 | Watched | every directory holding a file some `.dsp` compiles from: each `Shader = "..."` file and each file an `hlsl` block of the `.dsp` includes, everything they include by a relative path — a file such an include names that does not exist yet as well, since creating it changes the pass — and the file behind every include by a virtual path that is neither `/Engine/` nor `/Plugin/` |
 | How | one watch per directory, without its subtree. A directory that does not exist is not watched |
 | Files acted on | `.usf` and `.ush` |
-| Refreshed | after every compile of a `.dsp`, whether it succeeded or not, and when a `.dsp` is removed. The compiles the startup scan queues are what register the first ones |
+| Refreshed | once per full sweep, after individual `.dsp` compiles (including failures), and when a `.dsp` is removed |
 | Gate | *Auto Compile On Save*, as for a source save |
 
 A change to one of those files queues every `.dsp` whose HLSL passes compile from it, **not forced**: the
