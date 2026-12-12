@@ -82,6 +82,16 @@ static const <Type> <Name> = <value>; // a constant, folded where it is used
 | `@static` | on a `uniform bool`: a static switch instead of a dynamic scalar (`DSH7223` on anything else) |
 | `@default /Game/T_X` | a texture's default asset; `@sampler` sets its sampler type |
 
+In `.dss`, write `@group` once for consecutive uniforms. A new `@group` switches groups. A blank line
+or a non-uniform declaration ends the group. All other tags apply only to their own declaration.
+
+```hlsl
+/// @group Distortion|Basic
+uniform float Strength = 0.035;
+uniform float Tiling = 4.5;
+uniform float Speed = 0.18;
+```
+
 Several tags share a line: `/// @group Look   @sort 10   @desc Base colour`. A tag that does not apply is a
 warning (`DSH7224`), a repeated one `DSH7229`; an unknown tag is passed to the node by its engine property name.
 

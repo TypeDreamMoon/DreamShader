@@ -30,6 +30,7 @@
 #include "Lang/LangAst.h"
 #include "Lang/LangDiagnostic.h"
 #include "Lang/LangParser.h"
+#include "Lang/LangPrinter.h"
 #include "Lang/LangSource.h"
 #include "Semantic/LangBound.h"
 
@@ -779,6 +780,88 @@ bool FDreamShaderLang2BinderUniformsTest::RunTest(const FString& Parameters)
 // =================================================================================================
 // `///` directives
 // =================================================================================================
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FDreamShaderLang2UniformGroupTest,
+	"DreamShader.Lang2.Binder.UniformGroup",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FDreamShaderLang2UniformGroupTest::RunTest(const FString& Parameters)
+{
+	using namespace UE::DreamShader::Lang;
+	using namespace UE::DreamShader::Editor::Private::Lang2BinderTests;
+
+	const auto CheckGroups = [this](const FBindCase& Case)
+	{
+		if (!TestTrue(FString::Printf(TEXT("the module binds: %s"), *Case.ErrorText()), Case.Bound()))
+		{
+			return false;
+		}
+		const FBoundModule& Bound = Case.Module();
+		const auto CheckGroup = [this, &Bound](const TCHAR* Name, const TCHAR* Expected)
+		{
+			const int32 Index = Bound.FindGlobal(Name);
+			if (TestTrue(Name, Index != INDEX_NONE))
+			{
+				TestEqualSensitive(Name, Bound.Globals[Index].Directives.Group, FString(Expected));
+			}
+		};
+		CheckGroup(TEXT("DistortStrength"), TEXT("02 扰动|基础"));
+		CheckGroup(TEXT("Tiling"), TEXT("02 扰动|基础"));
+		CheckGroup(TEXT("FlowSpeed"), TEXT("02 扰动|基础"));
+		CheckGroup(TEXT("FlowX"), TEXT("Motion"));
+		CheckGroup(TEXT("FlowY"), TEXT("Motion"));
+		CheckGroup(TEXT("FlowZ"), TEXT("Motion"));
+		CheckGroup(TEXT("Loose"), TEXT(""));
+		CheckGroup(TEXT("AfterConstant"), TEXT(""));
+		return true;
+	};
+
+	FBindCase Original;
+	BindSource(Original, TEXT(
+		"/// @group 02 扰动|基础 @sort 10 @slider 0 1 @desc Offset\r\n"
+		"uniform float DistortStrength = 0.035;\r\n"
+		"uniform float Tiling = 4.5;\r\n"
+		"/// @sort 30\r\n"
+		"uniform float FlowSpeed = 0.18;\r\n"
+		"/// @group Motion\r\n"
+		"uniform float FlowX =\r\n"
+		"    1; // axis\r\n"
+		"// more axes\r\n"
+		"uniform float FlowY = 0, FlowZ = 0;\r\n"
+		"  \t\r\n"
+		"uniform float Loose = 1;\r\n"
+		"/// @group Other\r\n"
+		"uniform float Gain = 1;\r\n"
+		"static const float K = 1;\r\n"
+		"uniform float AfterConstant = 0;\r\n"
+		"export void M_Case(inout material m) { m.Opacity = Gain; }\r\n"));
+	if (!CheckGroups(Original))
+	{
+		return false;
+	}
+	const FBoundModule& Bound = Original.Module();
+	const int32 Tiling = Bound.FindGlobal(TEXT("Tiling"));
+	const int32 Speed = Bound.FindGlobal(TEXT("FlowSpeed"));
+	if (Tiling != INDEX_NONE && Speed != INDEX_NONE)
+	{
+		const FBoundDirectives& Tags = Bound.Globals[Tiling].Directives;
+		TestFalse(TEXT("only the group carries over"), Tags.bHasSort || Tags.bHasSlider || !Tags.Desc.IsEmpty());
+		TestEqual(TEXT("keeps its own sort"), Bound.Globals[Speed].Directives.Sort, 30);
+	}
+	for (bool bBlank : { true, false })
+	{
+		FLangPrintOptions Options;
+		Options.bBlankLineBetweenDeclarations = bBlank;
+		const FString Printed = PrintDreamShaderLang(*Original.Parse.Module, Options);
+		TestEqual(TEXT("the shared tag is printed once"), Printed.Find(TEXT("@group Motion")),
+			Printed.Find(TEXT("@group Motion"), ESearchCase::CaseSensitive, ESearchDir::FromEnd));
+		FBindCase Reparsed;
+		BindSource(Reparsed, *Printed);
+		CheckGroups(Reparsed);
+	}
+	return true;
+}
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 	FDreamShaderLang2BinderDirectivesTest,

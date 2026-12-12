@@ -767,6 +767,10 @@ namespace UE::DreamShader::Lang::Private
 			Decl.Doc,
 			Global.bIsParameter ? EDirectiveTarget::Uniform : EDirectiveTarget::Constant,
 			&Decl.Type);
+		if (!Decl.InheritedGroup.IsEmpty())
+		{
+			Global.Directives.Group = Decl.InheritedGroup;
+		}
 
 		if (!Global.Type.IsError())
 		{

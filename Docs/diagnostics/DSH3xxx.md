@@ -14,7 +14,7 @@
 Unexpected {0} at file scope; expected a declaration, '#pragma', '#include' or 'import'.
 ```
 
-**Raised by** `Source/DreamShaderLang/Private/Lang/LangParserDeclarations.cpp:1401`
+**Raised by** `Source/DreamShaderLang/Private/Lang/LangParserDeclarations.cpp:1402`
 <!-- generated:end DSH3200 -->
 
 **Cause.** The parser reached a token at file scope that cannot begin anything: a stray `)`, `}`,
@@ -135,7 +135,7 @@ a keyword used as a type (`struct` inside a parameter list).
 Expected a name after 'struct', found {1}.
 ```
 
-**Raised by** `Source/DreamShaderLang/Private/Lang/LangParserDeclarations.cpp:1137`, `Source/DreamShaderLang/Private/Lang/LangParserDeclarations.cpp:1300`, `Source/DreamShaderLang/Private/Lang/LangParserDeclarations.cpp:859`, `Source/DreamShaderLang/Private/Lang/LangParserDeclarations.cpp:894`, `Source/DreamShaderLang/Private/Lang/LangParserDeclarations.cpp:953`
+**Raised by** `Source/DreamShaderLang/Private/Lang/LangParserDeclarations.cpp:1137`, `Source/DreamShaderLang/Private/Lang/LangParserDeclarations.cpp:1301`, `Source/DreamShaderLang/Private/Lang/LangParserDeclarations.cpp:859`, `Source/DreamShaderLang/Private/Lang/LangParserDeclarations.cpp:894`, `Source/DreamShaderLang/Private/Lang/LangParserDeclarations.cpp:953`
 <!-- generated:end DSH3205 -->
 
 **Cause.** A name was expected and the token there is not an identifier. Raised for the name of a
@@ -241,7 +241,7 @@ the module loop in `LangParser.cpp`; the declaration is kept in the tree so tool
 Expected the end of the expression, found {0}.
 ```
 
-**Raised by** `Source/DreamShaderLang/Private/Lang/LangParser.cpp:572`
+**Raised by** `Source/DreamShaderLang/Private/Lang/LangParser.cpp:600`
 <!-- generated:end DSH3211 -->
 
 **Cause.** `ParseDreamShaderLangExpression` (tests, the language service, `#pragma` values) was
@@ -332,7 +332,7 @@ Expected ']' to close the array dimension, found {1}.
 Expected ';' after the import path, found {1}.
 ```
 
-**Raised by** `Source/DreamShaderLang/Private/Lang/LangParserDeclarations.cpp:1277`, `Source/DreamShaderLang/Private/Lang/LangParserDeclarations.cpp:1324`, `Source/DreamShaderLang/Private/Lang/LangParserDeclarations.cpp:838`, `Source/DreamShaderLang/Private/Lang/LangParserDeclarations.cpp:902`, `Source/DreamShaderLang/Private/Lang/LangParserDeclarations.cpp:911`
+**Raised by** `Source/DreamShaderLang/Private/Lang/LangParserDeclarations.cpp:1277`, `Source/DreamShaderLang/Private/Lang/LangParserDeclarations.cpp:1325`, `Source/DreamShaderLang/Private/Lang/LangParserDeclarations.cpp:838`, `Source/DreamShaderLang/Private/Lang/LangParserDeclarations.cpp:902`, `Source/DreamShaderLang/Private/Lang/LangParserDeclarations.cpp:911`
 <!-- generated:end DSH3216 -->
 
 **Cause.** A declaration is missing its `;`: after a variable and its initializer, after
@@ -437,7 +437,7 @@ and `@desc` are the same key.
 This '///' block is not followed by a field and is ignored.
 ```
 
-**Raised by** `Source/DreamShaderLang/Private/Lang/LangParserDeclarations.cpp:1352`, `Source/DreamShaderLang/Private/Lang/LangParserDeclarations.cpp:884`
+**Raised by** `Source/DreamShaderLang/Private/Lang/LangParserDeclarations.cpp:1353`, `Source/DreamShaderLang/Private/Lang/LangParserDeclarations.cpp:884`
 <!-- generated:end DSH3221 -->
 
 **Cause.** *(warning)* A `///` block is not attached to anything: it sits at the end of the file

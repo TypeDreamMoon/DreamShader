@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Added
+
+- **Consecutive `.dss` uniforms can share one `@group`** (#106). A new `@group` switches groups.
+  A blank line or a different kind of declaration ends the run. In existing files, add a blank line
+  before any untagged uniform that should stay outside the preceding group.
+
 ### Fixed
 
 - **A CRLF and an LF checkout of the same sources no longer rebuild each other's assets.** The build key hashed

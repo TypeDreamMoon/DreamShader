@@ -3,6 +3,7 @@
 
 /// @group Look
 uniform float Gain = 0.5;
+
 uniform float3 Tint = float3(1, 0.5, 0.25);
 uniform float4 Full = float4(0.1, 0.2, 0.3, 0.4);
 /// @static
