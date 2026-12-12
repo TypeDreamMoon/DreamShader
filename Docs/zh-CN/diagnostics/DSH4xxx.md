@@ -37,7 +37,7 @@
 '{0}' is not a type; did you mean '{1}'? Type names are case-sensitive.
 ```
 
-**触发位置** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:561`、`Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:572`、`Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:586`、`Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:708`、`Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:981`、`Source/DreamShaderLang/Private/Semantic/LangBinderStatements.cpp:544`
+**触发位置** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:561`、`Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:572`、`Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:586`、`Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:708`、`Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:985`、`Source/DreamShaderLang/Private/Semantic/LangBinderStatements.cpp:544`
 <!-- generated:end DSH4201 -->
 
 **原因。** 一个类型拼写既不是内置类型（`float3`、`Texture2D`、`material`、`Substrate`、……），也不是在此行**之前**声明的 `struct`。对于需要值类型的 `void`——字段、参数或变量——也会引发此错误。
@@ -279,7 +279,7 @@ Including '{0}' from '{1}' closes a cycle; a header may not include itself, dire
 '{0}' is declared twice in the parameter list of '{1}'.
 ```
 
-**触发位置** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:958`
+**触发位置** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:962`
 <!-- generated:end DSH4214 -->
 
 **原因。** 参数列表中将同一个名字声明了两次。

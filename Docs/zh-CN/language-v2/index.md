@@ -97,7 +97,27 @@ export float2 MF_ToonUV(float UVChannel = 0.0, float4 ScaleOffset = float4(1, 1,
 
 声明上方的 `///` 行就是它的文档块。它们会被收集，直到第一个不是 `///` 行的 token，所以它们之间的空行不会结束这个块。逐行来看： `@key value @key value …` —— 一个键是 `@` + 标识符，它的值一直延伸到下一个 ` @` 或行尾，所以 `@desc Contact: name@example.com` 会把地址保留在值里。第一个 `@` 之前的文本是自由文本。键会被转为小写，未知的键会原样保留给语义 pass。一个 `@` 后面没有跟标识符是一个警告（`DSH3220`），并且无论它落在哪里都会作为普通文本保留 —— 它不会开始一条指令。一个下面什么都没有的块什么都不记录：它会被丢弃并给出警告（`DSH3221`），永远不会到达语法树。
 
-今天语法树携带的键包括 `@group`、`@desc`、`@name`、`@sort`、`@slider`、`@default`、 `@sampler`、`@static`、`@asset`、`@library`、`@layer`、`@layerblend`、`@param`、`@custom`、 `@generate` 和 `@nogeneration` —— 解析器把它们全部记录下来；只有 `@custom` 会改变解析，办法是让函数体变成不透明的。 `@nogeneration` *（2.1.2 之后）* 用在 `export` 上是 `#pragma nogeneration` 的单个函数形式；见 [NoGeneration](../generation/no-generation.md)。 `@generate <name>` *（2.1.2 之后）* 要求一个包从这个函数生成一个材质函数（`@generate none` 让它从 `#pragma generate` 中退出）；它只在包的头部有意义，在其他任何地方都是 `DSH7234` —— 见 [打包 ▸ 资产头文件](../tools/packages.md#asset-headers)。
+今天语法树携带的键包括 `@group`、`@desc`、`@name`、`@sort`、`@slider`、`@default`、`@sampler`、`@static`、`@asset`、`@library`、`@layer`、`@layerblend`、`@param`、`@custom`、`@generate` 和 `@nogeneration`。解析器把它们全部记录下来。`@custom` 使函数体变为不透明。用在 `export` 上的 `@nogeneration` *（2.1.2 之后）* 是 `#pragma nogeneration` 的单个函数形式；见 [NoGeneration](../generation/no-generation.md)。`@generate <name>` *（2.1.2 之后）* 要求一个包从这个函数生成一个材质函数（`@generate none` 让它从 `#pragma generate` 中退出）；它只在包的头部有意义，在其他任何地方都是 `DSH7234` —— 见 [Packages ▸ Asset headers](../tools/packages.md#asset-headers)。
+
+<a id="sharing-a-parameter-group-in-dss"></a>
+
+#### 在 `.dss` 中共享参数组
+
+在连续的 uniform 上方写一次 `@group`。下面三个参数在材质实例编辑器中出现在 **Distortion → Basic** 下。只有 `Strength` 获得滑块范围，只有 `Speed` 获得工具提示。
+
+```hlsl
+/// @group Distortion|Basic   @slider 0 0.2
+uniform float Strength = 0.035;
+uniform float Tiling = 4.5;
+/// @desc UV scroll speed
+uniform float Speed = 0.18;
+
+uniform float Outside = 1.0;
+```
+
+新的 `@group` 会开启另一个组。空行（包括只含空白字符的行）或非 uniform 声明会结束该组。注释和其他参数标签可以出现在一个连续段内。共享的只有组。每个参数保留自己的排序优先级、描述和其他标签。
+
+升级时，请检查紧跟在成组参数下方的未加标签的 uniform。在第一个应保持不成组的参数前插入一个空行，如 `Outside` 所示。此简写只适用于 `.dss` 文件。
 
 <a id="statements-and-expressions"></a>
 
