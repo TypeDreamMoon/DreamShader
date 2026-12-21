@@ -87,12 +87,13 @@ namespace UE::DreamShader::Editor::Private
 			}
 		};
 
-		/** DiagnosticsByFile again from DiagnosticsByOwner, after every change to it. */
-		void RebuildDiagnosticsByFile();
+		/** Build the sorted view on its first read after any number of edits. */
+		void EnsureDiagnosticsByFile() const;
 
 		/** What each run filed, each record's FilePath set. The truth; DiagnosticsByFile is derived from it. */
 		TMap<FOwner, TArray<FDreamShaderDiagnosticRecord>> DiagnosticsByOwner;
 		/** The same records keyed by the file they are filed against: what the wire files publish. */
-		TMap<FString, TArray<FDreamShaderDiagnosticRecord>> DiagnosticsByFile;
+		mutable TMap<FString, TArray<FDreamShaderDiagnosticRecord>> DiagnosticsByFile;
+		mutable bool bFileViewDirty = false;
 	};
 }

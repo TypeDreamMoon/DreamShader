@@ -2014,7 +2014,7 @@ collection.
 The parent source '{0}' failed to compile, so this instance has no parent to build against. {1}
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:1130`, `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:535`, `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:562`, `Source/DreamShaderCompiler/Private/Sources/DreamShaderProductIndex.cpp:591`, `Source/DreamShaderCompiler/Private/Sources/DreamShaderProductIndex.cpp:620`
+**Raised by** `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:1130`, `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:535`, `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:562`, `Source/DreamShaderCompiler/Private/Sources/DreamShaderProductIndex.cpp:606`, `Source/DreamShaderCompiler/Private/Sources/DreamShaderProductIndex.cpp:635`
 <!-- generated:end DSH8260 -->
 
 **Cause.** The parent of a `.dsi` cannot be used. It is built by a DreamShader source that does not
@@ -2035,7 +2035,7 @@ source under the source roots builds it.
 No material or instance named '{0}' is built by a source under '{1}'; write the parent's asset path, or check the name.
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Sources/DreamShaderProductIndex.cpp:656`
+**Raised by** `Source/DreamShaderCompiler/Private/Sources/DreamShaderProductIndex.cpp:671`
 <!-- generated:end DSH8261 -->
 
 **Cause.** `Parent` is a bare name, and no source under this file's source root builds a material or
@@ -2054,7 +2054,7 @@ instance of that name.
 '{0}' names more than one product under '{1}' ({2}); write the parent's asset path instead.
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Sources/DreamShaderProductIndex.cpp:670`
+**Raised by** `Source/DreamShaderCompiler/Private/Sources/DreamShaderProductIndex.cpp:685`
 <!-- generated:end DSH8262 -->
 
 **Cause.** `Parent` is a bare name that more than one source under the root builds.
@@ -2072,7 +2072,7 @@ instance of that name.
 '{0}' is its own ancestor: following Parent from it comes back to it ({1}).
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:487`, `Source/DreamShaderCompiler/Private/Sources/DreamShaderProductIndex.cpp:602`, `Source/DreamShaderCompiler/Private/Sources/DreamShaderProductIndex.cpp:650`
+**Raised by** `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:487`, `Source/DreamShaderCompiler/Private/Sources/DreamShaderProductIndex.cpp:617`, `Source/DreamShaderCompiler/Private/Sources/DreamShaderProductIndex.cpp:665`
 <!-- generated:end DSH8263 -->
 
 **Cause.** An instance is its own ancestor: `Parent` names the instance itself, by path or by name,

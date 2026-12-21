@@ -93,6 +93,7 @@ namespace UE::DreamShader::Editor::Private
 	{
 		DiagnosticsByOwner.Reset();
 		DiagnosticsByFile.Reset();
+		bFileViewDirty = false;
 	}
 
 	void FDreamShaderDiagnosticsStore::SetDiagnostics(
@@ -107,7 +108,7 @@ namespace UE::DreamShader::Editor::Private
 		{
 			if (DiagnosticsByOwner.Remove(Owner) > 0)
 			{
-				RebuildDiagnosticsByFile();
+				bFileViewDirty = true;
 			}
 			return;
 		}
@@ -120,7 +121,7 @@ namespace UE::DreamShader::Editor::Private
 			Diagnostic.OwnerSourceFilePath = NormalizedPath;
 		}
 		DiagnosticsByOwner.Add(Owner, MoveTemp(Diagnostics));
-		RebuildDiagnosticsByFile();
+		bFileViewDirty = true;
 	}
 
 	void FDreamShaderDiagnosticsStore::ClearDiagnostics(const FString& SourceFilePath)
@@ -143,17 +144,19 @@ namespace UE::DreamShader::Editor::Private
 				It.RemoveCurrent();
 			}
 		}
-		RebuildDiagnosticsByFile();
+		bFileViewDirty = true;
 	}
 
 	const TArray<FDreamShaderDiagnosticRecord>* FDreamShaderDiagnosticsStore::FindDiagnostics(const FString& FilePath) const
 	{
+		EnsureDiagnosticsByFile();
 		const FString NormalizedPath = UE::DreamShader::NormalizeSourceFilePath(FilePath);
 		return DiagnosticsByFile.Find(NormalizedPath);
 	}
 
 	TArray<FString> FDreamShaderDiagnosticsStore::GetFilePaths() const
 	{
+		EnsureDiagnosticsByFile();
 		TArray<FString> FilePaths;
 		DiagnosticsByFile.GetKeys(FilePaths);
 		FilePaths.Sort();
@@ -168,11 +171,18 @@ namespace UE::DreamShader::Editor::Private
 		return DiagnosticsByOwner.Find(FOwner{ UE::DreamShader::NormalizeSourceFilePath(SourceFilePath), Producer, Scope });
 	}
 
-	void FDreamShaderDiagnosticsStore::RebuildDiagnosticsByFile()
+	void FDreamShaderDiagnosticsStore::EnsureDiagnosticsByFile() const
 	{
+		if (!bFileViewDirty)
+		{
+			return;
+		}
+
 		// A file's records are listed compile first, then shader compile, then the VirtualFunction scan, and by source
 		// within each: a stable order for the wire files, and the compile's first error is the one the browser shows.
-		DiagnosticsByOwner.KeySort([](const FOwner& A, const FOwner& B)
+		TArray<FOwner> Owners;
+		DiagnosticsByOwner.GetKeys(Owners);
+		Owners.Sort([](const FOwner& A, const FOwner& B)
 		{
 			if (A.Producer != B.Producer)
 			{
@@ -186,18 +196,20 @@ namespace UE::DreamShader::Editor::Private
 		});
 
 		DiagnosticsByFile.Reset();
-		for (const TPair<FOwner, TArray<FDreamShaderDiagnosticRecord>>& Pair : DiagnosticsByOwner)
+		for (const FOwner& Owner : Owners)
 		{
-			for (const FDreamShaderDiagnosticRecord& Diagnostic : Pair.Value)
+			for (const FDreamShaderDiagnosticRecord& Diagnostic : DiagnosticsByOwner.FindChecked(Owner))
 			{
 				TArray<FDreamShaderDiagnosticRecord>& FileDiagnostics = DiagnosticsByFile.FindOrAdd(Diagnostic.FilePath);
 				FileDiagnostics.Add_GetRef(Diagnostic).FilePath.Reset();
 			}
 		}
+		bFileViewDirty = false;
 	}
 
 	bool FDreamShaderDiagnosticsStore::WriteToDatabase(const FString& DatabaseFilePath) const
 	{
+		EnsureDiagnosticsByFile();
 		// The whole table, every time, in one transaction: it holds this session's findings and nothing else, and one
 		// commit is what keeps a reader from ever seeing half of it. A reader rebuilds the old diagnostics.json envelope
 		// from the rows -- files = every row's json, updatedAtUtc = meta diagnostics_updated_utc.

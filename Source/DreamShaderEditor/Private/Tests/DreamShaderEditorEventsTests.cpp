@@ -17,6 +17,7 @@
 #include "DreamShaderDependencyGraphService.h"
 #include "DreamShaderGeneratedAssets.h"
 #include "DreamShaderModule.h"
+#include "DreamShaderProductIndex.h"
 #include "DreamShaderSettings.h"
 #include "Workspace/DreamShaderWorkspaceService.h"
 
@@ -48,6 +49,15 @@ namespace UE::DreamShader::Editor::Private
 		}
 		static void Rebuild(FDreamShaderEditorBridge& Bridge) { Bridge.RebuildDependencyGraph(); }
 		static void ResetQueue(FDreamShaderEditorBridge& Bridge) { Bridge.PendingFiles.Reset(); }
+		static void Drain(FDreamShaderEditorBridge& Bridge)
+		{
+			// Expire the debounce window without sleeping on the game thread.
+			for (TPair<FString, double>& Pending : Bridge.PendingFiles)
+			{
+				Pending.Value = FPlatformTime::Seconds() - 11.0;
+			}
+			Bridge.ProcessReadyFiles();
+		}
 		static bool IsQueued(const FDreamShaderEditorBridge& Bridge, const FString& Path) { return Bridge.PendingFiles.Contains(Path); }
 		static void Watch(FDreamShaderEditorBridge& Bridge, const TArray<FFileChangeData>& Changes)
 		{
@@ -478,6 +488,96 @@ bool FDreamShaderDiagnosticsProducersTest::RunTest(const FString& Parameters)
 	Store.ClearDiagnostics(First);
 	TestNull(TEXT("a deleted source owns nothing, shader errors included"), Store.FindDiagnostics(First));
 	TestNull(TEXT("nor any material's shader compile"), Store.FindOwnedDiagnostics(First, EProducer::MaterialCompile, FirstMaterial));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FDreamShaderProductIndexBatchTest,
+	"DreamShader.Browser.Events.ProductIndexBatchLifetime",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FDreamShaderProductIndexBatchTest::RunTest(const FString& Parameters)
+{
+	using namespace UE::DreamShader::Editor::Compiler;
+	using namespace UE::DreamShader::Editor::Private::Tests;
+	FScopedEventsArtifacts Artifacts;
+	FDreamShaderProductIndex& Index = FDreamShaderProductIndex::Get();
+	const FString Name = MakeUniqueTestAssetName(TEXT("MI_AutoIndexBatch"));
+	FString Path;
+	TArray<const FDreamShaderProductRecord*> Records;
+	{
+		FDreamShaderProductIndex::FScopedBatch Outer;
+		{
+			FDreamShaderProductIndex::FScopedBatch Inner;
+			Index.Refresh();
+		}
+		// Simulate an external edit between two queries in the same synchronous sweep.
+		if (!WriteAutomationSourceFile(*this, Name + TEXT(".dsi"), TEXT("#pragma instance(Parent = \"M_Test\")\n"), Path))
+		{
+			return false;
+		}
+		Artifacts.SourceFiles.Add(Path);
+		Index.Refresh();
+		Index.FindBySource(Path, Records);
+		TestTrue(TEXT("leaving a nested sort keeps the outer snapshot"), Records.IsEmpty());
+	}
+	{
+		FDreamShaderProductIndex::FScopedBatch Next;
+		Index.Refresh();
+		Index.FindBySource(Path, Records);
+		TestEqual(TEXT("the next batch sees the new instance"), Records.Num(), 1);
+	}
+	DeleteSourceFileForAutomation(Path);
+	Artifacts.SourceFiles.Reset();
+	Index.Refresh();
+	Index.FindBySource(Path, Records);
+	TestTrue(TEXT("an ordinary refresh sees a deleted file immediately"), Records.IsEmpty());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FDreamShaderBridgeBatchDiagnosticsTest,
+	"DreamShader.Browser.Events.WatcherBatchPublishesDiagnosticsOnce",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FDreamShaderBridgeBatchDiagnosticsTest::RunTest(const FString& Parameters)
+{
+	using namespace UE::DreamShader::Editor::Private;
+	using namespace UE::DreamShader::Editor::Private::Tests;
+	using FAccess = FDreamShaderBridgeTestAccess;
+	FScopedEventsArtifacts Artifacts;
+	TGuardValue<bool> AutoCompile(GetMutableDefault<UDreamShaderSettings>()->bAutoCompileOnSave, true);
+	const auto Bridge = MakeShared<FDreamShaderEditorBridge, ESPMode::ThreadSafe>();
+	TArray<FFileChangeData> Changes;
+	for (int32 I = 0; I < 2; ++I)
+	{
+		const FString Name = MakeUniqueTestAssetName(TEXT("M_AutoBatchDiag"));
+		FString Path;
+		if (!WriteAutomationSourceFile(*this, Name + TEXT(".dsm"), MakeEventsMaterialSource(Name, TEXT("Color = MissingBatchTint;")), Path))
+		{
+			return false;
+		}
+		Artifacts.SourceFiles.Add(Path);
+		Changes.Emplace(Path, FFileChangeData::FCA_Modified);
+	}
+	int32 Commits = 0;
+	const FDelegateHandle Handle = Bridge->OnDiagnosticsChanged().AddLambda([&Commits]() { ++Commits; });
+	ON_SCOPE_EXIT { Bridge->OnDiagnosticsChanged().Remove(Handle); };
+	AddExpectedError(TEXT("MissingBatchTint"), EAutomationExpectedErrorFlags::Contains, -1);
+	FAccess::Watch(*Bridge, Changes);
+	FAccess::Drain(*Bridge);
+	TestEqual(TEXT("one publication for the two failed compiles"), Commits, 1);
+	for (const FString& Path : Artifacts.SourceFiles)
+	{
+		TestNotNull(TEXT("each source has its own diagnostics"), Bridge->GetDiagnosticsForSource(Path));
+		TestFalse(TEXT("no duplicate work left after the batch"), FAccess::IsQueued(*Bridge, Path));
+	}
+	FAccess::Drain(*Bridge);
+	TestEqual(TEXT("the next idle tick publishes nothing"), Commits, 1);
+	FAccess::Watch(*Bridge, { Changes[0] });
+	FAccess::Drain(*Bridge);
+	TestEqual(TEXT("a later save publishes again"), Commits, 2);
+	TestFalse(TEXT("the bridge is idle again"), Bridge->IsBusy());
 	return true;
 }
 

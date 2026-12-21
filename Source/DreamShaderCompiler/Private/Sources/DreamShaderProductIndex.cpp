@@ -355,13 +355,27 @@ namespace UE::DreamShader::Editor::Compiler
 		return Index;
 	}
 
+	FDreamShaderProductIndex::FScopedBatch::FScopedBatch()
+	{
+		++Get().BatchDepth;
+	}
+
+	FDreamShaderProductIndex::FScopedBatch::~FScopedBatch()
+	{
+		FDreamShaderProductIndex& Index = Get();
+		if (--Index.BatchDepth == 0)
+		{
+			Index.bRefreshedInBatch = false;
+		}
+	}
+
 	void FDreamShaderProductIndex::Refresh()
 	{
 		using namespace DreamShaderProductIndexDetail;
 
 		// Indexing a `.dss` runs product resolution, which never reaches the index again; the guard is for a caller
 		// that refreshes from inside a refresh all the same.
-		if (bRefreshing)
+		if (bRefreshing || bRefreshedInBatch)
 		{
 			return;
 		}
@@ -410,6 +424,7 @@ namespace UE::DreamShader::Editor::Compiler
 				It.RemoveCurrent();
 			}
 		}
+		bRefreshedInBatch = BatchDepth > 0;
 	}
 
 	const FDreamShaderProductRecord* FDreamShaderProductIndex::FindByObjectPath(const FString& ObjectPath) const

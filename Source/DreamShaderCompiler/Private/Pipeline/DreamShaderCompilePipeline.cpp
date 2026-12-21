@@ -1569,11 +1569,7 @@ namespace UE::DreamShader::Editor::Compiler
 			const FString DatabasePath = ::UE::DreamShader::GetShaderDatabaseFilePath();
 			OutIndexPath = FString::Printf(TEXT("%s (source_index %s:%s)"), *DatabasePath, *Root, *Relative);
 			// An unchanged index is not written: a commit wakes every reader watching the database.
-			if (FDreamShaderDatabase::ReadSourceIndex(DatabasePath, Root, Relative).Equals(Json, ESearchCase::CaseSensitive))
-			{
-				return true;
-			}
-			if (!FDreamShaderDatabase::WriteSourceIndex(DatabasePath, Root, Relative, Json))
+			if (!FScopedDreamShaderSourceIndexBatch::Update(DatabasePath, Root, Relative, Json))
 			{
 				OutError = FString::Printf(TEXT("could not write '%s'"), *OutIndexPath); /* I18N-EXEMPT: wrapped by the caller's coded diagnostic */
 				return false;

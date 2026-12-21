@@ -102,6 +102,48 @@ bool FDreamShaderDreamSourceDatabaseTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FDreamShaderIndexBatchTest,
+	"DreamShader.DreamSource.IndexBatch",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FDreamShaderIndexBatchTest::RunTest(const FString& Parameters)
+{
+	using namespace UE::DreamShader::Editor::Private::DreamSourceTests;
+	const FString Directory = MakeScratchDirectory();
+	ON_SCOPE_EXIT { IFileManager::Get().DeleteDirectory(*Directory, false, true); };
+	const FString First = FPaths::Combine(Directory, TEXT("first.db"));
+	const FString Other = FPaths::Combine(Directory, TEXT("other.db"));
+	const FString Root = TEXT("Project");
+	const FString Source = TEXT("M_Test.dss");
+	{
+		FScopedDreamShaderSourceIndexBatch Batch(First);
+		for (int32 I = 0; I < 64; ++I)
+		{
+			TestTrue(TEXT("queue symbol row"), FScopedDreamShaderSourceIndexBatch::Update(
+				First, Root, FString::Printf(TEXT("M_%d.dss"), I), FString::FromInt(I)));
+		}
+		TestEqual(TEXT("another reader sees the first group during a sweep"), ReadMeta(First, TEXT("index_revision")), FString(TEXT("1")));
+		TestEqual(TEXT("every binding is refreshed"), FDreamShaderDatabase::ReadSourceIndex(First, Root, TEXT("M_63.dss")), FString(TEXT("63")));
+		TestTrue(TEXT("unchanged row queued"), FScopedDreamShaderSourceIndexBatch::Update(First, Root, TEXT("M_63.dss"), TEXT("63")));
+		TestTrue(TEXT("flush an unchanged group"), Batch.Flush());
+		TestEqual(TEXT("unchanged group leaves revision intact"), ReadMeta(First, TEXT("index_revision")), FString(TEXT("1")));
+		TestTrue(TEXT("new row queued"), FScopedDreamShaderSourceIndexBatch::Update(First, Root, Source, TEXT("1")));
+		{
+			FScopedDreamShaderSourceIndexBatch Nested(First);
+			TestEqual(TEXT("nested sweep sees prior updates"), FDreamShaderDatabase::ReadSourceIndex(First, Root, Source), FString(TEXT("1")));
+			TestTrue(TEXT("other database writes immediately"), FScopedDreamShaderSourceIndexBatch::Update(Other, Root, Source, TEXT("2")));
+			TestEqual(TEXT("separate reader sees the other database"), FDreamShaderDatabase::ReadSourceIndex(Other, Root, Source), FString(TEXT("2")));
+		}
+		TestTrue(TEXT("outer batch receives the last update"), FScopedDreamShaderSourceIndexBatch::Update(First, Root, Source, TEXT("3")));
+	}
+	TestEqual(TEXT("the last partial group is committed"), FDreamShaderDatabase::ReadSourceIndex(First, Root, Source), FString(TEXT("3")));
+	TestEqual(TEXT("only groups with changes bump the revision"), ReadMeta(First, TEXT("index_revision")), FString(TEXT("3")));
+	TestTrue(TEXT("single update outside a batch"), FScopedDreamShaderSourceIndexBatch::Update(First, Root, Source, TEXT("4")));
+	TestEqual(TEXT("standalone writes remain immediate"), FDreamShaderDatabase::ReadSourceIndex(First, Root, Source), FString(TEXT("4")));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 	FDreamShaderDreamSourceWorkspaceRebaseTest,
 	"DreamShader.DreamSource.WorkspaceRebase",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
