@@ -17,7 +17,7 @@
 Unexpected {0} at file scope; expected a declaration, '#pragma', '#include' or 'import'.
 ```
 
-**触发位置** `Source/DreamShaderLang/Private/Lang/LangParserDeclarations.cpp:1401`
+**触发位置** `Source/DreamShaderLang/Private/Lang/LangParserDeclarations.cpp:1402`
 <!-- generated:end DSH3200 -->
 
 **原因。** 解析器在文件作用域遇到了一个无法作为任何内容开头的标记：一个游离的 `)`、`}`、运算符、数字或字符串，位于任何声明之外。常见来源是函数之后多出的一个右花括号、写在文件作用域中的语句（`x = 1;` 前面需要一个类型），或一个丢失了关键字的 1.x 块。
@@ -121,7 +121,7 @@ Expected a type name, found {0}.
 Expected a name after 'struct', found {1}.
 ```
 
-**触发位置** `Source/DreamShaderLang/Private/Lang/LangParserDeclarations.cpp:1137`、`Source/DreamShaderLang/Private/Lang/LangParserDeclarations.cpp:1300`、`Source/DreamShaderLang/Private/Lang/LangParserDeclarations.cpp:859`、`Source/DreamShaderLang/Private/Lang/LangParserDeclarations.cpp:894`、`Source/DreamShaderLang/Private/Lang/LangParserDeclarations.cpp:953`
+**触发位置** `Source/DreamShaderLang/Private/Lang/LangParserDeclarations.cpp:1137`、`Source/DreamShaderLang/Private/Lang/LangParserDeclarations.cpp:1301`、`Source/DreamShaderLang/Private/Lang/LangParserDeclarations.cpp:859`、`Source/DreamShaderLang/Private/Lang/LangParserDeclarations.cpp:894`、`Source/DreamShaderLang/Private/Lang/LangParserDeclarations.cpp:953`
 <!-- generated:end DSH3205 -->
 
 **原因。** 期望一个名称，而那里的标记不是标识符。会针对变量或函数（`float ;`）、结构体（`struct {`）、字段或参数（`float f(float)` —— 即使未使用，参数也必须命名）的名称引发。
@@ -221,7 +221,7 @@ A '.dsh' header cannot export '{0}'; only a '.dss' file produces assets.
 Expected the end of the expression, found {0}.
 ```
 
-**触发位置** `Source/DreamShaderLang/Private/Lang/LangParser.cpp:572`
+**触发位置** `Source/DreamShaderLang/Private/Lang/LangParser.cpp:600`
 <!-- generated:end DSH3211 -->
 
 **原因。** `ParseDreamShaderLangExpression`（测试、语言服务、`#pragma` 值）接收到的文本在一个完整表达式之后还有其他内容：`a + b c`、`x = 1;`（`;` 不是表达式的一部分）。
@@ -305,7 +305,7 @@ Expected ']' to close the array dimension, found {1}.
 Expected ';' after the import path, found {1}.
 ```
 
-**触发位置** `Source/DreamShaderLang/Private/Lang/LangParserDeclarations.cpp:1277`、`Source/DreamShaderLang/Private/Lang/LangParserDeclarations.cpp:1324`、`Source/DreamShaderLang/Private/Lang/LangParserDeclarations.cpp:838`、`Source/DreamShaderLang/Private/Lang/LangParserDeclarations.cpp:902`、`Source/DreamShaderLang/Private/Lang/LangParserDeclarations.cpp:911`
+**触发位置** `Source/DreamShaderLang/Private/Lang/LangParserDeclarations.cpp:1277`、`Source/DreamShaderLang/Private/Lang/LangParserDeclarations.cpp:1325`、`Source/DreamShaderLang/Private/Lang/LangParserDeclarations.cpp:838`、`Source/DreamShaderLang/Private/Lang/LangParserDeclarations.cpp:902`、`Source/DreamShaderLang/Private/Lang/LangParserDeclarations.cpp:911`
 <!-- generated:end DSH3216 -->
 
 **原因。** 某个声明缺少其 `;`：在变量及其初始化器之后、在 `import "x.dsh"` 之后、在结构体字段之后、在结构体的闭合 `}` 之后，或在 `uniform float a, b` 中两个声明符之间。
@@ -405,7 +405,7 @@ A '@' in a '///' line must be followed by a directive name; the text is kept as 
 This '///' block is not followed by a field and is ignored.
 ```
 
-**触发位置** `Source/DreamShaderLang/Private/Lang/LangParserDeclarations.cpp:1352`、`Source/DreamShaderLang/Private/Lang/LangParserDeclarations.cpp:884`
+**触发位置** `Source/DreamShaderLang/Private/Lang/LangParserDeclarations.cpp:1353`、`Source/DreamShaderLang/Private/Lang/LangParserDeclarations.cpp:884`
 <!-- generated:end DSH3221 -->
 
 **原因。** *（警告）* 一个 `///` 块未附加到任何内容：它位于文件末尾且之后没有任何声明，或位于结构体主体末尾且之后没有任何字段。文档块属于其后的声明，因此后面没有内容的块会被丢弃。

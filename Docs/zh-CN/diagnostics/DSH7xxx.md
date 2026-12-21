@@ -757,7 +757,7 @@ Invalid reflected property target.
 '#pragma material' configures a material, and this file has no 'export void Name(inout material m)' entry to configure.
 ```
 
-**触发位置** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:1368`
+**触发位置** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:1372`
 <!-- generated:end DSH7203 -->
 
 **原因。** 该文件包含 `#pragma material(...)`，但没有可供配置的材质条目。函数库不会成为 `UMaterial`，因此这些设置没有可应用的对象。
@@ -857,7 +857,7 @@ Invalid reflected property target.
 A file-scope variable of type {0} has no node; a 'uniform' or 'static const' must be numeric, bool, a texture or a sampler.
 ```
 
-**触发位置** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:781`
+**触发位置** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:785`
 <!-- generated:end DSH7212 -->
 
 **原因。** 文件作用域变量的类型没有对应的节点：`material`、`Substrate` 值、用户 `struct`、`void`。
@@ -877,7 +877,7 @@ A file-scope variable of type {0} has no node; a 'uniform' or 'static const' mus
 A texture uniform has no HLSL initializer; write its default asset as '/// @default /Game/...'.
 ```
 
-**触发位置** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:793`
+**触发位置** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:797`
 <!-- generated:end DSH7213 -->
 
 **原因。** 某个纹理 `uniform` 带有 HLSL 初始化值。纹理没有字面量值。
@@ -897,7 +897,7 @@ A texture uniform has no HLSL initializer; write its default asset as '/// @defa
 '{0}' is a compile-time constant and must be initialised where it is declared.
 ```
 
-**触发位置** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:804`、`Source/DreamShaderLang/Private/Semantic/LangBinderStatements.cpp:569`
+**触发位置** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:808`、`Source/DreamShaderLang/Private/Semantic/LangBinderStatements.cpp:569`
 <!-- generated:end DSH7214 -->
 
 **原因。** 某个 `static const`——无论是在文件作用域还是函数内部——没有初始化值。
@@ -937,7 +937,7 @@ A texture uniform has no HLSL initializer; write its default asset as '/// @defa
 A 'uniform' array has no parameter node; declare one uniform per element, or make it 'static const'.
 ```
 
-**触发位置** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:826`
+**触发位置** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:830`
 <!-- generated:end DSH7216 -->
 
 **原因。** 某个 `uniform` 被声明为数组。不存在数组参数节点。
@@ -1017,7 +1017,7 @@ A 'uniform' array has no parameter node; declare one uniform per element, or mak
 '@static' asks for a static switch and is only meaningful on a 'uniform bool'.
 ```
 
-**触发位置** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:815`
+**触发位置** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:819`
 <!-- generated:end DSH7223 -->
 
 **原因。** `@static` 位于非 `uniform bool` 之上。它要求使用静态开关，而只有布尔参数才能成为静态开关。
@@ -1037,7 +1037,7 @@ A 'uniform' array has no parameter node; declare one uniform per element, or mak
 '@{0}' means nothing here; it belongs on {1}.
 ```
 
-**触发位置** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:930`、`Source/DreamShaderLang/Private/Semantic/LangBinderDirectives.cpp:138`
+**触发位置** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:934`、`Source/DreamShaderLang/Private/Semantic/LangBinderDirectives.cpp:138`
 <!-- generated:end DSH7224 -->
 
 **原因。** `///` 指令被写在了一个它没有任何意义的声明上：`@slider` 写在函数上，`@library` 写在 uniform 上，`@sampler` 写在非纹理的对象上，`@asset` 写在并非 `extern` 原型的函数上，`@library` 或 `@name` 写在并非 `export` 的函数上。该指令会被丢弃。
@@ -1057,7 +1057,7 @@ A 'uniform' array has no parameter node; declare one uniform per element, or mak
 '@static {0}' does not name a parameter of '{1}'.
 ```
 
-**触发位置** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:1036`、`Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:1058`、`Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:1084`
+**触发位置** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:1040`、`Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:1062`、`Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:1088`
 <!-- generated:end DSH7225 -->
 
 **原因。** `@param <name>` 所指定的名称并非函数的参数。通常是因为参数被重命名了，而注释没有。
@@ -1117,7 +1117,7 @@ A 'uniform' array has no parameter node; declare one uniform per element, or mak
 '@custom' on '{0}' did not make its body opaque; the directive has to sit in the '///' block directly above the declaration.
 ```
 
-**触发位置** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:1302`
+**触发位置** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:1306`
 <!-- generated:end DSH7228 -->
 
 **原因。** `@custom` 被记录在一个函数上，而该函数体是按 DreamShaderLang 解析的，而不是逐字捕获的。解析器只有在 `///` 块中 **紧邻** 声明上方看到 `@custom` 时，才会使函数体不透明。
@@ -1177,7 +1177,7 @@ A 'uniform' array has no parameter node; declare one uniform per element, or mak
 '@static {0}' makes a parameter a static bool pin, which only a 'bool' input can be, and '{0}' is {1}.
 ```
 
-**触发位置** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:1011`
+**触发位置** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:1015`
 <!-- generated:end DSH7231 -->
 
 **原因。** 函数上的 `/// @static <Parameter>` 会使该参数成为 StaticBool 引脚 —— 一个其值用于选择着色器排列的引脚 —— 而所命名的参数不是 `bool`。
@@ -1237,7 +1237,7 @@ A slider range ('@slider', or 'Slider(min, max)' in a 1.x property) is for a sca
 '{0}' asks to generate '{1}', and only a package's header generates material functions; this file is not in one, so nothing is generated. Write an 'export' function (or a 1.x ShaderFunction) to make a material function of your own.
 ```
 
-**触发位置** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:894`
+**触发位置** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:898`
 <!-- generated:end DSH7234 -->
 
 **原因。** 一个函数带有 `@generate` —— 即 2.0 `/// @generate` 或 1.x `Generate =` 头 —— 但该文件不在包中。只有包的头才会生成材质函数（[包 ▸ 资源头](../tools/packages.md#asset-headers)）；在其他任何位置，该注解都不起任何作用。
@@ -1257,7 +1257,7 @@ A slider range ('@slider', or 'Slider(min, max)' in a 1.x property) is for a sca
 '#pragma nogeneration' in '{0}' was ignored: it marks the file it is written in, a header builds nothing, and the files that include it are not marked by it. Write it in each of those files instead.
 ```
 
-**触发位置** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:1354`
+**触发位置** `Source/DreamShaderLang/Private/Semantic/LangBinder.cpp:1358`
 <!-- generated:end DSH7235 -->
 
 **原因。** `#pragma nogeneration` *（2.1.2 之后）* 出现在头文件中。它标记的是写入它的文件；头文件不构建任何内容，而包含它的文件也不会被它标记。
