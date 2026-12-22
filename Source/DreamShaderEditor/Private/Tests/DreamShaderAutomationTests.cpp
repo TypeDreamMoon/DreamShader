@@ -3745,6 +3745,42 @@ bool FDreamShaderSourceRootImportIsolationTest::RunTest(const FString& Parameter
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FDreamShaderSourceFolderTest,
+	"DreamShader.Sources.MirrorFolderOnce",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FDreamShaderSourceFolderTest::RunTest(const FString& Parameters)
+{
+	using namespace UE::DreamShader::Editor::Private::Tests;
+	namespace Compiler = ::UE::DreamShader::Editor::Compiler;
+	FDreamShaderCompile2Fixture Fixture(TEXT("Paths/Water"), TEXT("Automation"));
+	const FString Folder = Fixture.GetPackagePath();
+	const FString Relative = Folder.RightChop(6); // remove /Game/
+	const FString Body = TEXT("export void M_Water(inout material m) { m.EmissiveColor = float3(1, 0, 0); }\n");
+
+	auto CheckPath = [&](const FString& Name, const FString& Expected)
+	{
+		const FString Directive = Name.IsEmpty() ? FString() : TEXT("/// @name ") + Name + TEXT("\n");
+		if (!Fixture.WriteSource(*this, Directive + Body))
+		{
+			return;
+		}
+		Compiler::FDreamShaderProductResolution Result;
+		if (TestTrue(TEXT("Resolve material"), Compiler::ResolveDreamShaderSourceProducts(Fixture.GetSourceFilePath(), Result))
+			&& TestEqual(TEXT("One export"), Result.Products.Num(), 1))
+		{
+			TestEqual(*FString::Printf(TEXT("Package for @name '%s'"), *Name), Result.Products[0].PackageName, Expected);
+		}
+	};
+	CheckPath(TEXT(""), Folder / TEXT("M_Water"));
+	CheckPath(TEXT("M_Lake"), Folder / TEXT("M_Lake"));
+	CheckPath(Relative / TEXT("M_Lake"), Folder / TEXT("M_Lake"));
+	CheckPath(Relative + TEXT("Extra/M_Lake"), Folder / (Relative + TEXT("Extra/M_Lake")));
+	CheckPath(TEXT("/Game/Other/M_Lake"), TEXT("/Game/Other/M_Lake"));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 	FDreamShaderProjectContentPluginScopeTest,
 	"DreamShader.Sources.ProjectContentPluginScope",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)

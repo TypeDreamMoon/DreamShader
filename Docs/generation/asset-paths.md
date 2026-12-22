@@ -67,6 +67,11 @@ Dispatch is on the **first** segment, compared case-insensitively.
 | `""` | `Materials/M_Flat` | `/Game/Materials/M_Flat` | `/Game/Materials/M_Flat.M_Flat` |
 | `"/"` | `M_Flat` | `/Game/M_Flat` | `/Game/M_Flat.M_Flat` |
 
+A 2.0 source mirrors its folder below the source root. For example, `FX/Water.dss` exporting
+`M_Water` produces `/Game/FX/M_Water`. A relative `/// @name FX/M_Lake` that already contains
+the complete source folder produces `/Game/FX/M_Lake` with a single `FX` segment.
+An absolute `/// @name /Game/Other/M_Lake` still overrides the destination.
+
 #### The plugin source root default
 
 The table above is the **project root's** answer. A source file that lives under a plugin source

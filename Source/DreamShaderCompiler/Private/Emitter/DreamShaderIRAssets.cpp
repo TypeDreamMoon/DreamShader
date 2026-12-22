@@ -80,7 +80,9 @@ namespace UE::DreamShader::Editor::Compiler
 
 			FString Directory = FPaths::GetPath(FPaths::ConvertRelativePathToFull(SourceFilePath));
 			FPaths::NormalizeDirectoryName(Directory);
-			FString RootDirectory = SourceRoot->Directory;
+			// Unreal can return a standard filename relative to the engine binaries.
+			// Compare it in the same form as the source directory above.
+			FString RootDirectory = FPaths::ConvertRelativePathToFull(SourceRoot->Directory);
 			FPaths::NormalizeDirectoryName(RootDirectory);
 
 			const FString Prefix = RootDirectory + TEXT("/");
@@ -145,7 +147,10 @@ namespace UE::DreamShader::Editor::Compiler
 			// into /Game, where no fixture's cleanup looked.
 			// Not for a legacy product: its Name= already says every folder it wants (rule L10).
 			const FString RelativeDirectory = Product.bLegacyAssetPath ? FString() : GetSourceRootRelativeDirectory(SourceFilePath);
-			if (!RelativeDirectory.IsEmpty())
+			// A relative @name may already start with the complete source folder.
+			// Match a whole segment so FX does not also match FXExtra.
+			if (!RelativeDirectory.IsEmpty()
+				&& !OutDefinition.Name.Replace(TEXT("\\"), TEXT("/")).StartsWith(RelativeDirectory + TEXT("/"), ESearchCase::IgnoreCase))
 			{
 				OutDefinition.Root = OutDefinition.Root.IsEmpty()
 					? FString::Printf(TEXT("Game/%s"), *RelativeDirectory) /* I18N-EXEMPT: package path, not display text */
