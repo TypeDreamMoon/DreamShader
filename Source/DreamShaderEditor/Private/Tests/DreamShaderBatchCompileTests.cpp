@@ -18,6 +18,8 @@
 #include "Materials/Material.h"
 #include "Materials/MaterialFunction.h"
 #include "Misc/AutomationTest.h"
+#include "UObject/ObjectSaveContext.h"
+#include "UObject/Package.h"
 
 namespace UE::DreamShader::Editor::Private::Tests
 {
@@ -244,9 +246,7 @@ ShaderFunction(Name="%s")
 
 	// The material first, as a path sort would list `A_...` before `Z_...`: not SortDreamShaderSourcesForBatch,
 	// which would hide the case by putting the .dsf first.
-	FDreamShaderCompileRequest RequestTemplate;
-	RequestTemplate.bForce = true;
-	RequestTemplate.ThinCustomPersistence = EThinCustomPersistence::Materialized;
+	const FDreamShaderCompileRequest RequestTemplate = MakeDreamShaderCookRequest();
 
 	TMap<FString, FDreamShaderBatchCompileEntry> Entries;
 	const int32 Failures = CompileDreamShaderSourcesInBatch(*Compiler, { Fixture.GetSourceFilePath(), FunctionFilePath }, RequestTemplate,
@@ -257,8 +257,34 @@ ShaderFunction(Name="%s")
 	TestEqual(FString::Printf(TEXT("the batch succeeds (material: %s)"), *MaterialEntry.Result.Message.ToString()), Failures, 0);
 	TestEqual(TEXT("the material waited one pass for the function"), MaterialEntry.Attempts, 2);
 	TestEqual(TEXT("the function built at once"), FunctionEntry.Attempts, 1);
-	TestNotNull(TEXT("the function exists"), LoadObject<UMaterialFunction>(nullptr, *FunctionObjectPath));
-	TestNotNull(TEXT("the material exists"), LoadObject<UMaterial>(nullptr, *MaterialObjectPath));
+	UMaterialFunction* Function = LoadObject<UMaterialFunction>(nullptr, *FunctionObjectPath);
+	UMaterial* Material = LoadObject<UMaterial>(nullptr, *MaterialObjectPath);
+	if (!TestNotNull(TEXT("the function exists"), Function) || !TestNotNull(TEXT("the material exists"), Material))
+	{
+		return false;
+	}
+
+	// A second cook must leave both source packages untouched, even when the caller comes first.
+	TSet<UPackage*> Saved;
+	const FDelegateHandle Handle = UPackage::PackageSavedWithContextEvent.AddLambda(
+		[&Saved](const FString&, UPackage* Package, FObjectPostSaveContext) { Saved.Add(Package); });
+	const auto CookAgain = [&]()
+	{
+		return CompileDreamShaderSourcesInBatch(*Compiler, { Fixture.GetSourceFilePath(), FunctionFilePath }, RequestTemplate,
+			[](const FDreamShaderBatchCompileEntry&) {});
+	};
+	TestEqual(TEXT("the unchanged cook succeeds"), CookAgain(), 0);
+	TestFalse(TEXT("the current material was not saved"), Saved.Contains(Material->GetOutermost()));
+	TestFalse(TEXT("the current function was not saved"), Saved.Contains(Function->GetOutermost()));
+
+	if (Fixture.WriteSource(*this, MaterialSource.Replace(TEXT("0.25"), TEXT("0.75"))))
+	{
+		Saved.Reset();
+		TestEqual(TEXT("the changed cook succeeds"), CookAgain(), 0);
+		TestTrue(TEXT("the stale material was saved"), Saved.Contains(Material->GetOutermost()));
+		TestFalse(TEXT("the unchanged dependency was reused"), Saved.Contains(Function->GetOutermost()));
+	}
+	UPackage::PackageSavedWithContextEvent.Remove(Handle);
 	return true;
 }
 

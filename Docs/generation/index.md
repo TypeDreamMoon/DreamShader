@@ -99,7 +99,7 @@ the emitted instance.
 | *Materialize*, and creating a child instance of an Ephemeral material | yes | **Materialized** | one source |
 | A `.dsi` whose parent material is missing or older than its source ([`DSH8264`](../diagnostics/DSH8xxx.md#dsh8264)) | no | **Materialized** | the parent's source, first |
 | Commandlet `-run=DreamShader` | with `-Force` | **Materialized** | as asked |
-| Cook, on the cook director process only | yes | **Materialized** | every project source |
+| Cook, on the cook director process only | no | **Materialized** | every project source |
 
 Auto-compile is governed by two project settings: **Auto Compile On Save** (default on) and **Save
 Debounce Seconds** (default `0.25`, clamped to `[0.05, 10.0]`). See
