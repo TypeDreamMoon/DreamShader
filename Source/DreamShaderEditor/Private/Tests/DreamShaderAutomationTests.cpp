@@ -3671,6 +3671,17 @@ bool FDreamShaderSourceRootImportIsolationTest::RunTest(const FString& Parameter
 
 	if (TestTrue(TEXT("Plugin probe files were written."), bWrotePluginProbe))
 	{
+		// The same source can be recorded before a plugin changes layout or installation.
+		const FString OldStamp = TEXT("Plugins/DreamShader/DShader/") + RelativeProbeName;
+		TestEqual(TEXT("A legacy plugin stamp follows the discovered root"), ResolveStampedSourcePath(OldStamp), PluginProbePath);
+		TestEqual(TEXT("An explicit project token works too"), ResolveStampedSourcePath(TEXT("Project:") + OldStamp), PluginProbePath);
+		const FString OldInstall = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("Plugins") /
+			TEXT("DreamShader") / TEXT("DreamSource/Shader") / RelativeProbeName);
+		TestEqual(TEXT("A moved plugin keeps its source link"), ResolveStampedSourcePath(OldInstall), PluginProbePath);
+		TestNotEqual(TEXT("A similar name cannot claim the source"),
+			ResolveStampedSourcePath(TEXT("Plugins/OtherDreamShader/DShader/") + RelativeProbeName), PluginProbePath);
+		TestFalse(TEXT("An executable-relative path is not a portable stamp"), IsPortableSourceStamp(TEXT("../../../Old.dss")));
+
 		// The project probe's path *relative to the project root*, which is exactly the specifier a
 		// plugin file would have to write if roots fell back to one another.
 		FString ProjectRelativeSpecifier = ProjectProbePath;

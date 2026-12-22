@@ -160,6 +160,9 @@ namespace UE::DreamShader::Editor::Private
 			return Path;
 		}
 
+		// UE standard filenames can be relative to the executable when the project lives
+		// under the engine root. Compare like paths before choosing the portable spelling.
+		Path = FPaths::ConvertRelativePathToFull(Path);
 		const FString ProjectDir = GetProjectDirectoryForStamps();
 		if (!ProjectDir.IsEmpty() && FPaths::IsUnderDirectory(Path, ProjectDir))
 		{
@@ -191,12 +194,9 @@ namespace UE::DreamShader::Editor::Private
 
 		FString Token;
 		FString RootRelative;
-		if (SplitStampRootToken(StampedPath, Token, RootRelative))
+		const bool bHasToken = SplitStampRootToken(StampedPath, Token, RootRelative);
+		if (bHasToken && !Token.Equals(ProjectRootToken, ESearchCase::IgnoreCase))
 		{
-			if (Token.Equals(ProjectRootToken, ESearchCase::IgnoreCase))
-			{
-				return UE::DreamShader::NormalizeSourceFilePath(FPaths::Combine(GetProjectDirectoryForStamps(), RootRelative));
-			}
 			for (const UE::DreamShader::FDreamShaderSourceRoot& Root : UE::DreamShader::GetSourceShaderRoots())
 			{
 				if (MakeSourceRootToken(Root).Equals(Token, ESearchCase::IgnoreCase))
@@ -211,16 +211,44 @@ namespace UE::DreamShader::Editor::Private
 		// An absolute path is what an older DreamShader recorded for a source outside the project, and what a
 		// ThinCustom instance recorded for every source: still read, so such an asset finds its source until its
 		// next build rewrites the stamp (IsGeneratedAssetSourceCurrent).
-		if (!FPaths::IsRelative(StampedPath))
+		FString Path = bHasToken ? RootRelative : StampedPath;
+		FPaths::NormalizeFilename(Path);
+		const FString Original = NormalizeSourceFilePath(IsPortableSourceStamp(Path)
+			? FPaths::Combine(GetProjectDirectoryForStamps(), Path) : Path);
+		if ((!Path.StartsWith(TEXT("Plugins/")) && !Path.Contains(TEXT("/Plugins/"))) || FPaths::FileExists(Original))
 		{
-			return UE::DreamShader::NormalizeSourceFilePath(StampedPath);
+			return Original;
 		}
-		return UE::DreamShader::NormalizeSourceFilePath(FPaths::Combine(GetProjectDirectoryForStamps(), StampedPath));
+
+		// A plugin can move from a project to the engine, or from DShader to DreamSource/Shader.
+		// Only follow an exact owner and source folder to a real file inside its active root.
+		for (const FDreamShaderSourceRoot& Root : GetSourceShaderRoots())
+		{
+			if (Root.PluginName.IsEmpty())
+			{
+				continue;
+			}
+			for (const TCHAR* Folder : { LegacySourceDirectoryName, PluginSourceDirectory })
+			{
+				const FString Marker = TEXT("/") + (Root.PluginName / Folder) + TEXT("/");
+				const int32 Start = Path.Find(Marker, ESearchCase::IgnoreCase, ESearchDir::FromEnd);
+				if (Start != INDEX_NONE)
+				{
+					const FString Candidate = NormalizeSourceFilePath(Root.Directory / Path.Mid(Start + Marker.Len()));
+					if (IsPathUnderSourceDirectory(Candidate, Root.Directory) && FPaths::FileExists(Candidate))
+					{
+						return Candidate;
+					}
+				}
+			}
+		}
+		return Original;
 	}
 
 	bool IsPortableSourceStamp(const FString& StampedPath)
 	{
-		return FPaths::IsRelative(StampedPath) && !StampedPath.StartsWith(TEXT("/")) && !StampedPath.StartsWith(TEXT("\\"));
+		return FPaths::IsRelative(StampedPath) && !StampedPath.StartsWith(TEXT("/")) && !StampedPath.StartsWith(TEXT("\\"))
+			&& !StampedPath.StartsWith(TEXT("../")) && !StampedPath.StartsWith(TEXT("..\\"));
 	}
 
 	namespace
