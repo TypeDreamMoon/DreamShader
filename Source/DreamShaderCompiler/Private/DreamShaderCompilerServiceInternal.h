@@ -48,7 +48,8 @@ namespace UE::DreamShader::Editor::Compiler
 		::UE::DreamShader::FDreamShaderError& OutError,
 		FDreamShaderLang2PipelineResult* OutPipelineResult = nullptr,
 		const FString& RequiredParentObjectPath = FString(),
-		bool bIncludeNoGeneration = false);
+			bool bIncludeNoGeneration = false,
+			bool bCheckDivergenceOnHashSkip = false);
 
 	/** The lines RaiseGenerationWarning collected since the current outermost compile began, in raise order, without duplicates. */
 	const TArray<FString>& GetDreamShaderCollectedGenerationWarnings();

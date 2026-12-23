@@ -244,7 +244,7 @@ material, no ownership check, no graph teardown.
 | Material Content Browser Compile / thumbnail refresh | yes |
 | Live preview render | through the bridge's `previewMaterial`, yes; through the preview WebSocket, only when the request sets `force` |
 | *Materialize*, and child-instance creation | yes |
-| Cook | no — reuse current packages on disk and materialize missing or stale products |
+| Cook | no — reuse current packages on disk after the divergence check, and materialize missing or stale products |
 | Commandlet `-run=DreamShader` | only with [`-Force`](../tools/commandlet.md#compile--generate); otherwise it reports `Skipped {ObjectPath} from {SourceFile}; source hash is unchanged (build key {BuildKey}).` |
 | A `.usf` / `.ush` save, through the bridge *(2.1.0)* | no — the `.dsp`s that compile from the file are queued, and their key covers its text |
 | A `.dsp` or a material it names compiled, through the bridge's dependents queue *(2.1.0)* | no |

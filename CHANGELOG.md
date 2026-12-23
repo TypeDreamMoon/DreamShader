@@ -11,7 +11,8 @@
 ### Fixed
 
 - **Cooking reuses current generated packages** (#111). Repeated cooks no longer rewrite unchanged
-  materials and functions in source control. Missing or stale outputs are still generated on disk.
+  materials and functions in source control. Missing or stale outputs are still generated on disk, and
+  a hand-edited persisted asset is still refused before the current-source skip.
 - **Large projects open faster.** The editor now checks material sources once at startup. Sorting and
   compilation share one file index per batch, and the bridge publishes the combined diagnostics when
   the batch finishes. Saves and explicit compile requests still check for new and changed source files.

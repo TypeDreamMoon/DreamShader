@@ -17,6 +17,8 @@
 
 #include "Materials/Material.h"
 #include "Materials/MaterialFunction.h"
+#include "MaterialEditingLibrary.h"
+#include "Materials/MaterialExpressionConstant.h"
 #include "Misc/AutomationTest.h"
 #include "UObject/ObjectSaveContext.h"
 #include "UObject/Package.h"
@@ -283,6 +285,19 @@ ShaderFunction(Name="%s")
 		TestEqual(TEXT("the changed cook succeeds"), CookAgain(), 0);
 		TestTrue(TEXT("the stale material was saved"), Saved.Contains(Material->GetOutermost()));
 		TestFalse(TEXT("the unchanged dependency was reused"), Saved.Contains(Function->GetOutermost()));
+	}
+
+	// A persisted package with an unchanged source hash can still have been edited by hand. Cook must
+	// inspect its output digest before accepting the hash skip, or it would package the divergent graph.
+	UMaterialExpressionConstant* HandEdit = Cast<UMaterialExpressionConstant>(
+		UMaterialEditingLibrary::CreateMaterialExpression(Material, UMaterialExpressionConstant::StaticClass()));
+	if (TestNotNull(TEXT("a hand edit can be added to the generated material"), HandEdit))
+	{
+		HandEdit->R = 0.75f;
+		Material->MarkPackageDirty();
+		Saved.Reset();
+		TestEqual(TEXT("the cook refuses a divergent package with a current source hash"), CookAgain(), 1);
+		TestFalse(TEXT("the divergent material was not saved"), Saved.Contains(Material->GetOutermost()));
 	}
 	UPackage::PackageSavedWithContextEvent.Remove(Handle);
 	return true;

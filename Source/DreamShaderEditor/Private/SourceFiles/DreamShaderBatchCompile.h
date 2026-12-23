@@ -27,6 +27,7 @@ namespace UE::DreamShader::Editor::Private
 	{
 		FDreamShaderCompileRequest Request;
 		Request.bForce = false;
+		Request.bCheckDivergenceOnHashSkip = true;
 		Request.ThinCustomPersistence = EThinCustomPersistence::Materialized;
 		return Request;
 	}

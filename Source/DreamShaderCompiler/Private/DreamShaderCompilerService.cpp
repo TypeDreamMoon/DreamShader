@@ -185,7 +185,8 @@ namespace UE::DreamShader::Editor::Compiler
 		::UE::DreamShader::FDreamShaderError& OutError,
 		FDreamShaderLang2PipelineResult* OutPipelineResult,
 		const FString& RequiredParentObjectPath,
-		const bool bIncludeNoGeneration)
+		const bool bIncludeNoGeneration,
+		const bool bCheckDivergenceOnHashSkip)
 	{
 		::UE::DreamShader::Editor::DreamShaderCompilerServiceDetail::FScopedDreamShaderCompileNotice Notice(SourceFilePath);
 
@@ -194,6 +195,7 @@ namespace UE::DreamShader::Editor::Compiler
 		Options.bEmitAssets = true;
 		Options.ThinCustomPersistence = Persistence;
 		Options.bIncludeNoGeneration = bIncludeNoGeneration;
+		Options.bCheckDivergenceOnHashSkip = bCheckDivergenceOnHashSkip;
 
 		bool bSucceeded = false;
 		{
@@ -305,7 +307,8 @@ namespace UE::DreamShader::Editor::Compiler
 			::UE::DreamShader::FDreamShaderCompileResult Result;
 			Result.bSucceeded = CompileDreamShaderSourceFile(
 				Request.SourceFilePath, Request.bForce, Request.ThinCustomPersistence, Error,
-				/*OutPipelineResult*/ nullptr, /*RequiredParentObjectPath*/ FString(), Request.bIncludeNoGeneration);
+				/*OutPipelineResult*/ nullptr, /*RequiredParentObjectPath*/ FString(), Request.bIncludeNoGeneration,
+				Request.bCheckDivergenceOnHashSkip);
 			Result.Message = FText::FromString(Error.Message);
 			if (!Result.bSucceeded)
 			{

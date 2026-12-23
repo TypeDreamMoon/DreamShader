@@ -63,6 +63,8 @@ namespace UE::DreamShader::Editor::Compiler
 		/** Accepted beside SourceHash by the skip check, never stamped (BuildLegacySourceHash). Empty: none. */
 		FString LegacySourceHash;
 		bool bForce = false;
+		/** Check persisted assets for hand edits before accepting a source-hash skip. */
+		bool bCheckDivergenceOnHashSkip = false;
 		TMap<int32, FString> EmittedProductAssetPaths;
 		/** The state a ThinCustom product ends in: the compile request's, forwarded by the pipeline. Ignored by every other kind. */
 		::UE::DreamShader::EThinCustomPersistence ThinCustomPersistence = ::UE::DreamShader::EThinCustomPersistence::Materialized;
