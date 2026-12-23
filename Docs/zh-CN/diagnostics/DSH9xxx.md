@@ -39,7 +39,7 @@ DSH9001: '{0}' uses conditional compilation, and VirtualFunction sync rewrites a
 Compiling shaders for '%s' took %.0f seconds. A stall of this length is almost always a Custom node whose loop bound is an input (a 'for' or 'while' whose limit is not a literal or a #define) combined with implicit-mip texture sampling -- Texture2DSample / Texture3DSample / .Sample inside divergent flow -- which forces the compiler to fully unroll an iteration count it cannot know. To confirm it is still working rather than hung, check whether ShaderCompileWorker.exe is busy in Task Manager. To fix it, bound the loop with a literal or a #define, or switch the samples to SampleLevel.
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/DreamShaderCompilerService.cpp:262`
+**触发位置** `Source/DreamShaderCompiler/Private/DreamShaderCompilerService.cpp:264`
 <!-- generated:end DSH9011 -->
 
 **原因。** 某个资产生成中涉及着色器编译的那一半——`UpdateStaticPermutation`、`PostEditChange`、材质重新编译以及保存——运行了超过三十秒。三十秒并非性能预算；许多合法材质在冷着色器缓存上都会超过它。它只是一个临界点，超过之后静止的进度条就不再读作「正在工作」，而开始读作「已挂起」，此警告的存在是为了把这种差异讲清楚，而不是让人去猜
@@ -61,7 +61,7 @@ Compiling shaders for '%s' took %.0f seconds. A stall of this length is almost a
 '%s' loops on the input '%s' and samples with '%s', which takes its mip level from screen-space derivatives. The shader compiler cannot know how many iterations to expect, so it fully unrolls the loop to keep the derivatives defined, and compilation can take minutes. Bound the loop with a literal or a #define, or call SampleLevel / SampleGrad instead.
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/DreamShaderCompilerService.cpp:290`
+**触发位置** `Source/DreamShaderCompiler/Private/DreamShaderCompilerService.cpp:292`
 <!-- generated:end DSH9012 -->
 
 **原因。** 进入 `Custom` 节点的 HLSL 包含两样东西，单独看无害，合在一起代价高昂：一个是 `for` 或 `while`，其边界是该节点的某个**输入引脚**（着色器编译器无法将其解析为常量的标识符，不同于字面量或 `#define` 的名称），另一个是 mip 级别为**隐式**的采样调用——`Texture2DSample`、`Texture3DSample`、其他 `Texture*Sample` 辅助函数，或成员 `.Sample()`。隐式 mip 采样从屏幕空间导数推导级别，而这些导数在发散控制流内部是未定义的，因此编译器为了保持其有定义，会完全展开外层循环——却又没有可展开的迭代次数。正是这一点把一段光线步进主体变成数分钟的编译
@@ -491,7 +491,7 @@ Shader errors cannot be read in this configuration: '-nullrhi' switches the rend
 %s: DSH9039: the DreamShader 2.0 pipeline failed without raising a diagnostic.
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:1404`
+**触发位置** `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:1409`
 <!-- generated:end DSH9039 -->
 
 **原因。** 内部不变量。2.0 管线返回失败，却没有在其诊断接收器中放入任何一条错误，因此没有关于该源可报告的内容。管线的每个阶段在拒绝之前都会先引发，所以到达这里意味着某个阶段在一条不这样做的路径上返回了 false。

@@ -1277,7 +1277,7 @@ A slider range ('@slider', or 'Slider(min, max)' in a 1.x property) is for a sca
 A 'disable_warning' or 'disable_error' list names no code, and disables nothing; write the codes after it, such as 'DSH7224'.
 ```
 
-**触发位置** `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:742`
+**触发位置** `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:744`
 <!-- generated:end DSH7236 -->
 
 **原因。** `disable_warning` 或 `disable_error` 列表 *（2.1.2 之后）* 中包含的单词不是诊断代码（`DSH` 加四位数字），或者根本没有代码。该单词会被忽略；列表从不会表示“全部”。参见[禁用诊断](../language-v2/disable-diagnostics.md)。
