@@ -6191,6 +6191,24 @@
       "doc": "https://shader.toolchain.64hz.cn/en/docs/plugin/diagnostics/dsh8xxx/#dsh8279"
     },
     {
+      "code": "DSH8280",
+      "severity": "error",
+      "stage": "Asset generation and saving",
+      "title": "Cannot build '{0}' from '{1}' because it belongs to the existing source '{2}'. Choose a different asset path.",
+      "meaning": "Another source file still exists at the location recorded on this asset. Both files would write the same package.",
+      "fix": "Give one export a unique asset path. If moving a source, finish the move before compiling. Force does not override a live owner.",
+      "doc": "https://shader.toolchain.64hz.cn/en/docs/plugin/diagnostics/dsh8xxx/#dsh8280"
+    },
+    {
+      "code": "DSH8281",
+      "severity": "error",
+      "stage": "Asset generation and saving",
+      "title": "Two exports in '{0}' resolve to '{1}'. Give each export a different asset path.",
+      "meaning": "Two exports of one source resolve to the same package, possibly after a repeated folder was removed.",
+      "fix": "Use distinct export names or absolute destination paths. Check both paths before recompiling.",
+      "doc": "https://shader.toolchain.64hz.cn/en/docs/plugin/diagnostics/dsh8xxx/#dsh8281"
+    },
+    {
       "code": "DSH8290",
       "severity": "error",
       "stage": "Asset generation and saving",

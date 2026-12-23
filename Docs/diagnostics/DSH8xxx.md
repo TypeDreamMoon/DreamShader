@@ -940,7 +940,7 @@ rebuilding '%s' from '%s' dropped %d parameter override(s) the rebuilt material 
 '{0}' does not resolve to a valid asset path. {1}
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1306`, `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:1347`
+**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1322`, `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:1370`
 <!-- generated:end DSH8200 -->
 
 **Cause.** The product's asset name, or the `/// @name /Game/...` path override, does not resolve
@@ -965,7 +965,7 @@ mount, so it needs no `/Game` prefix at all.
 The material for '{0}' could not be created or reused. {1}
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:545`
+**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:561`
 <!-- generated:end DSH8201 -->
 
 **Cause.** The destination for a material product exists and is not a `UMaterial`, or it exists on
@@ -987,7 +987,7 @@ move or delete the existing asset, then compile again.
 The material function for '{0}' could not be created or reused. {1}
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:768`
+**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:784`
 <!-- generated:end DSH8202 -->
 
 **Cause.** As DSH8201, for a material function product — with one extra way to fail: the asset at
@@ -1009,7 +1009,7 @@ every material that calls the function holds a typed reference to it.
 The ThinCustom instance for '{0}' could not be created or reused. {1}
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:621`
+**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:637`
 <!-- generated:end DSH8203 -->
 
 **Cause.** As DSH8201, for the `UDreamShaderMaterialInstance` a ThinCustom material becomes.
@@ -1029,7 +1029,7 @@ material or pin the backend back with `#pragma material(Backend = "Graph")`.
 The emitter needs the builtin catalog the front end was bound against, but the emit context carries none.
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1292`
+**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1308`
 <!-- generated:end DSH8204 -->
 
 **Cause.** `EmitDreamShaderIRProduct` was called with no `FIREmitContext::Catalog`, or with an
@@ -1052,7 +1052,7 @@ before any compile and has no sink to raise into, so it has no code).
 Product index {0} does not exist in this module, which has {1}.
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1281`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:254`
+**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1297`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterNodes.cpp:254`
 <!-- generated:end DSH8205 -->
 
 **Cause.** An internal inconsistency: the product index is out of range for the module, or the
@@ -1072,7 +1072,7 @@ shows the graph the emitter was handed.
 '{0}' is open in an asset editor, so it was not rebuilt. {1}
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:407`
+**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:423`
 <!-- generated:end DSH8206 -->
 
 **Cause.** The asset is open in an asset editor. An open editor does not edit the asset itself: it
@@ -1094,7 +1094,7 @@ would pop a save prompt in the middle of a compile-on-save.
 '{0}' no longer holds what DreamShader generated into it, so it was not rebuilt. {1}
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:378`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:417`
+**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:394`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:433`
 <!-- generated:end DSH8207 -->
 
 **Cause.** The asset no longer holds what DreamShader last generated into it — somebody edited the
@@ -1118,7 +1118,7 @@ is for.
 '{0}' could not be snapshotted before rebuilding it, so a failed rebuild will not be rolled back.
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:461`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:818`
+**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:477`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:834`
 <!-- generated:end DSH8208 -->
 
 **Cause.** The atomic rollback could not take a snapshot of the asset before the rebuild started,
@@ -1140,7 +1140,7 @@ from scratch.
 '{0}' was left alone: another editor owns writing this project's generated assets to disk.
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:365`
+**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:366`
 <!-- generated:end DSH8209 -->
 
 **Cause.** Another editor holds this project's DreamShader bridge ownership lock, and only that
@@ -1277,7 +1277,7 @@ the material that calls the function and pass the value in as a function input.
 A material setting on '{0}' was refused. {1}
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:477`
+**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:493`
 <!-- generated:end DSH8215 -->
 
 **Cause.** A `#pragma material(...)` key is not a settable property path on `UMaterial`, or its
@@ -1570,7 +1570,7 @@ A matrix or a user struct cannot be a function input; pass its components separa
 '{0}' was built but could not be saved. {1}
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1238`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:588`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:739`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:894`
+**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1254`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:604`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:755`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:910`
 <!-- generated:end DSH8229 -->
 
 **Cause.** The asset was built successfully but its package could not be written to disk — read-only
@@ -1591,7 +1591,7 @@ after the failure still trigger the usual divergence protection.
 Cannot create a ThinCustom base material without an instance.
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIRAssets.cpp:305`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIRAssets.cpp:326`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIRAssets.cpp:352`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:660`
+**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIRAssets.cpp:310`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIRAssets.cpp:331`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIRAssets.cpp:357`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:676`
 <!-- generated:end DSH8230 -->
 
 **Cause.** The hidden base `UMaterial` a ThinCustom instance parents to could not be created as a
@@ -1612,7 +1612,7 @@ a fresh pair is created.
 '{0}' has a product kind the emitter does not know how to materialize.
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1335`
+**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1351`
 <!-- generated:end DSH8232 -->
 
 **Cause.** The product kind has no asset shape the emitter knows how to build. Internal.
@@ -1689,7 +1689,7 @@ earlier, by name. Report it with the source file.
 '{0}' was left alone: its source hash is unchanged since it was last built.
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:394`
+**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:410`
 <!-- generated:end DSH8237 -->
 
 **Cause.** The asset this product compiles to already carries the source hash of this build: the
@@ -1713,7 +1713,7 @@ reaches the divergence gate instead (DSH8207).
 The material instance for '{0}' could not be created or reused. {1}
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1049`
+**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1065`
 <!-- generated:end DSH8240 -->
 
 **Cause.** The instance asset of a `.dsi` could not be created or reused; the sentence after it is
@@ -1732,7 +1732,7 @@ the reason (DSH8241, DSH8242 or DSH8253 in words).
 Asset '%s' already exists as a '%s'; a .dsi builds a plain MaterialInstanceConstant. Rename the instance file or move the existing asset.
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIRAssets.cpp:260`
+**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIRAssets.cpp:265`
 <!-- generated:end DSH8241 -->
 
 **Cause.** An asset of another class already sits where the `.dsi` would build its instance -- a
@@ -1751,7 +1751,7 @@ material, or a ThinCustom instance of a `.dss` with the same name.
 Asset '%s' already exists and was not generated by DreamShader. Rename the instance file or move/delete the existing asset before building it.
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIRAssets.cpp:269`
+**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIRAssets.cpp:274`
 <!-- generated:end DSH8242 -->
 
 **Cause.** A material instance already sits at the target path and was not generated by DreamShader.
@@ -1770,7 +1770,7 @@ Into Source* / `dsc decompile`.
 The parent '{0}' of '{1}' does not load; compile the source that builds it, or correct the Parent key.
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1076`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1101`
+**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1092`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1117`
 <!-- generated:end DSH8243 -->
 
 **Cause.** The parent named by `Parent = ...` could not be loaded, or it exists only in memory -- a
@@ -1792,7 +1792,7 @@ message carries the save error: free the package file it names.
 '{0}' was memory-only, so it was saved to disk first: '{1}' parents to it.
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1109`
+**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1125`
 <!-- generated:end DSH8244 -->
 
 **Cause.** The parent was built into memory only (an Ephemeral build) and an instance on disk cannot
@@ -1811,7 +1811,7 @@ point at an object that is not. The parent was saved first.
 '{0}' cannot parent to '{1}': that parent already descends from this instance.
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1120`
+**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1136`
 <!-- generated:end DSH8245 -->
 
 **Cause.** `Parent` names an instance that itself descends from this one, so the parent chain would
@@ -1830,7 +1830,7 @@ be a loop.
 The parent asset '{0}' has no parameter {1} of the kind this instance overrides; the asset is older than its source. Compile the parent source first.
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1142`
+**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1158`
 <!-- generated:end DSH8246 -->
 
 **Cause.** The parent asset on disk lacks a parameter the instance overrides, although the parent's
@@ -1849,7 +1849,7 @@ source declares it: the parent asset is older than its source.
 The engine dropped '{0}' as the parent of '{1}' while applying the static overrides; that parent does not allow them.
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1215`
+**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1231`
 <!-- generated:end DSH8247 -->
 
 **Cause.** Applying the static switch overrides made the engine clear the instance's parent. It does
@@ -1870,7 +1870,7 @@ its parent's shaders.
 The parent '{0}' exists only in memory and no DreamShader source builds it, so '{1}' cannot be saved against it; save the parent first.
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1089`
+**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1105`
 <!-- generated:end DSH8248 -->
 
 **Cause.** The parent exists only in memory and no DreamShader source builds it (a material created
@@ -1954,7 +1954,7 @@ points to.
 The override of '{0}' could not be applied: {1}
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1160`
+**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:1176`
 <!-- generated:end DSH8252 -->
 
 **Cause.** One override could not be written into the instance; the reason follows. Usually the
@@ -1973,7 +1973,7 @@ asset a texture-like override names does not load or is of the wrong class.
 Failed to create package '%s'.
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIRAssets.cpp:281`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIRAssets.cpp:288`
+**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIRAssets.cpp:286`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIRAssets.cpp:293`
 <!-- generated:end DSH8253 -->
 
 **Cause.** The instance's package, or the `UMaterialInstanceConstant` in it, could not be created:
@@ -2014,7 +2014,7 @@ collection.
 The parent source '{0}' failed to compile, so this instance has no parent to build against. {1}
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:1134`, `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:537`, `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:564`, `Source/DreamShaderCompiler/Private/Sources/DreamShaderProductIndex.cpp:606`, `Source/DreamShaderCompiler/Private/Sources/DreamShaderProductIndex.cpp:635`
+**Raised by** `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:1157`, `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:537`, `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:564`, `Source/DreamShaderCompiler/Private/Sources/DreamShaderProductIndex.cpp:606`, `Source/DreamShaderCompiler/Private/Sources/DreamShaderProductIndex.cpp:635`
 <!-- generated:end DSH8260 -->
 
 **Cause.** The parent of a `.dsi` cannot be used. It is built by a DreamShader source that does not
@@ -2240,7 +2240,7 @@ follows.
 '{0}' was left alone: '{1}' marks it NoGeneration, and only a compile that names the file builds it.
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:1196`
+**Raised by** `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:1219`
 <!-- generated:end DSH8277 -->
 
 **Cause.** Not a problem: a compile that did not name the source left a [NoGeneration](../generation/no-generation.md) asset as it is on disk, even if the source has changed since it was built. Its result line says `Skipped`.
@@ -2258,7 +2258,7 @@ follows.
 '{0}' has never been built: '{1}' marks it NoGeneration, so only a compile that names the file builds it, and none has. Compile '{1}' by name once: Compile in the Material Content Browser, or `compile -Source`.
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:1204`
+**Raised by** `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:1227`
 <!-- generated:end DSH8278 -->
 
 **Cause.** A [NoGeneration](../generation/no-generation.md) asset has never been built: only a compile that names its source builds it, and none has. Nothing was written for it; whatever uses it fails until it exists ([`DSH8279`](#dsh8279)).
@@ -2276,12 +2276,48 @@ follows.
 The parent '{0}' comes from '{1}', which marks it NoGeneration, and it has never been built, so there is nothing to build this instance against. Compile '{1}' by name once: Compile in the Material Content Browser, or `compile -Source`.
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:1226`, `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:578`, `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderPipelineReferences.cpp:473`
+**Raised by** `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:1249`, `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:578`, `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderPipelineReferences.cpp:473`
 <!-- generated:end DSH8279 -->
 
 **Cause.** Something needs an asset a [NoGeneration](../generation/no-generation.md) source builds, and the asset does not exist: an export of the same file calls it, a `.dsi` names it as its `Parent`, a `.dsp` pass names it as its `Material`, or a `.dss` reads the buffers of the pipeline. A NoGeneration source is never compiled first on anyone's behalf.
 
 **Fix.** Compile the source that builds it by name once: *Compile* in the Material Content Browser, or `compile -Source`. Its users then build against what that compile wrote. Or take the NoGeneration mark off.
+
+## DSH8280
+
+<!-- generated:begin DSH8280 -->
+**Severity** error
+
+**Message**
+
+```
+Cannot build '{0}' from '{1}' because it belongs to the existing source '{2}'. Choose a different asset path.
+```
+
+**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:381`
+<!-- generated:end DSH8280 -->
+
+**Cause.** Another source file still exists at the location recorded on this asset. Both files would write the same package.
+
+**Fix.** Give one export a unique asset path. If moving a source, finish the move before compiling. Force does not override a live owner.
+
+## DSH8281
+
+<!-- generated:begin DSH8281 -->
+**Severity** error
+
+**Message**
+
+```
+Two exports in '{0}' resolve to '{1}'. Give each export a different asset path.
+```
+
+**Raised by** `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:1117`
+<!-- generated:end DSH8281 -->
+
+**Cause.** Two exports of one source resolve to the same package, possibly after a repeated folder was removed.
+
+**Fix.** Use distinct export names or absolute destination paths. Check both paths before recompiling.
 
 ## DSH8290
 
@@ -2485,7 +2521,7 @@ cached copy and `InvalidateDreamShaderBuiltinCatalog`.
 Building '{0}' was cancelled; the asset is as it was before this compile.
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:316`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterPassPipeline.cpp:1182`, `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:687`
+**Raised by** `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitter.cpp:317`, `Source/DreamShaderCompiler/Private/Emitter/DreamShaderIREmitterPassPipeline.cpp:1182`, `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:687`
 <!-- generated:end DSH8298 -->
 
 **Cause.** The user pressed Cancel on the compile's progress dialog. Nothing was written: the emit
@@ -2506,7 +2542,7 @@ engine's own queue and is not cancelled by this.
 The exported functions {0} call one another in a cycle, so there is no order in which they can be built; an exported function may call another only in one direction.
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:1154`
+**Raised by** `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:1177`
 <!-- generated:end DSH8299 -->
 
 **Cause.** Two or more exported functions of one file call one another, directly or through others.

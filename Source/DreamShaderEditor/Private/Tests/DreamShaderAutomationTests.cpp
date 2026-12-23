@@ -3778,6 +3778,103 @@ bool FDreamShaderSourceRootImportIsolationTest::RunTest(const FString& Parameter
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FDreamShaderSourceFolderTest,
+	"DreamShader.Sources.MirrorFolderOnce",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FDreamShaderSourceFolderTest::RunTest(const FString& Parameters)
+{
+	using namespace UE::DreamShader::Editor::Private::Tests;
+	namespace Compiler = ::UE::DreamShader::Editor::Compiler;
+	FDreamShaderCompile2Fixture Fixture(TEXT("Paths/Water"), TEXT("Automation"));
+	const FString Folder = Fixture.GetPackagePath();
+	const FString Relative = Folder.RightChop(6); // remove /Game/
+	const FString Body = TEXT("export void M_Water(inout material m) { m.EmissiveColor = float3(1, 0, 0); }\n");
+
+	auto CheckPath = [&](const FString& Name, const FString& Expected)
+	{
+		const FString Directive = Name.IsEmpty() ? FString() : TEXT("/// @name ") + Name + TEXT("\n");
+		if (!Fixture.WriteSource(*this, Directive + Body))
+		{
+			return;
+		}
+		Compiler::FDreamShaderProductResolution Result;
+		if (TestTrue(TEXT("Resolve material"), Compiler::ResolveDreamShaderSourceProducts(Fixture.GetSourceFilePath(), Result))
+			&& TestEqual(TEXT("One export"), Result.Products.Num(), 1))
+		{
+			TestEqual(*FString::Printf(TEXT("Package for @name '%s'"), *Name), Result.Products[0].PackageName, Expected);
+		}
+	};
+	CheckPath(TEXT(""), Folder / TEXT("M_Water"));
+	CheckPath(TEXT("M_Lake"), Folder / TEXT("M_Lake"));
+	CheckPath(Relative / TEXT("M_Lake"), Folder / TEXT("M_Lake"));
+	CheckPath(Relative + TEXT("Extra/M_Lake"), Folder / (Relative + TEXT("Extra/M_Lake")));
+	CheckPath(TEXT("/Game/Other/M_Lake"), TEXT("/Game/Other/M_Lake"));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FDreamShaderDestinationOwnerTest,
+	"DreamShader.Sources.ProtectLiveDestinationOwner",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FDreamShaderDestinationOwnerTest::RunTest(const FString& Parameters)
+{
+	using namespace UE::DreamShader::Editor::Private;
+	using namespace UE::DreamShader::Editor::Private::Tests;
+	FScopedDreamShaderGraphBackendPin BackendPin;
+	AddExpectedAutomationCleanupWarnings(*this);
+	for (bool bQualifiedFirst : { false, true })
+	{
+		FDreamShaderCompile2Fixture Fixture(MakeUniqueTestAssetName(TEXT("Owner")), TEXT("Automation"));
+		const FString ObjectPath = Fixture.MakeObjectPath(TEXT("M_Water"));
+		AddExpectedNewAssetProbeWarnings(*this, ObjectPath);
+		const FString Bare = TEXT("export void M_Water(inout material m) { m.EmissiveColor = float3(1,0,0); }\n");
+		const FString Qualified = TEXT("/// @name ") + Fixture.MakeLegacyAssetName(TEXT("M_Water"))
+			+ TEXT("\nexport void Other(inout material m) { m.EmissiveColor = float3(0,1,0); }\n");
+		FString OtherPath;
+		if (!Fixture.WriteSource(*this, Bare) || !Fixture.WriteSiblingSource(*this, TEXT("Other.dss"), Qualified, OtherPath))
+		{
+			return false;
+		}
+		const FString& First = bQualifiedFirst ? OtherPath : Fixture.GetSourceFilePath();
+		const FString& Second = bQualifiedFirst ? Fixture.GetSourceFilePath() : OtherPath;
+		UE::DreamShader::FDreamShaderError Error;
+		if (!TestTrue(TEXT("the first source builds"), CompileDreamShaderTestAssets(First, Error, true)))
+		{
+			AddInfo(Error.Message);
+			return false;
+		}
+		Fixture.TrackObjectPath(ObjectPath);
+		UMaterial* Material = LoadObject<UMaterial>(nullptr, *ObjectPath);
+		if (!TestNotNull(TEXT("the first graph exists"), Material)) { return false; }
+		const FString Stamp = GetGeneratedAssetSourceFile(Material);
+		const FString Digest = GetOutputDigestMetadata(Material);
+		for (bool bForce : { false, true })
+		{
+			TestFalse(TEXT("a second live source cannot claim this graph"), CompileDreamShaderTestAssets(Second, Error, bForce));
+			TestEqual(TEXT("the refusal identifies a source collision"), Error.Code, FString(TEXT("DSH8280")));
+			TestEqual(TEXT("the original stamp survives"), GetGeneratedAssetSourceFile(Material), Stamp);
+			TestEqual(TEXT("the graph digest survives"), GetOutputDigestMetadata(Material), Digest);
+			TestTrue(TEXT("the graph still matches the digest"), ClassifyGeneratedAsset(Material) == EDreamShaderDigestState::Generated);
+		}
+		if (!TestTrue(TEXT("remove the old fixture source"), IFileManager::Get().Delete(*First))) { return false; }
+		TestTrue(TEXT("a moved source may take over"), CompileDreamShaderTestAssets(Second, Error, false));
+		TestEqual(TEXT("new owner recorded"), GetGeneratedAssetSourceFile(Material), MakeProjectRelativeSourcePath(Second));
+	}
+
+	FDreamShaderCompile2Fixture Pair(MakeUniqueTestAssetName(TEXT("Alias")), TEXT("Automation"));
+	const FString Aliases = TEXT("export float MF_Wave(float x) { return x; }\n/// @name ")
+		+ Pair.MakeLegacyAssetName(TEXT("MF_Wave")) + TEXT("\nexport float Other(float x) { return x * 2.0; }\n");
+	if (!Pair.WriteSource(*this, Aliases)) { return false; }
+	UE::DreamShader::FDreamShaderError Error;
+	TestFalse(TEXT("same-file aliases are refused"), CompileDreamShaderTestAssets(Pair.GetSourceFilePath(), Error, true));
+	TestEqual(TEXT("the duplicate export diagnostic"), Error.Code, FString(TEXT("DSH8281")));
+	TestFalse(TEXT("neither export wrote a package"), FPackageName::DoesPackageExist(Pair.GetPackagePath() / TEXT("MF_Wave")));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 	FDreamShaderProjectContentPluginScopeTest,
 	"DreamShader.Sources.ProjectContentPluginScope",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)

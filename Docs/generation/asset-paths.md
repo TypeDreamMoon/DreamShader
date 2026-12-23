@@ -67,6 +67,24 @@ Dispatch is on the **first** segment, compared case-insensitively.
 | `""` | `Materials/M_Flat` | `/Game/Materials/M_Flat` | `/Game/Materials/M_Flat.M_Flat` |
 | `"/"` | `M_Flat` | `/Game/M_Flat` | `/Game/M_Flat.M_Flat` |
 
+A 2.0 source mirrors its folder below the source root. For example, `FX/Water.dss` exporting
+`M_Water` produces `/Game/FX/M_Water`. A relative `/// @name FX/M_Lake` that already contains
+the complete source folder produces `/Game/FX/M_Lake` with a single `FX` segment.
+An absolute `/// @name /Game/Other/M_Lake` still overrides the destination.
+
+#### Upgrading projects with repeated folders
+
+Recompiling changes the destination only. It does not move an existing package or redirect references.
+For example, if an old build put `FX/M_Lake` in `/Game/FX/FX/M_Lake`, check who owns
+`/Game/FX/M_Lake` before compiling. To keep the old path, give the export its absolute path.
+To migrate to a free destination, move the package in the Content Browser, fix up redirectors and
+check the referencing levels and materials before removing any old copies.
+
+A package stamped by a different source that still exists is protected even with `-Force`
+([DSH8280](../diagnostics/DSH8xxx.md#dsh8280)). Give the competing export a unique name.
+When the original source has moved away, the normal divergence checks still apply.
+Two exports in one file must also have distinct destinations ([DSH8281](../diagnostics/DSH8xxx.md#dsh8281)).
+
 #### The plugin source root default
 
 The table above is the **project root's** answer. A source file that lives under a plugin source

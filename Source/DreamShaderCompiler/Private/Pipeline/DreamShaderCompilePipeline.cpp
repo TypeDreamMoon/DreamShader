@@ -1100,6 +1100,29 @@ namespace UE::DreamShader::Editor::Compiler
 				return false;
 			}
 
+			// A pair of exports in one source shares a stamp. Detect aliases before either export writes.
+			if (OutResult.IR->Products.Num() > 1)
+			{
+				TSet<FName> Destinations;
+				for (const FIRProduct& Product : OutResult.IR->Products)
+				{
+					FString PackageName, ObjectPath, LeafName;
+					FDreamShaderError DestinationError;
+					if (ResolveIRProductObjectPath(Product, SourceFilePath, PackageName, ObjectPath, LeafName, DestinationError))
+					{
+						bool bAlreadyClaimed = false;
+						Destinations.Add(FName(*PackageName), &bAlreadyClaimed);
+						if (bAlreadyClaimed)
+						{
+							OutResult.Diagnostics.Error(TEXT("DSH8281"), Product.Source.Span, FText::Format(
+								LOCTEXT("DuplicateProductPath", "Two exports in '{0}' resolve to '{1}'. Give each export a different asset path."),
+								FText::FromString(SourceFilePath), FText::FromString(PackageName)));
+							return false;
+						}
+					}
+				}
+			}
+
 			if (Stop == EDreamShaderPipelineStop::AfterValidate)
 			{
 				// `check`: everything the front end can say has been said, and nothing was written.

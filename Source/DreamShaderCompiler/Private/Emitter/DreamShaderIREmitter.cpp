@@ -51,6 +51,7 @@
 #include "MaterialTypes.h"
 #endif
 #include "Misc/PackageName.h"
+#include "Misc/Paths.h"
 #include "SparseVolumeTexture/SparseVolumeTexture.h"
 #include "VT/RuntimeVirtualTexture.h"
 #if DREAMSHADER_UE_VERSION_AT_LEAST(5, 6)
@@ -367,6 +368,21 @@ namespace UE::DreamShader::Editor::Compiler
 					FText::FromString(Asset->GetPathName())));
 				bOutSkip = true;
 				return true;
+			}
+
+			// A changed destination can collide with another source even when its graph is untouched.
+			// A rename is allowed once the previous source has gone. Force never transfers ownership.
+			const FString Stamp = Private::GetGeneratedAssetSourceFile(Asset);
+			if (!Stamp.IsEmpty() && !Stamp.Equals(Private::MakeProjectRelativeSourcePath(Context.SourceFilePath), ESearchCase::IgnoreCase))
+			{
+				const FString Owner = Private::ResolveStampedSourcePath(Stamp);
+				if (!Owner.IsEmpty() && !FPaths::IsSamePath(Owner, Context.SourceFilePath) && FPaths::FileExists(Owner))
+				{
+					Diagnostics.Error(TEXT("DSH8280"), SpanOf(Product.Source), FText::Format(
+						LOCTEXT("DestinationOwnedByOtherSource", "Cannot build '{0}' from '{1}' because it belongs to the existing source '{2}'. Choose a different asset path."),
+						FText::FromString(Asset->GetPathName()), FText::FromString(Context.SourceFilePath), FText::FromString(Owner)));
+					return false;
+				}
 			}
 
 			bool bDivergenceChecked = false;
