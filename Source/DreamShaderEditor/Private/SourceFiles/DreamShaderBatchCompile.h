@@ -22,6 +22,16 @@
 
 namespace UE::DreamShader::Editor::Private
 {
+	/** A cook needs files on disk. Only missing or stale products need to be written. */
+	inline FDreamShaderCompileRequest MakeDreamShaderCookRequest()
+	{
+		FDreamShaderCompileRequest Request;
+		Request.bForce = false;
+		Request.bCheckDivergenceOnHashSkip = true;
+		Request.ThinCustomPersistence = EThinCustomPersistence::Materialized;
+		return Request;
+	}
+
 	/** The final outcome of one source in a batch. */
 	struct FDreamShaderBatchCompileEntry
 	{

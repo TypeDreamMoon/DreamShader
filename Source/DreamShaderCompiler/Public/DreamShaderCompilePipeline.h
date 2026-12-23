@@ -70,6 +70,9 @@ namespace UE::DreamShader::Editor::Compiler
 		/** Rebuild even when a product's stamped source hash says its asset is current. */
 		bool bForce = false;
 
+		/** Check persisted assets for hand edits before accepting a source-hash skip. Cook enables this. */
+		bool bCheckDivergenceOnHashSkip = false;
+
 		/**
 		 * False stops after ValidateDreamShaderIR: everything the front end can say has been said and
 		 * nothing was written. That is `check`, and it is the reason the emit is the last frame of
