@@ -16,6 +16,9 @@
 - **Large projects open faster.** The editor now checks material sources once at startup. Sorting and
   compilation share one file index per batch, and the bridge publishes the combined diagnostics when
   the batch finishes. Saves and explicit compile requests still check for new and changed source files.
+- Source links on existing assets follow a plugin when its source folder moves to
+  `DreamSource/Shader` or its installation moves from the project to the engine. Nested folders
+  cannot redirect a missing source to another plugin.
 - **A CRLF and an LF checkout of the same sources no longer rebuild each other's assets.** The build key hashed
   the source and header text with its line endings as read, so a project checked out with CRLF (Git
   `core.autocrlf` on Windows) and one checked out with LF disagreed about every asset: whichever had not built it

@@ -3671,6 +3671,39 @@ bool FDreamShaderSourceRootImportIsolationTest::RunTest(const FString& Parameter
 
 	if (TestTrue(TEXT("Plugin probe files were written."), bWrotePluginProbe))
 	{
+		// The same source can be recorded before a plugin changes layout or installation.
+		const FString OldStamp = TEXT("Plugins/DreamShader/DShader/") + RelativeProbeName;
+		TestEqual(TEXT("A legacy plugin stamp follows the discovered root"), ResolveStampedSourcePath(OldStamp), PluginProbePath);
+		TestEqual(TEXT("An explicit project token works too"), ResolveStampedSourcePath(TEXT("Project:") + OldStamp), PluginProbePath);
+		const FString OldInstall = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("Plugins") /
+			TEXT("DreamShader") / TEXT("DreamSource/Shader") / RelativeProbeName);
+		TestEqual(TEXT("A moved plugin keeps its source link"), ResolveStampedSourcePath(OldInstall), PluginProbePath);
+		TestNotEqual(TEXT("A similar name cannot claim the source"),
+			ResolveStampedSourcePath(TEXT("Plugins/OtherDreamShader/DShader/") + RelativeProbeName), PluginProbePath);
+		TestFalse(TEXT("An executable-relative path is not a portable stamp"), IsPortableSourceStamp(TEXT("../../../Old.dss")));
+		TestEqual(TEXT("a category before the owner is allowed"),
+			ResolveStampedSourcePath(TEXT("Plugins\\Marketplace\\DreamShader\\DShader\\") + RelativeProbeName), PluginProbePath);
+		for (const TCHAR* Prefix : { TEXT("Plugins/Missing/DShader/"), TEXT("Plugins/Missing/DreamSource/Shader/"),
+			TEXT("Plugins/DreamShader/DShader/"), TEXT("Plugins/DreamShader/DreamSource/Shader/") })
+		{
+			for (const TCHAR* Inner : { TEXT("DreamShader/DShader/"), TEXT("DreamShader/DreamSource/Shader/") })
+			{
+				const FString Nested = FString(Prefix) + Inner + RelativeProbeName;
+				TestEqual(TEXT("an inner folder cannot claim or shorten a missing path"),
+					ResolveStampedSourcePath(Nested), UE::DreamShader::NormalizeSourceFilePath(FPaths::ProjectDir() / Nested));
+			}
+		}
+		TestNotEqual(TEXT("the relative part cannot switch roots"),
+			ResolveStampedSourcePath(TEXT("Plugins/Other/DShader/../DreamShader/DShader/") + RelativeProbeName), PluginProbePath);
+		const FString Existing = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("DreamShaderTests") /
+			TEXT("Plugins/DreamShader/DShader") / RelativeProbeName);
+		if (TestFalse(TEXT("the unique historical location starts empty"), FPaths::FileExists(Existing))
+			&& TestTrue(TEXT("create a second copy at its historical location"), FFileHelper::SaveStringToFile(Probe, *Existing)))
+		{
+			TestEqual(TEXT("an existing original wins"), ResolveStampedSourcePath(Existing), UE::DreamShader::NormalizeSourceFilePath(Existing));
+			IFileManager::Get().Delete(*Existing);
+		}
+
 		// The project probe's path *relative to the project root*, which is exactly the specifier a
 		// plugin file would have to write if roots fell back to one another.
 		FString ProjectRelativeSpecifier = ProjectProbePath;

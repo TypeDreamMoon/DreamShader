@@ -38,7 +38,7 @@ A generated asset carries its provenance in **package metadata**, not in an asse
 
 | Key | Value |
 | :-- | :-- |
-| `DreamShader.SourceFile` | the source that built it, project-relative |
+| `DreamShader.SourceFile` | the source that built it, project-relative or qualified by source root |
 | `DreamShader.SourceHash` | the [build key](caching.md) it was built under |
 | `DreamShader.OutputDigest` | what the generator wrote, for [divergence](divergence.md) detection |
 
@@ -47,6 +47,13 @@ A generated asset carries its provenance in **package metadata**, not in an asse
 > asset registry "which assets are DreamShader's". Inside the editor the
 > [Material Content Browser](../tools/material-browser.md) filters by provenance; outside it, ask the
 > **sources** — which is what `list-generated` does.
+
+If a plugin has moved and a recorded path such as `Plugins/Foo/DShader/Water/M_Foam.dss`
+no longer exists, the editor looks up `Water/M_Foam.dss` under Foo's active shader root.
+The original path takes priority while it exists. Looking up the file does not resave the asset.
+Category folders may precede the plugin name. The first shader root after `Plugins/` fixes the
+owner. If Foo is missing, a folder like `Bar/DShader/` inside Foo's sources cannot redirect
+the link to a different plugin.
 
 ## Listing the generated assets
 
