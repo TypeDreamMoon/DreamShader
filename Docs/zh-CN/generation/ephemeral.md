@@ -185,7 +185,7 @@ Run Tools > DreamShader > Make Ephemeral to remove them.
 | 判定 | ``-run=`` 的值里含 `Cook` 就认为该进程是 cook |
 | 谁来生成 | **只有 cook director** —— 以 `-cookworker` 启动的进程跳过生成，直接加载 director 保存的结果 |
 | 何时 | post-engine-init，即引擎子系统就绪之后、commandlet 的 `Main` 之前 |
-| 生成什么 | 除 `.dsh` 外的所有工程 DreamShader 源文件，强制生成并 Materialized，同时启用 [build key](caching.md) 检查。磁盘上当前的包会被复用 |
+| 生成什么 | 除 `.dsh` 外的所有工程 DreamShader 源文件均以 Materialized 模式处理，并启用[构建键](caching.md)检查。磁盘上已是最新且通过分叉检查的包会被复用 |
 | 顺序 | 与 [`compile -All`](../tools/commandlet.md#-all-discovery-and-ordering) 相同：`.dsf` 在前，然后**分轮**，调用别的源文件所生成函数的源文件会在那个函数建好之后重试*（自 2.1.2 起）* |
 | 资产注册表 | 生成实际写出的每个 package 都会在 commandlet 的 `Main` 之前交给 `IAssetRegistry::ScanModifiedAssetFiles` |
 | 失败时 | **中止整个 cook** —— 除非源文件属于一个本工程不往里写的插件，见下 |
