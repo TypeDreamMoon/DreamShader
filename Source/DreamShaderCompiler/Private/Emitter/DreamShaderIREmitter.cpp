@@ -369,7 +369,24 @@ namespace UE::DreamShader::Editor::Compiler
 				return true;
 			}
 
-			if (bAllowHashSkip && !Context.bForce && Private::IsGeneratedAssetSourceCurrent(Asset, Context.SourceFilePath, Context.SourceHash, Context.LegacySourceHash))
+			bool bDivergenceChecked = false;
+			if (Context.bCheckDivergenceOnHashSkip && bWouldPersist)
+			{
+				FDreamShaderError DivergenceError;
+				if (!Private::CheckGeneratedAssetNotDiverged(Asset, DivergenceError))
+				{
+					Diagnostics.Error(TEXT("DSH8207"), SpanOf(Product.Source), FText::Format(
+						LOCTEXT("AssetDiverged", "'{0}' no longer holds what DreamShader generated into it, so it was not rebuilt. {1}"),
+						FText::FromString(Asset->GetPathName()),
+						WrapLegacyError(DivergenceError)));
+					return false;
+				}
+				bDivergenceChecked = true;
+			}
+
+			// A matching in-memory stamp cannot satisfy a request for a package on disk.
+			if (bAllowHashSkip && !Context.bForce && (!bWouldPersist || Private::IsGeneratedAssetPersisted(Asset))
+				&& Private::IsGeneratedAssetSourceCurrent(Asset, Context.SourceFilePath, Context.SourceHash, Context.LegacySourceHash))
 			{
 				// Info, like the deferral above, and read by the driver the same way: it is what turns
 				// this product's result line into 1.x's "Skipped ...; source hash is unchanged" rather
@@ -395,7 +412,7 @@ namespace UE::DreamShader::Editor::Compiler
 			}
 
 			FDreamShaderError DivergenceError;
-			if (!Private::CheckGeneratedAssetNotDiverged(Asset, DivergenceError))
+			if (!bDivergenceChecked && !Private::CheckGeneratedAssetNotDiverged(Asset, DivergenceError))
 			{
 				Diagnostics.Error(TEXT("DSH8207"), SpanOf(Product.Source), FText::Format(
 					LOCTEXT("AssetDiverged", "'{0}' no longer holds what DreamShader generated into it, so it was not rebuilt. {1}"),

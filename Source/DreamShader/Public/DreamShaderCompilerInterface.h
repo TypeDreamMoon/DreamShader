@@ -53,6 +53,9 @@ namespace UE::DreamShader
 		/** Rebuild even when a product's stamped build key says its asset is current. */
 		bool bForce = false;
 
+		/** Cook-only safety gate: check a persisted asset for hand edits before a current-source skip. */
+		bool bCheckDivergenceOnHashSkip = false;
+
 		/**
 		 * Which state a ThinCustom product this compile touches should end in. Ignored by the Graph and
 		 * material-function backends, which always save. Materialized is the default so a caller that

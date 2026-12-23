@@ -208,10 +208,7 @@ private:
 		}
 		else
 		{
-			// Forced and Materialized: a cook packages what is on disk, so every product must be there and current.
-			::UE::DreamShader::FDreamShaderCompileRequest RequestTemplate;
-			RequestTemplate.bForce = true;
-			RequestTemplate.ThinCustomPersistence = ::UE::DreamShader::EThinCustomPersistence::Materialized;
+			const auto RequestTemplate = UE::DreamShader::Editor::Private::MakeDreamShaderCookRequest();
 
 			UE::DreamShader::Editor::Private::CompileDreamShaderSourcesInBatch(*Compiler, CompileUnits, RequestTemplate,
 				[&FailureCount, &ForeignFailureCount](const UE::DreamShader::Editor::Private::FDreamShaderBatchCompileEntry& Entry)

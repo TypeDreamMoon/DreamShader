@@ -75,7 +75,7 @@ block at all is a **failure** (`DSH2254`).
 | Live preview rendering | depends on the request | Ephemeral | one source |
 | *Materialize*, and creating a child instance of an Ephemeral material | yes | **Materialized** | one source |
 | Commandlet `-run=DreamShader` | with `-Force` | **Materialized** | as specified |
-| Cook, on the cook director process only | yes | **Materialized** | all project sources |
+| Cook, on the cook director process only | no | **Materialized** | all project sources |
 
 **Note:**
 

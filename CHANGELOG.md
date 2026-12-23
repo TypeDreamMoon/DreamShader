@@ -10,6 +10,9 @@
 
 ### Fixed
 
+- **Cooking reuses current generated packages** (#111). Repeated cooks no longer rewrite unchanged
+  materials and functions in source control. Missing or stale outputs are still generated on disk, and
+  a hand-edited persisted asset is still refused before the current-source skip.
 - Assets keep their source folders when Unreal reports the source root as an engine-relative path.
   A relative `@name` that already starts with that folder includes it only once.
 - **Large projects open faster.** The editor now checks material sources once at startup. Sorting and

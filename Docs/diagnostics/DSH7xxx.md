@@ -1241,7 +1241,7 @@ in a range, one scalar per channel, or a scalar that scales the colour.
 A 'disable_warning' or 'disable_error' list names no code, and disables nothing; write the codes after it, such as 'DSH7224'.
 ```
 
-**Raised by** `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:742`
+**Raised by** `Source/DreamShaderCompiler/Private/Pipeline/DreamShaderCompilePipeline.cpp:744`
 <!-- generated:end DSH7236 -->
 
 **Cause.** A `disable_warning` or `disable_error` list *(after 2.1.2)* holds a word that is not a diagnostic code (`DSH` and four digits), or no code at all. The word is ignored; a list never means "everything". See [Disabling diagnostics](../language-v2/disable-diagnostics.md).

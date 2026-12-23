@@ -460,6 +460,7 @@ namespace UE::DreamShader::Editor::Compiler
 			const Lang::FModule& Module,
 			const FString& SourceFilePath,
 			const bool bCompileStaleParent,
+			const bool bCheckDivergenceOnHashSkip,
 			FDreamShaderLang2PipelineResult& OutResult)
 		{
 			using namespace ::UE::DreamShader::Lang;
@@ -521,7 +522,8 @@ namespace UE::DreamShader::Editor::Compiler
 				{
 					bParentLowered = CompileDreamShaderSourceFile(
 						ParentSourceFile, /*bForce*/ false, ::UE::DreamShader::EThinCustomPersistence::Materialized,
-						ParentError, &ParentRun, ParentObjectPath);
+						ParentError, &ParentRun, ParentObjectPath, /*bIncludeNoGeneration*/ false,
+						bCheckDivergenceOnHashSkip);
 				}
 				else
 				{
@@ -830,7 +832,9 @@ namespace UE::DreamShader::Editor::Compiler
 			const bool bIsInstanceSource = GetLangFileKindFromPath(SourceFilePath) == ELangFileKind::Dsi;
 			if (bIsInstanceSource)
 			{
-				ResolveDreamShaderInstanceParentForPipeline(*OutResult.Module, SourceFilePath, Stop == EDreamShaderPipelineStop::AfterEmit, OutResult);
+				ResolveDreamShaderInstanceParentForPipeline(
+					*OutResult.Module, SourceFilePath, Stop == EDreamShaderPipelineStop::AfterEmit,
+					Options.bCheckDivergenceOnHashSkip, OutResult);
 				if (OutResult.Diagnostics.HasErrors())
 				{
 					return false;
@@ -1159,6 +1163,7 @@ namespace UE::DreamShader::Editor::Compiler
 			EmitContext.SourceHash = OutResult.SourceHash;
 			EmitContext.LegacySourceHash = OutResult.LegacySourceHash;
 			EmitContext.bForce = Options.bForce;
+			EmitContext.bCheckDivergenceOnHashSkip = Options.bCheckDivergenceOnHashSkip;
 			EmitContext.ThinCustomPersistence = Options.ThinCustomPersistence;
 			// The emit asks too: a cancel that lands while a graph is torn down is rolled back there (DSH8298).
 			EmitContext.IsCancelled = IsCancelledNow;
