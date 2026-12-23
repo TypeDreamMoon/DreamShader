@@ -1,4 +1,4 @@
-#dreamdocs-align 1	source=Docs/diagnostics/README.md	rev=91dee3448997	model=deepseek-flash	page=efe60afecc83
+#dreamdocs-align 1	source=Docs/diagnostics/README.md	rev=ca9c57ee459b	model=deepseek-v4.1-flash	page=e61ac1bd55d2
 h1	b4461c0a4829	93495c79	m
 p	453d0f3ef2f5	1da90d4a	m
 li	1aba79c77c0b	d33df948	m
@@ -695,6 +695,8 @@ row3	da8f238c386a	cf43335a	m
 row3	86813383464a	f8aa43eb	m
 row3	d420e5efa6e9	ee66d6a4	m
 row3	263a310491ab	7ddfeef9	m
+row3	2eefe6d8dfc1	f40d8bab	m
+row3	dd85b8011536	25760461	m
 row3	35ea817b087d	43bb8b30	m
 row3	abb823e971b2	a089b84d	m
 row3	ed26848a3030	82a76438	m

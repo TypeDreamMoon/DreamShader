@@ -39,12 +39,14 @@
 
 | 键 | 值 |
 | :-- | :-- |
-| `DreamShader.SourceFile` | 构建它的源码，相对于工程目录 |
+| `DreamShader.SourceFile` | 构建它的源码，相对于工程目录或以源码根限定 |
 | `DreamShader.SourceHash` | 它构建时所用的 [build key](caching.md) |
 | `DreamShader.OutputDigest` | 生成器写下的内容，用于 [divergence](divergence.md) 检测 |
 
 > [!NOTE]
 > 引擎自带的类没法由插件添加 registry tag，所以在编辑器外没有任何东西能向 asset registry 询问「哪些资产是 DreamShader 的」。在编辑器里，[Material Content Browser](../tools/material-browser.md) 按出身筛选；在编辑器外，去问**源码** —— ``list-generated`` 做的正是这件事。
+
+如果插件已被移动，且像 `Plugins/Foo/DShader/Water/M_Foam.dss` 这样的记录路径不再存在，编辑器会在 Foo 的活动着色器根下查找 `Water/M_Foam.dss`。只要原路径存在，就优先使用原路径。查找文件不会重新保存资产。类别文件夹可以位于插件名称之前。`Plugins/` 之后的第一个着色器根确定所有者。如果缺少 Foo，则 Foo 源码中类似 `Bar/DShader/` 的文件夹无法将链接重定向到其他插件。
 
 <a id="listing-the-generated-assets"></a>
 
