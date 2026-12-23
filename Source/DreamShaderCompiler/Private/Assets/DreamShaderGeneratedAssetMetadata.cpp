@@ -215,31 +215,51 @@ namespace UE::DreamShader::Editor::Private
 		FPaths::NormalizeFilename(Path);
 		const FString Original = NormalizeSourceFilePath(IsPortableSourceStamp(Path)
 			? FPaths::Combine(GetProjectDirectoryForStamps(), Path) : Path);
-		if ((!Path.StartsWith(TEXT("Plugins/")) && !Path.Contains(TEXT("/Plugins/"))) || FPaths::FileExists(Original))
+		// Parse the old layout before consulting enabled plugins. Category directories such as
+		// Marketplace may precede the plugin. Everything after the first source root is a filename.
+		const FString Plugins = TEXT("/Plugins/");
+		const int32 Boundary = Path.Find(Plugins, ESearchCase::IgnoreCase);
+		const int32 Start = Path.StartsWith(TEXT("Plugins/")) ? Plugins.Len() - 1
+			: (Boundary == INDEX_NONE ? INDEX_NONE : Boundary + Plugins.Len());
+		if (Start == INDEX_NONE || FPaths::FileExists(Original))
 		{
 			return Original;
 		}
 
-		// A plugin can move from a project to the engine, or from DShader to DreamSource/Shader.
-		// Only follow an exact owner and source folder to a real file inside its active root.
+		const FString UnderPlugins = Path.Mid(Start);
+		int32 RootEnd = INDEX_NONE;
+		int32 FileStart = INDEX_NONE;
+		for (const TCHAR* Folder : { LegacySourceDirectoryName, PluginSourceDirectory })
+		{
+			const FString Marker = FString(TEXT("/")) + Folder + TEXT("/");
+			const int32 Pos = UnderPlugins.Find(Marker, ESearchCase::IgnoreCase);
+			if (Pos != INDEX_NONE && (RootEnd == INDEX_NONE || Pos < RootEnd))
+			{
+				RootEnd = Pos;
+				FileStart = Pos + Marker.Len();
+			}
+		}
+		if (RootEnd <= 0 || FileStart >= UnderPlugins.Len())
+		{
+			return Original;
+		}
+
+		const FString Owner = FPaths::GetCleanFilename(UnderPlugins.Left(RootEnd));
+		const FString Relative = UnderPlugins.Mid(FileStart);
+		if (Owner.IsEmpty() || Relative.Contains(TEXT("/../")) || Relative.StartsWith(TEXT("../")))
+		{
+			return Original;
+		}
 		for (const FDreamShaderSourceRoot& Root : GetSourceShaderRoots())
 		{
-			if (Root.PluginName.IsEmpty())
+			if (Root.PluginName.Equals(Owner, ESearchCase::IgnoreCase))
 			{
-				continue;
-			}
-			for (const TCHAR* Folder : { LegacySourceDirectoryName, PluginSourceDirectory })
-			{
-				const FString Marker = TEXT("/") + (Root.PluginName / Folder) + TEXT("/");
-				const int32 Start = Path.Find(Marker, ESearchCase::IgnoreCase, ESearchDir::FromEnd);
-				if (Start != INDEX_NONE)
+				const FString Candidate = NormalizeSourceFilePath(Root.Directory / Relative);
+				if (IsPathUnderSourceDirectory(Candidate, Root.Directory) && FPaths::FileExists(Candidate))
 				{
-					const FString Candidate = NormalizeSourceFilePath(Root.Directory / Path.Mid(Start + Marker.Len()));
-					if (IsPathUnderSourceDirectory(Candidate, Root.Directory) && FPaths::FileExists(Candidate))
-					{
-						return Candidate;
-					}
+					return Candidate;
 				}
+				break;
 			}
 		}
 		return Original;
