@@ -87,7 +87,7 @@
 | *Materialize*，以及为临时材质创建子实例 | 是 | **已实体化** | 单个源文件 |
 | 一个 `.dsi`，其父材质缺失或比其源文件更旧（[`DSH8264`](../diagnostics/DSH8xxx.md#dsh8264)） | 否 | **已实体化** | 先处理父材质的源文件 |
 | Commandlet `-run=DreamShader` | 带 `-Force` 时 | **已实体化** | 按指定 |
-| Cook，仅在 cook director 进程上 | 是 | **已实体化** | 每个项目源文件 |
+| Cook，仅在 cook director 进程上 | 否 | **已实体化** | 每个项目源文件 |
 
 自动编译由两个项目设置控制：**Auto Compile On Save**（默认开启）和 **Save Debounce Seconds**（默认 `0.25`，钳制到 `[0.05, 10.0]`）。见[项目设置](../settings/project.md)。
 

@@ -182,7 +182,7 @@ ThinCustom 实例还会将源路径和哈希作为只读 `UPROPERTY` 携带—�
 | 材质内容浏览器编译 / 缩略图刷新 | 是 |
 | 实时预览渲染 | 通过桥接的 `previewMaterial` 时，是；通过预览 WebSocket 时，仅当请求设置 `force` |
 | *物化*，以及子实例创建 | 是 |
-| 烘焙 | 是 |
+| 烘焙 | 否——在差异检查后复用磁盘上的当前包，并生成缺失或过期的产物 |
 | Commandlet `-run=DreamShader` | 仅在有 [`-Force`](../tools/commandlet.md#compile--generate) 时；否则报告 `Skipped {ObjectPath} from {SourceFile}; source hash is unchanged (build key {BuildKey}).` |
 | 通过桥接的 `.usf` / `.ush` 保存 *(2.1.0)* | 否——从文件编译的 `.dsp` 会被排队，它们的键覆盖其文本 |
 | 通过桥接的依赖项队列编译的 `.dsp` 或其指定的材质 *(2.1.0)* | 否 |

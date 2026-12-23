@@ -73,7 +73,7 @@ Compiled .../Helpers.dsm; it declares no material and no exported function, so n
 | 实时预览渲染 | 视请求而定 | Ephemeral | 单个源文件 |
 | *Materialize*，以及为 Ephemeral 材质创建子实例 | 是 | **Materialized** | 单个源文件 |
 | Commandlet `-run=DreamShader` | 带 `-Force` 时 | **Materialized** | 按指定 |
-| Cook，仅在 cook director 进程上 | 是 | **Materialized** | 全部工程源文件 |
+| Cook，仅在 cook director 进程上 | 否 | **Materialized** | 全部工程源文件 |
 
 **注意：**
 
