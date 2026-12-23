@@ -701,6 +701,8 @@ the 1.x generator to the codes that replaced them, and lists the few messages th
 | [DSH8277](DSH8xxx.md#dsh8277) | info | '{0}' was left alone: '{1}' marks it NoGeneration, and only a compile that names the file builds it. |
 | [DSH8278](DSH8xxx.md#dsh8278) | warning | '{0}' has never been built: '{1}' marks it NoGeneration, so only a compile that names the file builds it, a... |
 | [DSH8279](DSH8xxx.md#dsh8279) | error | The parent '{0}' comes from '{1}', which marks it NoGeneration, and it has never been built, so there is no... |
+| [DSH8280](DSH8xxx.md#dsh8280) | error | Cannot build '{0}' from '{1}' because it belongs to the existing source '{2}'. Choose a different asset path. |
+| [DSH8281](DSH8xxx.md#dsh8281) | error | Two exports in '{0}' resolve to '{1}'. Give each export a different asset path. |
 | [DSH8290](DSH8xxx.md#dsh8290) | error | '{0}' could not be read. |
 | [DSH8291](DSH8xxx.md#dsh8291) | error | '{0}' failed conditional compilation: {1}: {2} |
 | [DSH8292](DSH8xxx.md#dsh8292) | error | '{0}', included from '{1}', could not be resolved: {2}. |
