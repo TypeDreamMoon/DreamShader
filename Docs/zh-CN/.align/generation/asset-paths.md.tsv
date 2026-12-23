@@ -1,4 +1,4 @@
-#dreamdocs-align 1	source=Docs/generation/asset-paths.md	rev=8f8f03b8199e	model=deepseek-v4.1-flash	page=259c43bb8158
+#dreamdocs-align 1	source=Docs/generation/asset-paths.md	rev=ca9c57ee459b	model=deepseek-v4.1-flash	page=f85897afeba6
 h1	37a62dc6bcb2	d265e1f0	m
 q	8b46fd0caf92	ae319221	m
 p	ab8a170d86a9	73c9b3c2	m
@@ -31,6 +31,10 @@ row4	4c1b2aaef8d7	15edcecb	m
 row4	7a6ab2ee7310	b3bdc95f	m
 row4	e9644b3b8543	e9644b3b	s
 row4	48ef8b32e73c	48ef8b32	s
+p	e45f0a84c585	9a639a6f	m
+h4	eb4312fb4d06	bfc9edbc	m
+p	7647fa5ae307	50e45fb4	m
+p	96fa75beaed1	987d7011	m
 h4	14110adfb5d3	3faf1c5a	m
 p	51782e094dd2	d0e05e67	m
 row4	9268238052aa	c97dc17a	m

@@ -68,6 +68,16 @@ ShaderFunction(Name = "<name-path>" [, Root = "<root>"]) { … }
 | `""` | `Materials/M_Flat` | `/Game/Materials/M_Flat` | `/Game/Materials/M_Flat.M_Flat` |
 | `"/"` | `M_Flat` | `/Game/M_Flat` | `/Game/M_Flat.M_Flat` |
 
+2.0 源会在源根目录下镜像其文件夹。例如，`FX/Water.dss` 导出 `M_Water` 会生成 `/Game/FX/M_Water`。已经包含完整源文件夹的相对 `/// @name FX/M_Lake` 会生成 `/Game/FX/M_Lake`，其中只有一个 `FX` 段。绝对 `/// @name /Game/Other/M_Lake` 仍然会覆盖目标路径。
+
+<a id="upgrading-projects-with-repeated-folders"></a>
+
+#### 升级存在重复文件夹的项目
+
+重新编译只会更改目标路径。它不会移动已存在的包或重定向引用。例如，如果旧版本将 `FX/M_Lake` 放在 `/Game/FX/FX/M_Lake` 中，请在编译前检查谁拥有 `/Game/FX/M_Lake`。要保留旧路径，请为该导出指定绝对路径。要迁移到空闲的目标，请在 Content Browser 中移动该包，修复重定向器，并在删除任何旧副本之前检查引用它的关卡和材质。
+
+由仍然存在的其他源标记的包即使使用 `-Force` 也受保护（[DSH8280](../diagnostics/DSH8xxx.md#dsh8280)）。请为竞争的导出指定唯一名称。当原始源已移走时，常规的分歧检查仍然适用。同一文件中的两个导出也必须具有不同的目标路径（[DSH8281](../diagnostics/DSH8xxx.md#dsh8281)）。
+
 <a id="the-plugin-source-root-default"></a>
 
 #### 插件源码根的默认值
